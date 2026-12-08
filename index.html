@@ -3465,7 +3465,9 @@ const TL_BG='var(--surface)', TL_BD='var(--border)', TL_HEAD='var(--surface-soft
       /* 매달 1일 왼쪽 굵은 선도 '#1f1f23' 로 박혀 있어 다크에서는 · 검은 배경 위 검은 선이라 보이지 않았습니다. */
       TL_MSTART='var(--border-strong)';
 function tlSetMonth(d) { tlStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()); tlStart.setHours(0,0,0,0); TL_DAYS = 7; }
-function tlInitStart() { if (!tlStart) tlSetMonth(new Date()); }
+// [2026-12-08] 정오(12시) 전에는 어제부터 보여줌 — 오늘 체크아웃하는 전날 손님이 12시까지 타임라인에 보이도록
+function tlTodayStart_() { const s = new Date(); if (s.getHours() < 12) s.setDate(s.getDate() - 1); s.setHours(0, 0, 0, 0); return s; }
+function tlInitStart() { if (!tlStart) tlSetMonth(tlTodayStart_()); }
 function tlYmd_(d) { return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
 function tlRooms() {
   return (cachedRooms || []).filter(r => r.is_active !== false)
@@ -3653,7 +3655,7 @@ function _tlResolveCfg(cfg) {
 // 예약관리 타임라인 — 시작일 이동 가능 (이전/다음/오늘)
 var tlBkStart = null;
 function tlBkInit() {
-  if (!tlBkStart) { const s = new Date(); s.setHours(0, 0, 0, 0); tlBkStart = s; }
+  if (!tlBkStart) { tlBkStart = tlTodayStart_(); }
   return tlBkStart;
 }
 // 모바일은 화면 폭에 딱 맞게 7일(1주)만 → 가로 스크롤 없이 비율 정상
@@ -3665,8 +3667,7 @@ function tlBkShift(days) {
   tlBkStart = d; loadTimelineBk();
 }
 function tlBkToday() {
-  const s = new Date(); s.setHours(0, 0, 0, 0);
-  tlBkStart = s; loadTimelineBk();
+  tlBkStart = tlTodayStart_(); loadTimelineBk();
 }
 // 로컬 기준 YYYY-MM-DD (toISOString 은 UTC 로 밀려서 쓰지 않음)
 function tlIso_(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -3894,7 +3895,7 @@ function setupTimelineControls() {
   if (_tlBound) return; _tlBound = true;
   $('#tl-prev')?.addEventListener('click', () => { tlInitStart(); const d = new Date(tlStart); d.setDate(d.getDate() - TL_DAYS); tlSetMonth(d); loadTimeline(); });
   $('#tl-next')?.addEventListener('click', () => { tlInitStart(); const d = new Date(tlStart); d.setDate(d.getDate() + TL_DAYS); tlSetMonth(d); loadTimeline(); });
-  $('#tl-today')?.addEventListener('click', () => { tlSetMonth(new Date()); loadTimeline(); });
+  $('#tl-today')?.addEventListener('click', () => { tlSetMonth(tlTodayStart_()); loadTimeline(); });
 }
 // 🌍 국적 코드(ISO 2자리) → 국기 + 국가명
 const COUNTRY_KO = {
