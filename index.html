@@ -236,6 +236,14 @@
           <div id="needs-attention"></div>
           <!-- ② 핵심 지표 -->
           <div class="stat-grid" id="kpi-grid"></div>
+          <!-- [2026-12-08] 월별 매출 목표 — 목표는 app_settings.revenue_targets 에서 읽음 -->
+          <div class="ceo-card" id="target-card" style="margin-bottom:14px;">
+            <div class="ceo-ch"><b>월별 매출 목표</b><span class="ceo-tag">게스트결제액 · 체크인 기준</span></div>
+            <div class="ceo-cb">
+              <div id="target-now" style="margin-bottom:12px;"></div>
+              <div style="height:220px;"><canvas id="target-chart" role="img" aria-label="월별 매출과 목표 막대 그래프"></canvas></div>
+            </div>
+          </div>
           <!-- ③ 2단 -->
           <!-- 오늘의 StayBUT — 카드 틀 없이 전폭. 안에 이미 제목이 있어 겹치지 않게 합니다. -->
           <span id="ops-today-label" style="display:none;"></span>
@@ -4314,6 +4322,7 @@ async function loadDashboard() {
   }
   // ===== 예약 인사이트 차트 (매출 미사용) =====
   renderInsightCharts(bookings);
+  renderRevenueTargets();   /* [2026-12-08] 월별 매출 목표 그래프 */
   // ===== 객실별 미니 카드 =====
   renderRoomMiniCards(bookings, periodDays);
   const rpEl = $('#room-perf-period');
@@ -4332,6 +4341,76 @@ async function loadDashboard() {
   renderOpsVacancy();       // [2026-10-15] 시안 「다음 2주 빈방」
   renderDashChannelRevenue(); // [2026-10-15] 시안 「채널별 매출」
   // (점유율 캘린더 제거됨)
+}
+// [2026-12-08] 월별 매출 목표 vs 실적 — 목표는 app_settings.revenue_targets (JSON: {"YYYY-MM": 금액})
+//   막대 = 체크인 기준 게스트결제액 (지난달까지는 확정, 이번 달부터는 지금까지 잡힌 예약)
+//   선 = 목표. 목표가 없는 달은 선이 끊깁니다. 목표를 바꾸려면 DB app_settings 한 줄만 고치면 됩니다.
+async function renderRevenueTargets() {
+  const nowEl = document.getElementById('target-now');
+  const cv = document.getElementById('target-chart');
+  if (!nowEl || !cv) return;
+  try {
+    const { data: st } = await db.from('app_settings').select('value').eq('key', 'revenue_targets').maybeSingle();
+    let targets = {};
+    try { targets = JSON.parse((st && st.value) || '{}') || {}; } catch (e) { targets = {}; }
+    const t0 = new Date();
+    const months = [];
+    for (let k = -2; k <= 9; k++) {
+      const d = new Date(t0.getFullYear(), t0.getMonth() + k, 1);
+      months.push({ ym: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, label: (d.getMonth() === 0 || k === -2) ? `${String(d.getFullYear()).slice(2)}.${d.getMonth() + 1}월` : `${d.getMonth() + 1}월`, k, v: 0 });
+    }
+    const first = months[0].ym + '-01';
+    const lastD = new Date(t0.getFullYear(), t0.getMonth() + 10, 0);
+    const { data: bk } = await db.from('bookings').select('checkin_date, gross_amount, booking_status')
+      .gte('checkin_date', first).lte('checkin_date', ymd_(lastD));
+    (bk || []).filter(b => b.booking_status !== 'cancelled').forEach(b => {
+      const m = months.find(x => x.ym === (b.checkin_date || '').slice(0, 7));
+      if (m) m.v += (b.gross_amount || 0);
+    });
+    const W = (n) => Math.round(n || 0).toLocaleString('ko-KR') + '원';
+    const cur = months.find(m => m.k === 0);
+    const tg = targets[cur.ym];
+    if (tg) {
+      const pct = Math.min(100, Math.round(cur.v / tg * 100));
+      const left = Math.max(0, tg - cur.v);
+      nowEl.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;font-size:13px;">
+          <span><b style="font-size:18px;">${pct}%</b> <span style="color:var(--text-muted);">${t0.getMonth() + 1}월 목표 달성</span></span>
+          <span style="color:var(--text-muted);">현재 <b style="color:var(--text);">${W(cur.v)}</b></span>
+          <span style="color:var(--text-muted);">목표 <b style="color:var(--text);">${W(tg)}</b></span>
+          <span style="color:var(--text-muted);">남은 금액 <b style="color:${left > 0 ? 'var(--danger-500)' : 'var(--success-500)'};">${W(left)}</b></span>
+        </div>
+        <div style="height:8px;border-radius:4px;background:var(--neutral-200);margin-top:8px;overflow:hidden;">
+          <div style="height:100%;width:${pct}%;background:#185FA5;border-radius:4px;"></div>
+        </div>`;
+    } else {
+      nowEl.innerHTML = `<div style="font-size:13px;color:var(--text-muted);">${t0.getMonth() + 1}월 목표가 아직 없습니다 · 현재 <b style="color:var(--text);">${W(cur.v)}</b></div>`;
+    }
+    if (!window.Chart) return;
+    if (window.__targetChart) { window.__targetChart.destroy(); window.__targetChart = null; }
+    window.__targetChart = new Chart(cv, {
+      data: {
+        labels: months.map(m => m.label),
+        datasets: [
+          { type: 'line', label: '목표', data: months.map(m => targets[m.ym] || null), borderColor: '#D9480F', backgroundColor: '#D9480F', borderWidth: 2, borderDash: [5, 4], pointRadius: 3, spanGaps: false, order: 0 },
+          { type: 'bar', label: '매출 (체크인 기준)', data: months.map(m => m.v), backgroundColor: months.map(m => m.k < 0 ? '#185FA5' : (m.k === 0 ? '#185FA5' : '#A9C3DF')), borderRadius: 4, maxBarThickness: 34, order: 1 }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+          tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${Math.round(c.raw || 0).toLocaleString('ko-KR')}원`, afterBody: (items) => { const m = months[items[0].dataIndex]; const t = targets[m.ym]; return (t && m.k >= 0) ? `달성률 ${Math.round(m.v / t * 100)}%${m.k > 0 ? ' (지금까지 잡힌 예약)' : ''}` : ''; } } }
+        },
+        scales: {
+          y: { beginAtZero: true, ticks: { font: { size: 10.5 }, callback: (v) => (v / 10000).toLocaleString('ko-KR') + '만' }, grid: { color: 'rgba(0,0,0,0.06)' } },
+          x: { ticks: { font: { size: 10.5 } }, grid: { display: false } }
+        }
+      }
+    });
+  } catch (e) {
+    console.error('[revenue-targets]', e);
+    nowEl.innerHTML = '<div style="font-size:13px;color:var(--text-muted);">목표 그래프를 불러오지 못했습니다</div>';
+  }
 }
 // 🏠 실시간 객실 상태 그리드 — 5객실 한눈에
 // 예약 인사이트 차트 (채널 비중 · 리드타임 · 요일별 체크인) — 매출 미사용
