@@ -4919,6 +4919,11 @@ async function renderTodaySummary() {
     const stTxt = { in: '체크인', stay: '숙박중', out: '체크아웃' };
     /* [2026-10-02] 12~16시는 청소 시간이라 방이 비어 있습니다. · 전에는 「오늘 객실」 카드에만 있던 표시인데, 그 카드를 빼면서 · 여기로 옮겼습니다. 이 시간대에는 체크인 줄이 「청소중」으로 보입니다. · 16시부터 다시 「체크인」으로 바뀝니다. */
     const isCleanHour = (nowH >= 12 && nowH < 16);
+    /* [2026-12-08] 청소중은 「오늘 퇴실이 있는 방」에만 표시합니다. · 전날 빈 방에 들어오는 손님까지 「청소중」으로 보여서 헷갈렸습니다. · 퇴실 없는 방 → 「입실 대기」, 퇴실 있고 청소 끝난 방 → 「청소완료」. */
+    const _outRoomIds = new Set(gOut.map(b => b.room_id));
+    const _cleanDoneIds = new Set((cleanToday || []).filter(t => t.status === 'done' || t.status === 'completed').map(t => t.room_id));
+    const inLabel_ = (b) => !isCleanHour ? null
+      : (!_outRoomIds.has(b.room_id) ? '입실 대기' : (_cleanDoneIds.has(b.room_id) ? '청소완료' : '청소중'));
     const _md2 = (d) => { const x = String(d || ''); return x ? `${Number(x.slice(5,7))}/${Number(x.slice(8,10))}` : ''; };
     const guestRow = (b) => {
       const k = kindOf(b);
@@ -4940,8 +4945,8 @@ async function renderTodaySummary() {
               + (b.guest_country ? `<div style="font-size:11px;color:var(--text-muted);font-weight:600;margin-top:2px;">${esc(b.guest_country)}</div>` : '')
         }</td>
         ${/* 12~16시 청소 시간에는 체크인 줄을 「청소중」으로 보여줍니다. */''}
-        <td style="white-space:nowrap;"><span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:12px;${(k==='in'&&isCleanHour)?'color:var(--warning-600);':''}">
-          <i style="width:8px;height:8px;border-radius:2px;flex:none;background:${(k==='in'&&isCleanHour)?'var(--warning-500)':stDot[k]};"></i>${(k==='in'&&isCleanHour)?'청소중':stTxt[k]}</span></td>
+        <td style="white-space:nowrap;"><span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:12px;${(k==='in'&&inLabel_(b)==='청소중')?'color:var(--warning-600);':''}">
+          <i style="width:8px;height:8px;border-radius:2px;flex:none;background:${(k==='in'&&inLabel_(b)==='청소중')?'var(--warning-500)':stDot[k]};"></i>${(k==='in'&&inLabel_(b))?inLabel_(b):stTxt[k]}</span></td>
         <td style="font-size:12px;color:var(--text-soft);white-space:nowrap;">${esc(ch)}${b.guest_country ? ` <span style="color:var(--text-muted);font-weight:700;">${esc(b.guest_country)}</span>` : ''}</td>
         <td style="font-size:12px;color:var(--text-soft);white-space:nowrap;">${_md2(b.checkin_date)} – ${_md2(b.checkout_date)}${b.num_guests ? ` · ${b.num_guests}명` : ''}</td>
         <td style="text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;">${b.net_amount != null ? Number(b.net_amount).toLocaleString() : ''}</td>
