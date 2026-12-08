@@ -4843,11 +4843,11 @@ async function loadGoals() {
     const mv = art.querySelector('#gMove');
     const draw = (f) => {
       segEls.forEach((e, i) => { const [a, b] = GOAL_SEGS_[i]; const k = Math.max(0, Math.min(1, (f - a) / (b - a))); e.setAttribute('stroke-dasharray', `${(lens[i] * k).toFixed(1)} 2000`); });
-      const b = ptAt(f), a = ptAt(Math.max(0, f - .05));
+      const b = ptAt(f);
       let o = `<circle cx="${b.x.toFixed(1)}" cy="${b.y.toFixed(1)}" r="12" fill="#fff" stroke="#16A34A" stroke-width="5"/>`;
-      o += goalHiker_(a.x - 6, a.y + 4, '#2563EB', '#1E3A8A', '#475569', 1.15) + goalHiker_(b.x + 14, b.y - 8, '#F97316', '#B91C1C', '#2563EB', 1.25);
-      o += `<rect x="${(a.x - 76).toFixed(1)}" y="${(a.y - 44).toFixed(1)}" width="56" height="20" rx="10" fill="#1E3A8A"/><text x="${(a.x - 48).toFixed(1)}" y="${(a.y - 30).toFixed(1)}" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">윤준노</text>`;
-      o += `<rect x="${(b.x + 38).toFixed(1)}" y="${(b.y - 58).toFixed(1)}" width="56" height="20" rx="10" fill="#EA580C"/><text x="${(b.x + 66).toFixed(1)}" y="${(b.y - 44).toFixed(1)}" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">강성현</text>`;
+      o += goalHiker_(b.x - 16, b.y - 4, '#2563EB', '#1E3A8A', '#475569', 1.2) + goalHiker_(b.x + 16, b.y - 4, '#F97316', '#B91C1C', '#2563EB', 1.2);
+      o += `<rect x="${(b.x - 98).toFixed(1)}" y="${(b.y - 62).toFixed(1)}" width="56" height="20" rx="10" fill="#1E3A8A"/><text x="${(b.x - 70).toFixed(1)}" y="${(b.y - 48).toFixed(1)}" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">윤준노</text>`;
+      o += `<rect x="${(b.x + 42).toFixed(1)}" y="${(b.y - 62).toFixed(1)}" width="56" height="20" rx="10" fill="#EA580C"/><text x="${(b.x + 70).toFixed(1)}" y="${(b.y - 48).toFixed(1)}" font-size="11" font-weight="700" fill="#fff" text-anchor="middle">강성현</text>`;
       o += `<rect x="${(b.x - 30).toFixed(1)}" y="${(b.y - 118).toFixed(1)}" width="100" height="30" rx="8" fill="#1D4ED8"/><path d="M${(b.x + 14).toFixed(1)} ${(b.y - 88).toFixed(1)} l6 8 l6 -8z" fill="#1D4ED8"/><text x="${(b.x + 20).toFixed(1)}" y="${(b.y - 98).toFixed(1)}" font-size="13" font-weight="700" fill="#fff" text-anchor="middle">지금 여기!</text>`;
       if (tgt) o += goalBox_(b.x, b.y + 22, 122, [['현재', 12, 700], [P(Math.min(f, pct)), 18, 900], [`(${W(r.secured)})`, 11, 400]], '#15803D', '#fff');
       mv.innerHTML = o;
