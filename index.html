@@ -86,6 +86,87 @@
       .climb-side { padding: 16px; }
       .climb-big { font-size: 26px; }
     }
+    /* [2026-12-08] 목표 관리 화면 */
+    #view-goals { --g-orange: #E8590C; --g-blue: #1C5FB8; --g-green: #16A34A; }
+    .goal-head { align-items: center !important; }
+    .goal-month { font: inherit; font-size: 14px; font-weight: 700; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); }
+    .goal-card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+    .goal-muted { font-size: 12px; color: var(--text-muted); }
+    .goal-input { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
+    .goal-input-title { display: flex; align-items: center; gap: 12px; flex: 1 1 240px; min-width: 0; }
+    .goal-input-title b { font-size: 16px; color: var(--text); }
+    .goal-ico { width: 44px; height: 44px; border-radius: 12px; background: #FFF1E8; display: grid; place-items: center; flex: none; }
+    .goal-toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; padding: 3px; gap: 3px; }
+    .goal-toggle button { font: inherit; font-size: 13px; font-weight: 700; border: 0; border-radius: 8px; padding: 9px 14px; background: transparent; color: var(--text-muted); cursor: pointer; white-space: nowrap; }
+    .goal-toggle button.on { background: #111827; color: #fff; }
+    .goal-amount { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 10px; padding: 0 14px; height: 48px; flex: 1 1 220px; min-width: 0; background: var(--surface); }
+    .goal-amount span { font-size: 16px; font-weight: 700; color: var(--text-muted); }
+    .goal-amount input { font: inherit; font-size: 22px; font-weight: 800; border: 0; outline: 0; background: transparent; color: var(--text); width: 100%; min-width: 0; font-variant-numeric: tabular-nums; }
+    .goal-save { font: inherit; font-size: 14px; font-weight: 700; border: 0; border-radius: 10px; padding: 0 18px; height: 48px; background: #1E3A5F; color: #fff; cursor: pointer; white-space: nowrap; }
+    .goal-save:disabled { opacity: .6; cursor: default; }
+    .goal-main { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 14px; margin-bottom: 14px; align-items: stretch; }
+    .goal-left { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+    .goal-card-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+    .goal-card-h b { font-size: 15px; color: var(--text); }
+    .goal-stat { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .goal-stat-ico { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 17px; flex: none; }
+    .goal-stat-v { font-size: 24px; font-weight: 800; letter-spacing: -.02em; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .goal-bar { height: 10px; border-radius: 5px; background: var(--neutral-200, #e8e8e8); margin-top: 8px; overflow: hidden; }
+    .goal-bar i { display: block; height: 100%; width: 0; background: var(--g-green); border-radius: 5px; transition: width 1.2s ease; }
+    .goal-mini { padding: 6px 18px; }
+    .goal-mini > div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--text-soft, var(--text-muted)); }
+    .goal-mini > div:last-child { border: 0; }
+    .goal-mini b { font-size: 15px; color: var(--text); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .goal-mini small { font-size: 11px; color: var(--text-muted); }
+    .goal-verdict { padding: 12px 14px; border-radius: 12px; border: 1px solid; }
+    .goal-verdict b { display: block; font-size: 14px; line-height: 1.45; }
+    .goal-verdict div { font-size: 12.5px; line-height: 1.55; margin-top: 3px; }
+    .goal-verdict.warn { background: #FFF7ED; border-color: #FED7AA; } .goal-verdict.warn b { color: #C2410C; } .goal-verdict.warn div { color: #7C2D12; }
+    .goal-verdict.ok { background: #ECFDF5; border-color: #A7F3D0; } .goal-verdict.ok b { color: #047857; } .goal-verdict.ok div { color: #065F46; }
+    .goal-art-wrap { position: relative; padding: 0; overflow: hidden; min-height: 420px; background: #DCEEFB; }
+    .goal-art { position: absolute; inset: 0; }
+    .goal-art svg { width: 100%; height: 100%; display: block; }
+    .goal-art-head { position: absolute; left: 24px; top: 20px; z-index: 2; pointer-events: none; max-width: 46%; }
+    .goal-art-k { font-size: 22px; font-weight: 800; color: #1F2937; transform: rotate(-4deg); transform-origin: left; }
+    .goal-art-big { font-size: 40px; font-weight: 900; letter-spacing: -.03em; color: #1F2937; line-height: 1.05; transform: rotate(-4deg); transform-origin: left; white-space: nowrap; }
+    .goal-art-big span { color: var(--g-green); }
+    .goal-art-sub { font-size: 14px; font-weight: 600; color: #374151; margin-top: 14px; line-height: 1.5; }
+    .goal-journey { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+    .goal-steps { flex: 1 1 520px; min-width: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); position: relative; }
+    .goal-step { text-align: center; position: relative; padding: 0 2px; }
+    .goal-step .dot { width: 24px; height: 24px; border-radius: 50%; margin: 0 auto 8px; display: grid; place-items: center; position: relative; z-index: 1; background: var(--surface); border: 2.5px solid #C4C9D2; color: #fff; font-size: 13px; font-weight: 900; }
+    .goal-step.done .dot { background: var(--g-green); border-color: var(--g-green); }
+    .goal-step.now .dot { border-color: var(--g-blue); box-shadow: inset 0 0 0 4px var(--surface), inset 0 0 0 12px var(--g-blue); }
+    .goal-step::before { content: ""; position: absolute; top: 11px; left: -50%; width: 100%; height: 3px; background: #C4C9D2; z-index: 0; }
+    .goal-step:first-child::before { display: none; }
+    .goal-step.done::before, .goal-step.now::before { background: var(--g-green); }
+    .goal-step.now::before { background: linear-gradient(90deg, var(--g-green), var(--g-blue)); }
+    .goal-step.todo::before { background: repeating-linear-gradient(90deg, #C4C9D2 0 6px, transparent 6px 11px); }
+    .goal-step b { display: block; font-size: 13px; color: var(--text); }
+    .goal-step span { display: block; font-size: 11.5px; color: var(--text-muted); white-space: nowrap; }
+    .goal-step.now { background: #EAF2FF; border-radius: 10px; padding-bottom: 6px; }
+    .goal-step.now b, .goal-step.now span { color: var(--g-blue); }
+    html[data-theme="dark"] .goal-verdict.warn { background: #2a2016; border-color: #5a3a1c; }
+    html[data-theme="dark"] .goal-verdict.warn b, html[data-theme="dark"] .goal-verdict.warn div { color: #f5b98a; }
+    html[data-theme="dark"] .goal-verdict.ok { background: #16261d; border-color: #24533a; }
+    html[data-theme="dark"] .goal-verdict.ok b, html[data-theme="dark"] .goal-verdict.ok div { color: #9ee2b8; }
+    html[data-theme="dark"] .goal-step.now { background: #17263d; }
+    html[data-theme="dark"] .goal-toggle button.on { background: #e5e7eb; color: #111827; }
+    @media (max-width: 1100px) { .goal-main { grid-template-columns: minmax(0, 1fr); } .goal-art-wrap { order: -1; } }
+    @media (max-width: 768px) {
+      .goal-head { flex-direction: row !important; align-items: center !important; }
+      .goal-input { gap: 10px; }
+      .goal-toggle { flex: 1 1 100%; } .goal-toggle button { flex: 1; }
+      .goal-amount { flex: 1 1 100%; }
+      .goal-save { flex: 1 1 100%; }
+      .goal-art-wrap { min-height: 0; display: flex; flex-direction: column; }
+      .goal-art-head { position: static; max-width: none; padding: 16px 16px 4px; background: #CFE6F8; }
+      .goal-art { position: relative; inset: auto; height: 280px; }
+      .goal-art-sub br { display: none; }
+      .goal-art-k { font-size: 16px; } .goal-art-big { font-size: 28px; } .goal-art-sub { font-size: 12px; margin-top: 8px; }
+      .goal-steps { overflow-x: auto; grid-template-columns: repeat(6, 84px); padding-bottom: 4px; }
+      .goal-stat-v { font-size: 21px; }
+    }
   </style>
   <!-- 모바일 깨짐 수정 (2026-11-04) -->
   <style id="mobile-fix-1104">
@@ -180,6 +261,7 @@
           <div class="sidebar-search-results" id="quick-search-results" style="display:none;"></div>
         </div>
         <div class="nav-item active" data-view="dashboard"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/></svg><span class="nl-full">운영 현황</span><span class="nl-short">운영</span></div>
+        <div class="nav-item" data-view="goals"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg><span class="nl-full">목표 관리</span><span class="nl-short">목표</span></div>
         <div class="nav-item" data-view="bookings"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5"/><path d="M8 3v3M16 3v3M3 10h18"/></svg><span class="nl-full">예약 관리</span><span class="nl-short">예약</span></div>
         <div class="nav-item" data-view="analysis"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-6M22 20h-20"/></svg><span class="nl-full">매출 분석</span><span class="nl-short">매출</span></div>
         <div class="nav-item" data-view="cleaning"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 3.5 9 9"/><path d="M7.5 7.5 4 11l9 9 3.5-3.5z"/><path d="M13 5.5 18.5 11"/></svg><span class="nl-full">청소 관리</span><span class="nl-short">청소</span></div>
@@ -269,7 +351,7 @@
           <!-- 오늘의 StayBUT — 카드 틀 없이 전폭. 안에 이미 제목이 있어 겹치지 않게 합니다. -->
           <span id="ops-today-label" style="display:none;"></span>
           <!-- [2026-10-15] 「다음 2주 빈방」 제거 — 오늘 입·퇴실을 전폭으로 봅니다. -->
-          <!-- [2026-12-08] 「예약이 덜 찬 날」(pricing-board) 제거 — 오늘 입·퇴실을 바로 위로 올림. 되살리려면 <div id="pricing-board"> 한 줄만 다시 넣으면 됩니다. -->
+          <div id="pricing-board" style="margin-bottom:14px;"></div>
           <div class="home-cards-row" style="margin-bottom:14px;"><div id="today-summary"></div></div>
           <div id="ops-vacancy" style="display:none;"></div>
           <span id="vac-count" style="display:none;"></span>
@@ -291,14 +373,6 @@
           <div class="ceo-card" style="margin-bottom:14px;">
             <div class="ceo-ch"><b>이번 주 청소</b><span class="ceo-tag" id="dash-cleaning-range"></span></div>
             <div class="ceo-cb"><div id="dash-cleaning-week"></div></div>
-          </div>
-          <!-- [2026-12-08] 이번 달 매출 등반 — 목표는 app_settings.revenue_targets (JSON {"YYYY-MM": 금액}) -->
-          <div class="ceo-card climb-card" id="climb-card" style="margin-bottom:14px;">
-            <div class="ceo-ch"><b id="climb-title">이번 달 매출 등반</b><span class="ceo-tag">게스트결제액 · 체크인 기준</span></div>
-            <div class="climb-row">
-              <div class="climb-side" id="climb-side"><div style="color:var(--text-muted);font-size:13px;">불러오는 중…</div></div>
-              <div class="climb-art" id="climb-art"></div>
-            </div>
           </div>
 <!-- [2026-10-15] 「영역별 상태」 제거 — 데스크앱에서 보고 있어 중복입니다. -->
           <!-- 아래는 화면에서 감춘 덩어리입니다. 같은 내용이 다른 탭에 있어 · 대시보드에서 또 보여줄 이유가 없지만, 채우는 코드가 이 요소들을 · 찾으므로 지우지 않고 숨겨만 둡니다. 되살리려면 style 한 줄만 지우세요. · · 이번 달 요약 / 국적별 게스트 → 매출 분석 탭 · · 예약 타임라인                → 예약 관리 탭 · · 채널 도넛 / 리드타임         → 매출 분석 탭 -->
@@ -329,6 +403,55 @@
           </div>
         </section>
         <!-- 예약 관리 -->
+        <!-- [2026-12-08] 목표 관리 — 이번 달 목표를 정하고 정상까지 등반 -->
+        <section id="view-goals" style="display:none;">
+          <div class="page-header goal-head">
+            <div>
+              <div class="page-title">목표 관리</div>
+              <div class="page-subtitle">우리의 목표를 정하고, 정상까지 함께 올라가요</div>
+            </div>
+            <select id="goal-month" class="goal-month" aria-label="목표 월 선택" onchange="loadGoals()"></select>
+          </div>
+          <div class="goal-card goal-input">
+            <div class="goal-input-title">
+              <div class="goal-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E8590C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2.5 4L16 12H5"/></svg></div>
+              <div><b id="goal-input-label">이번 달 목표 입력</b><div class="goal-muted">매출 또는 예약 목표를 설정하세요</div></div>
+            </div>
+            <div class="goal-toggle" role="tablist">
+              <button type="button" id="goal-mode-rev" class="on" onclick="setGoalMode('rev')">매출 목표</button>
+              <button type="button" id="goal-mode-bk" onclick="setGoalMode('bk')">예약 목표</button>
+            </div>
+            <label class="goal-amount"><span id="goal-unit-pre">₩</span><input id="goal-target-input" inputmode="numeric" autocomplete="off" oninput="goalFmtInput_(this)"><span id="goal-unit-post"></span></label>
+            <button type="button" class="goal-save" id="goal-save-btn" onclick="saveGoalTarget()">✓ 목표 저장</button>
+          </div>
+          <div class="goal-main">
+            <div class="goal-left">
+              <div class="goal-card">
+                <div class="goal-card-h"><b>이번 달 현황</b><span class="goal-muted" id="goal-range"></span></div>
+                <div class="goal-stat"><span class="goal-stat-ico" style="background:#FFF4E0;">🪙</span><div><div class="goal-muted" id="goal-cur-label">이번 달 매출</div><div class="goal-stat-v" id="goal-cur">—</div></div></div>
+                <div class="goal-stat"><span class="goal-stat-ico" style="background:#EEF0FF;">🎯</span><div><div class="goal-muted" id="goal-tgt-label">목표 매출</div><div class="goal-stat-v" id="goal-tgt">—</div></div></div>
+                <div class="goal-stat" style="border:0;"><span class="goal-stat-ico" style="background:#FFF7DB;">🏆</span><div style="flex:1;min-width:0;"><div class="goal-muted">달성률</div><div class="goal-stat-v" id="goal-pct" style="color:#16A34A;">—</div><div class="goal-bar"><i id="goal-bar-fill"></i></div></div></div>
+              </div>
+              <div class="goal-card goal-mini">
+                <div><span>전월 대비 <small>(이 속도면)</small></span><b id="goal-mom">—</b></div>
+                <div><span>남은 기간</span><b id="goal-days">—</b></div>
+                <div><span id="goal-left-label">목표까지 남은 금액</span><b id="goal-left">—</b></div>
+              </div>
+              <div id="goal-verdict"></div>
+            </div>
+            <div class="goal-card goal-art-wrap">
+              <div class="goal-art-head"><div class="goal-art-k">정상까지</div><div class="goal-art-big"><span id="goal-art-pct">0%</span> 도착!</div><div class="goal-art-sub" id="goal-art-sub"></div></div>
+              <div class="goal-art" id="goal-art"></div>
+            </div>
+          </div>
+          <div class="goal-card goal-journey">
+            <div class="goal-input-title" style="min-width:200px;">
+              <div class="goal-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E8590C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4"/><path d="M5 4h11l-2.5 4L16 12H5"/></svg></div>
+              <div><b>목표 달성 여정</b><div class="goal-muted">단계별 목표를 하나씩 달성해 보세요</div></div>
+            </div>
+            <div class="goal-steps" id="goal-steps"></div>
+          </div>
+        </section>
         <section id="view-analysis" style="display:none;">
           <div id="m-insight" class="m-only"></div><!-- 📱 [2026-10-23] 폰 전용 요약 -->
           <div id="analysis-sheet"></div>
@@ -3389,6 +3512,7 @@ $$('.nav-item[data-view]').forEach(item => {
     $(`#view-${view}`).style.display = 'block';
     if (view === 'analysis') loadAnalysisSheet();
     if (view === 'dashboard') loadDashboard();
+    if (view === 'goals') loadGoals();   /* [2026-12-08] 목표 관리 */
     if (view === 'bookings') loadBookings();
     if (view === 'review') loadReviewQueue();
     if (view === 'cleaning') loadCleaning();
@@ -4351,7 +4475,7 @@ async function loadDashboard() {
   }
   // ===== 예약 인사이트 차트 (매출 미사용) =====
   renderInsightCharts(bookings);
-  renderClimbCard();   /* [2026-12-08] 이번 달 매출 등반 카드 (맨 아래) */
+  /* [2026-12-08] 등반 카드는 운영 현황에서 빼고 「목표 관리」 화면으로 옮김 */
   // ===== 객실별 미니 카드 =====
   renderRoomMiniCards(bookings, periodDays);
   const rpEl = $('#room-perf-period');
@@ -4505,6 +4629,227 @@ async function renderClimbCard() {
   } catch (e) {
     console.error('[climb-card]', e);
     side.innerHTML = '<div class="climb-sub">목표 카드를 불러오지 못했습니다</div>';
+  }
+}
+// [2026-12-08] 목표 관리 화면
+//   목표: app_settings.revenue_targets (매출, 원) / app_settings.booking_targets (예약, 건) — JSON {"YYYY-MM": 숫자}
+//   실적: 그 달 체크인 기준 (매출 = 게스트결제액 합, 예약 = 건수). 취소 제외.
+//   "이 속도면" = 남은 날짜마다 평소 예약이 차는 속도(픽업 곡선, climbPickup_)로 더 찰 박수 × 1박 CLIMB_EXTRA_NIGHT
+let goalMode_ = 'rev';
+let goalCache_ = null;
+const GOAL_KEYS_ = { rev: 'revenue_targets', bk: 'booking_targets' };
+function goalYm_(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
+function goalFmtInput_(el) {
+  const n = String(el.value || '').replace(/[^\d]/g, '');
+  el.value = n ? Number(n).toLocaleString('ko-KR') : '';
+}
+function setGoalMode(m) {
+  goalMode_ = m;
+  document.getElementById('goal-mode-rev').classList.toggle('on', m === 'rev');
+  document.getElementById('goal-mode-bk').classList.toggle('on', m === 'bk');
+  loadGoals();
+}
+async function goalReadTargets_(mode) {
+  const { data } = await db.from('app_settings').select('value').eq('key', GOAL_KEYS_[mode]).maybeSingle();
+  try { return JSON.parse((data && data.value) || '{}') || {}; } catch (e) { return {}; }
+}
+async function saveGoalTarget() {
+  const btn = document.getElementById('goal-save-btn');
+  const ym = document.getElementById('goal-month').value;
+  const n = Number(String(document.getElementById('goal-target-input').value || '').replace(/[^\d]/g, ''));
+  if (!n) { alert('목표를 숫자로 입력해 주세요.'); return; }
+  btn.disabled = true; btn.textContent = '저장 중…';
+  try {
+    const cur = await goalReadTargets_(goalMode_);
+    cur[ym] = n;
+    const sorted = {}; Object.keys(cur).sort().forEach(k => { sorted[k] = cur[k]; });
+    const { error } = await db.from('app_settings').upsert({ key: GOAL_KEYS_[goalMode_], value: JSON.stringify(sorted), updated_at: new Date().toISOString() });
+    if (error) throw error;
+    btn.textContent = '✓ 저장됨';
+    setTimeout(() => { btn.textContent = '✓ 목표 저장'; btn.disabled = false; }, 1400);
+    loadGoals();
+  } catch (e) {
+    console.error('[goal-save]', e);
+    btn.textContent = '✓ 목표 저장'; btn.disabled = false;
+    alert('저장하지 못했습니다: ' + (e.message || e));
+  }
+}
+function goalFillMonths_() {
+  const sel = document.getElementById('goal-month');
+  if (!sel || sel.options.length) return;
+  const t = new Date();
+  for (let k = -3; k <= 12; k++) {
+    const d = new Date(t.getFullYear(), t.getMonth() + k, 1);
+    const o = document.createElement('option');
+    o.value = goalYm_(d); o.textContent = `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
+    if (k === 0) o.selected = true;
+    sel.appendChild(o);
+  }
+}
+async function goalCompute_(ym, mode) {
+  const [Y, M] = ym.split('-').map(Number);
+  const mStart = new Date(Y, M - 1, 1), mEnd = new Date(Y, M, 0);
+  const pStart = new Date(Y, M - 2, 1), pEnd = new Date(Y, M - 1, 0);
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const targets = await goalReadTargets_(mode);
+  const { data: bk } = await db.from('bookings')
+    .select('checkin_date, checkout_date, nights, gross_amount, booking_status')
+    .lte('checkin_date', ymd_(mEnd)).gt('checkout_date', ymd_(pStart));
+  const live = (bk || []).filter(b => b.booking_status !== 'cancelled');
+  const inMonth = (b, s, e) => b.checkin_date >= ymd_(s) && b.checkin_date <= ymd_(e);
+  const cur = live.filter(b => inMonth(b, mStart, mEnd));
+  const prev = live.filter(b => inMonth(b, pStart, pEnd));
+  const val = (arr) => mode === 'rev' ? arr.reduce((a, b) => a + (b.gross_amount || 0), 0) : arr.length;
+  const secured = val(cur), prevVal = val(prev);
+  const rooms = (typeof cachedRooms !== 'undefined' && cachedRooms) ? (cachedRooms.filter(r => r.is_active).length || 5) : 5;
+  let emptyNights = 0, extraNights = 0, daysLeft = 0;
+  const from = mStart > t0 ? new Date(mStart) : new Date(t0);
+  if (mEnd >= t0) {
+    for (let d = new Date(from); d <= mEnd; d.setDate(d.getDate() + 1)) {
+      const ds = ymd_(d); daysLeft++;
+      const sold = Math.min(rooms, live.filter(b => b.checkin_date <= ds && b.checkout_date > ds).length);
+      emptyNights += rooms - sold;
+      const D = Math.round((d - t0) / 86400000);
+      const f = climbPickup_(D);
+      extraNights += (D === 0 ? sold : Math.min(rooms, Math.max(sold, sold / f))) - sold;
+    }
+  }
+  extraNights = Math.round(extraNights);
+  const avgNights = cur.length ? cur.reduce((a, b) => a + (b.nights || 1), 0) / cur.length : 1.6;
+  const forecast = mode === 'rev' ? secured + extraNights * CLIMB_EXTRA_NIGHT : secured + Math.round(extraNights / avgNights);
+  return { ym, Y, M, mStart, mEnd, target: Number(targets[ym] || 0), secured, prevVal, forecast, daysLeft, emptyNights, extraNights, isPast: mEnd < t0 };
+}
+function goalScene_(r) {
+  const VW = 900, VH = 440;
+  const unit = (n) => r.mode === 'rev' ? '₩ ' + Math.round(n).toLocaleString('ko-KR') : Math.round(n).toLocaleString('ko-KR') + '건';
+  let s = 11; const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  let g = `<defs>
+    <linearGradient id="gSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFE0F7"/><stop offset=".65" stop-color="#E7F3FB"/><stop offset="1" stop-color="#F6FBF2"/></linearGradient>
+    <linearGradient id="gMt" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7FA6CF"/><stop offset="1" stop-color="#4F77A6"/></linearGradient>
+    <linearGradient id="gMtS" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3F6593"/><stop offset="1" stop-color="#2E4E77"/></linearGradient>
+    <linearGradient id="gHill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9CCB6E"/><stop offset="1" stop-color="#6FA64A"/></linearGradient>
+    <linearGradient id="gHill2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B7DB8C"/><stop offset="1" stop-color="#8CC160"/></linearGradient></defs>
+    <rect width="${VW}" height="${VH}" fill="url(#gSky)"/>
+    <circle cx="430" cy="150" r="34" fill="#FFE08A" opacity=".55"/><circle cx="430" cy="150" r="24" fill="#FFD25E"/>`;
+  const cloud = (x, y, k) => `<g transform="translate(${x},${y}) scale(${k})" fill="#fff" opacity=".95"><ellipse cx="0" cy="0" rx="34" ry="14"/><ellipse cx="22" cy="-10" rx="22" ry="16"/><ellipse cx="-18" cy="-6" rx="18" ry="12"/></g>`;
+  g += cloud(520, 70, 1) + cloud(860, 120, .8) + cloud(300, 210, .7);
+  g += `<path d="M0 300 L120 230 L210 262 L330 196 L420 250 L540 190 L${VW} 260 L${VW} ${VH} L0 ${VH}Z" fill="#C9DDEE"/>`;
+  g += `<path d="M300 ${VH} L520 250 L600 268 L760 70 L840 150 L${VW} 190 L${VW} ${VH}Z" fill="url(#gMt)"/>`;
+  g += `<path d="M760 70 L840 150 L${VW} 190 L${VW} ${VH} L700 ${VH} L690 250 Z" fill="url(#gMtS)" opacity=".9"/>`;
+  g += `<path d="M760 70 L734 104 L748 99 L756 114 L768 100 L784 112 L777 90 Z" fill="#fff"/>`;
+  g += `<path d="M0 ${VH} L0 330 Q160 290 330 318 Q520 350 640 ${VH}Z" fill="url(#gHill2)"/>`;
+  g += `<path d="M0 ${VH} L0 380 Q220 340 420 380 Q520 400 560 ${VH}Z" fill="url(#gHill)"/>`;
+  for (let i = 0; i < 34; i++) {
+    const x = rnd() * 640, y = 300 + rnd() * 120, h = 18 + rnd() * 26;
+    if (x > 120 && x < 520 && y < 345) continue;
+    g += `<path d="M${x.toFixed(1)} ${(y - h).toFixed(1)} L${(x - h * .3).toFixed(1)} ${y.toFixed(1)} L${(x + h * .3).toFixed(1)} ${y.toFixed(1)}Z" fill="${rnd() > .5 ? '#2F6B45' : '#3F7F52'}"/><rect x="${(x - 1.5).toFixed(1)}" y="${y.toFixed(1)}" width="3" height="5" fill="#6B4F35"/>`;
+  }
+  for (let i = 0; i < 9; i++) { const x = 820 + rnd() * 80, y = 330 + rnd() * 90, h = 22 + rnd() * 18; g += `<path d="M${x.toFixed(1)} ${(y - h).toFixed(1)} L${(x - h * .3).toFixed(1)} ${y.toFixed(1)} L${(x + h * .3).toFixed(1)} ${y.toFixed(1)}Z" fill="#2F6B45"/>`; }
+  g += `<ellipse cx="650" cy="415" rx="40" ry="14" fill="#B9C2CC"/><ellipse cx="610" cy="420" rx="24" ry="9" fill="#C9D1D9"/>`;
+  const TR = 'M110 392 C180 384, 230 360, 290 352 S 380 332, 430 318 S 500 300, 540 286 S 600 258, 640 240 S 690 226, 712 196 S 740 120, 760 80';
+  g += `<path id="gTrailBg" d="${TR}" fill="none" stroke="#FFF7E6" stroke-width="12" stroke-linecap="round" opacity=".85"/>
+    <path id="gTrail" d="${TR}" fill="none" stroke="#fff" stroke-width="3.5" stroke-dasharray="2 8" stroke-linecap="round"/>
+    <path id="gDone" d="${TR}" fill="none" stroke="#F08C2E" stroke-width="7" stroke-linecap="round"/>`;
+  g += `<g transform="translate(790,360)"><rect x="-4" y="0" width="8" height="70" fill="#7A5230"/><rect x="-92" y="-8" width="184" height="36" rx="6" fill="#A06A3B" transform="rotate(-4)"/><rect x="-86" y="32" width="176" height="36" rx="6" fill="#A06A3B" transform="rotate(-6)"/>
+    <text x="0" y="16" font-size="15" font-weight="800" fill="#FFF7EA" text-anchor="middle" transform="rotate(-4)">${r.M}월 목표</text>
+    <text x="2" y="56" font-size="15" font-weight="800" fill="#FFF7EA" text-anchor="middle" transform="rotate(-6)" id="gSign"></text></g>`;
+  g += `<g id="gFixed"></g><g id="gMove"></g>`;
+  return { svg: `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMaxYMid slice" role="img" aria-label="${r.M}월 목표 등반">${g}</svg>`, unit };
+}
+function goalPill_(x, y, l1, l2, c) {
+  const w = Math.max(l1.length, l2.length) * 11 + 22;
+  return `<g><rect x="${(x - w / 2).toFixed(1)}" y="${(y - 44).toFixed(1)}" width="${w}" height="40" rx="8" fill="${c}"/><path d="M${(x - 7).toFixed(1)} ${(y - 4).toFixed(1)} L${x.toFixed(1)} ${(y + 4).toFixed(1)} L${(x + 7).toFixed(1)} ${(y - 4).toFixed(1)}Z" fill="${c}"/>
+    <text x="${x.toFixed(1)}" y="${(y - 27).toFixed(1)}" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">${l1}</text><text x="${x.toFixed(1)}" y="${(y - 11).toFixed(1)}" font-size="12.5" font-weight="800" fill="#fff" text-anchor="middle">${l2}</text></g>`;
+}
+async function loadGoals() {
+  goalFillMonths_();
+  const sel = document.getElementById('goal-month'); if (!sel) return;
+  const ym = sel.value;
+  const mode = goalMode_;
+  const [Y, M] = ym.split('-').map(Number);
+  const isNow = ym === goalYm_(new Date());
+  document.getElementById('goal-input-label').textContent = `${isNow ? '이번 달' : M + '월'} 목표 입력`;
+  document.getElementById('goal-unit-pre').textContent = mode === 'rev' ? '₩' : '';
+  document.getElementById('goal-unit-post').textContent = mode === 'rev' ? '' : '건';
+  try {
+    const r = await goalCompute_(ym, mode); r.mode = mode;
+    goalCache_ = r;
+    const inp = document.getElementById('goal-target-input');
+    if (document.activeElement !== inp) inp.value = r.target ? r.target.toLocaleString('ko-KR') : '';
+    const W = (n) => mode === 'rev' ? '₩ ' + Math.round(n).toLocaleString('ko-KR') : Math.round(n).toLocaleString('ko-KR') + '건';
+    const man = (n) => mode === 'rev' ? Math.round(n / 10000).toLocaleString('ko-KR') + '만 원' : Math.round(n) + '건';
+    document.getElementById('goal-range').textContent = `${M}월 (${M}/1 – ${M}/${r.mEnd.getDate()})`;
+    document.getElementById('goal-cur-label').textContent = mode === 'rev' ? `${isNow ? '이번 달' : M + '월'} 매출 (체크인 기준)` : `${isNow ? '이번 달' : M + '월'} 예약 (체크인 기준)`;
+    document.getElementById('goal-tgt-label').textContent = mode === 'rev' ? '목표 매출' : '목표 예약';
+    document.getElementById('goal-cur').textContent = W(r.secured);
+    document.getElementById('goal-tgt').textContent = r.target ? W(r.target) : '목표 없음';
+    const pct = r.target ? r.secured / r.target : 0;
+    const pctTxt = (Math.round(pct * 1000) / 10).toLocaleString('ko-KR') + '%';
+    document.getElementById('goal-pct').textContent = r.target ? pctTxt : '—';
+    requestAnimationFrame(() => { document.getElementById('goal-bar-fill').style.width = Math.min(100, pct * 100) + '%'; });
+    const mom = r.prevVal ? (r.forecast - r.prevVal) / r.prevVal : null;
+    const momEl = document.getElementById('goal-mom');
+    momEl.textContent = mom == null ? '—' : `${mom >= 0 ? '+' : ''}${(Math.round(mom * 1000) / 10)}%`;
+    momEl.style.color = mom == null ? '' : (mom >= 0 ? '#16A34A' : '#DC2626');
+    document.getElementById('goal-days').textContent = r.isPast ? '마감' : `${r.daysLeft}일`;
+    document.getElementById('goal-left-label').textContent = mode === 'rev' ? '목표까지 남은 금액' : '목표까지 남은 예약';
+    document.getElementById('goal-left').textContent = r.target ? W(Math.max(0, r.target - r.secured)) : '—';
+    const fcPct = r.target ? r.forecast / r.target : 0;
+    const vEl = document.getElementById('goal-verdict');
+    if (!r.target) vEl.innerHTML = `<div class="goal-verdict warn"><b>● ${M}월 목표가 아직 없어요</b><div>위에서 목표를 입력하고 저장하면 등반이 시작돼요.</div></div>`;
+    else if (r.isPast) vEl.innerHTML = r.secured >= r.target ? `<div class="goal-verdict ok"><b>● ${M}월 정상 도착!</b><div>목표보다 ${W(r.secured - r.target)} 더 달성했어요.</div></div>` : `<div class="goal-verdict warn"><b>● ${M}월은 ${pctTxt}에서 마감</b><div>목표까지 ${W(r.target - r.secured)} 모자랐어요.</div></div>`;
+    else if (r.forecast >= r.target) vEl.innerHTML = `<div class="goal-verdict ok"><b>● 이 속도면 정상 도착 (약 ${man(r.forecast)})</b><div>평소 속도면 남은 빈방 ${r.emptyNights}박 중 약 ${r.extraNights}박이 차요. 지금 흐름을 유지하면 돼요.</div></div>`;
+    else vEl.innerHTML = `<div class="goal-verdict warn"><b>● 이 속도면 ${Math.round(fcPct * 100)}% 지점(약 ${man(r.forecast)})에서 하산</b><div>평소 속도면 남은 빈방 ${r.emptyNights}박 중 약 ${r.extraNights}박이 차요.${mode === 'rev' ? ` 정상까지 약 ${Math.max(0, Math.ceil((r.target - r.forecast) / CLIMB_EXTRA_NIGHT))}박이 더 필요해요.` : ''}</div></div>`;
+    document.getElementById('goal-art-pct').textContent = r.target ? pctTxt : '0%';
+    document.getElementById('goal-art-sub').innerHTML = !r.target ? '목표를 정하면 등반을 시작해요' : (pct >= 1 ? '정상 정복! 🎉 이번 달 목표 달성' : (pct >= .9 ? '거의 다 왔어요! <br>조금만 더 올라가면 목표 달성 💪' : '조금만 더 올라가면 <br>이번 달 목표 달성! 💪'));
+    // 그림
+    const art = document.getElementById('goal-art');
+    const sc = goalScene_(r);
+    art.innerHTML = sc.svg;
+    const tp = art.querySelector('#gTrail'), L = tp.getTotalLength(), pt = f => tp.getPointAtLength(L * Math.max(0, Math.min(1, f)));
+    const tgt = r.target || 1;
+    const MS = [[0, '출발', '#2E8B57'], [.25, '1차 목표', '#F08C2E'], [.5, '2차 목표', '#F08C2E'], [.9, '3차 목표', '#F08C2E'], [1, '최종 목표', '#E8590C']];
+    let fx = '';
+    MS.forEach(([f, name, c]) => {
+      const p = pt(f);
+      fx += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="9" fill="#fff" stroke="${c}" stroke-width="4"/>`;
+      if (f === 0) { fx += goalPill_(p.x, p.y - 12, '출발', '', c) + `<text x="${p.x.toFixed(1)}" y="${(p.y + 26).toFixed(1)}" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">0${mode === 'rev' ? '원' : '건'} (0%)</text>`; return; }
+      if (f === 1) { fx += `<path d="M${p.x.toFixed(1)} ${p.y.toFixed(1)} V${(p.y - 54).toFixed(1)}" stroke="#4B5563" stroke-width="3"/><path d="M${(p.x + 2).toFixed(1)} ${(p.y - 54).toFixed(1)} h104 l-10 22 l10 22 h-104z" fill="${c}"/>
+        <text x="${(p.x + 50).toFixed(1)}" y="${(p.y - 37).toFixed(1)}" font-size="11.5" font-weight="800" fill="#fff" text-anchor="middle">최종 목표</text><text x="${(p.x + 50).toFixed(1)}" y="${(p.y - 22).toFixed(1)}" font-size="11" font-weight="800" fill="#fff" text-anchor="middle">${mode === 'rev' ? Math.round(tgt / 10000).toLocaleString('ko-KR') + '만 원' : tgt + '건'}</text>`; return; }
+      fx += goalPill_(p.x, p.y - 12, name, Math.round(f * 100) + '%', c);
+      fx += f === .9
+        ? `<text x="${(p.x + 16).toFixed(1)}" y="${(p.y + 4).toFixed(1)}" font-size="12" font-weight="700" fill="#fff" text-anchor="start">${sc.unit(tgt * f)}</text>`
+        : `<text x="${p.x.toFixed(1)}" y="${(p.y + 26).toFixed(1)}" font-size="12" font-weight="700" fill="#1F2937" text-anchor="middle">${sc.unit(tgt * f)}</text><text x="${p.x.toFixed(1)}" y="${(p.y + 41).toFixed(1)}" font-size="11" fill="#4B5563" text-anchor="middle">(${Math.round(f * 100)}%)</text>`;
+    });
+    art.querySelector('#gFixed').innerHTML = fx;
+    art.querySelector('#gSign').textContent = r.target ? (pct >= 1 ? '정상 정복!' : `정상까지 ${(Math.round((1 - pct) * 1000) / 10)}%!`) : '목표를 정해요';
+    const done = art.querySelector('#gDone'), mv = art.querySelector('#gMove');
+    const draw = (f) => {
+      done.setAttribute('stroke-dasharray', `${(L * f).toFixed(1)} ${L.toFixed(1)}`);
+      const a = pt(f - 0.025), b = pt(f), step = Math.round(Math.sin(f * 90));
+      let o = climbHiker_(a.x, a.y, '#1C6FD1', 1.25, step) + climbHiker_(b.x, b.y, '#E8590C', 1.25, -step);
+      o += climbPill_(a.x - 78, a.y - 96, '윤준노', '#1C6FD1') + climbPill_(b.x - 10, b.y - 128, '강성현', '#E8590C');
+      o += `<path d="M${(a.x - 60).toFixed(1)} ${(a.y - 74).toFixed(1)} L${(a.x - 4).toFixed(1)} ${(a.y - 62).toFixed(1)}" stroke="#1C6FD1" stroke-width="1.4"/><path d="M${(b.x - 8).toFixed(1)} ${(b.y - 106).toFixed(1)} L${b.x.toFixed(1)} ${(b.y - 72).toFixed(1)}" stroke="#E8590C" stroke-width="1.4"/>`;
+      if (r.target) {
+        const bx = b.x - 120, by = b.y + 14;
+        o += `<g><rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="132" height="52" rx="9" fill="#1C5FB8"/><text x="${(bx + 66).toFixed(1)}" y="${(by + 17).toFixed(1)}" font-size="11.5" font-weight="700" fill="#DCEBFF" text-anchor="middle">현재 달성</text><text x="${(bx + 66).toFixed(1)}" y="${(by + 33).toFixed(1)}" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">${sc.unit(r.secured)}</text><text x="${(bx + 66).toFixed(1)}" y="${(by + 47).toFixed(1)}" font-size="11" font-weight="700" fill="#DCEBFF" text-anchor="middle">(${pctTxt})</text></g>`;
+      }
+      mv.innerHTML = o;
+    };
+    const target = Math.max(0.02, Math.min(1, pct));
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || !r.target) draw(target);
+    else { const t1 = performance.now(); const tick = (now) => { const k = Math.min(1, (now - t1) / 1600), e = 1 - Math.pow(1 - k, 3); draw(Math.max(0.02, target * e)); if (k < 1) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }
+    // 여정
+    const steps = [[0, '출발'], [.25, '1차 목표'], [.5, '2차 목표'], ['now', '현재'], [.9, '3차 목표'], [1, '정상 (목표)']];
+    document.getElementById('goal-steps').innerHTML = steps.map(([f, name]) => {
+      if (f === 'now') return `<div class="goal-step now"><div class="dot"></div><b>${name}</b><span>${r.target ? pctTxt : '—'}</span><span>(${W(r.secured)})</span></div>`;
+      const ok = r.target && pct >= f;
+      return `<div class="goal-step ${ok ? 'done' : 'todo'}"><div class="dot">${ok ? '✓' : ''}</div><b>${name}</b><span>${Math.round(f * 100)}%</span><span>(${r.target ? W(r.target * f) : '—'})</span></div>`;
+    }).join('');
+  } catch (e) {
+    console.error('[goals]', e);
+    document.getElementById('goal-verdict').innerHTML = '<div class="goal-verdict warn"><b>● 목표 정보를 불러오지 못했습니다</b></div>';
   }
 }
 // 🏠 실시간 객실 상태 그리드 — 5객실 한눈에
