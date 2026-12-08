@@ -68,6 +68,32 @@
       #pricing-board .pb-sold { width: auto !important; }
       #pricing-board .pb-act { margin-left: auto; }
       #pricing-board .pb-free { order: 9; flex: 0 0 100% !important; padding-left: 20px; }
+    /* [2026-12-08] 이번 달 매출 등반 카드 */
+    .climb-row { display: grid; grid-template-columns: 320px minmax(0,1fr); }
+    .climb-side { padding: 20px 18px 20px 22px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+    .climb-art { min-width: 0; height: 300px; overflow: hidden; background: #FBF3EA; }
+    .climb-art svg { width: 100%; height: 100%; display: block; }
+    .climb-big { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: var(--text); white-space: nowrap; }
+    .climb-sub { font-size: 12.5px; color: var(--text-muted); }
+    .climb-verdict { padding: 11px 14px; border-radius: 10px; margin-top: 12px; border: 1px solid; }
+    .climb-verdict.warn { background: #FFF7ED; border-color: #FED7AA; }
+    .climb-verdict.warn b { color: #C2410C; } .climb-verdict.warn div { color: #7C2D12; }
+    .climb-verdict.ok { background: #ECFDF5; border-color: #A7F3D0; }
+    .climb-verdict.ok b { color: #047857; } .climb-verdict.ok div { color: #065F46; }
+    .climb-verdict b { font-size: 13.5px; display: block; line-height: 1.45; }
+    .climb-verdict div { font-size: 12.5px; margin-top: 3px; line-height: 1.55; }
+    .climb-mini { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; font-size: 12px; color: var(--text-muted); margin-top: 14px; }
+    .climb-mini b { display: block; color: var(--text); font-size: 15px; white-space: nowrap; }
+    html[data-theme="dark"] .climb-verdict.warn { background: #2a2016; border-color: #5a3a1c; }
+    html[data-theme="dark"] .climb-verdict.warn b, html[data-theme="dark"] .climb-verdict.warn div { color: #f5b98a; }
+    html[data-theme="dark"] .climb-verdict.ok { background: #16261d; border-color: #24533a; }
+    html[data-theme="dark"] .climb-verdict.ok b, html[data-theme="dark"] .climb-verdict.ok div { color: #9ee2b8; }
+    @media (max-width: 760px) {
+      .climb-row { grid-template-columns: minmax(0,1fr); }
+      .climb-art { order: -1; height: 230px; }
+      .climb-side { padding: 16px; }
+      .climb-big { font-size: 26px; }
+    }
       /* 상단 숫자 카드 — 가동률 글자 안 쪼개지게 */
       #kpi-grid .kpi-occ { gap: 10px !important; }
       #kpi-grid .kpi-occ-ring { width: 58px !important; height: 58px !important; }
@@ -236,19 +262,11 @@
           <div id="needs-attention"></div>
           <!-- ② 핵심 지표 -->
           <div class="stat-grid" id="kpi-grid"></div>
-          <!-- [2026-12-08] 월별 매출 목표 — 목표는 app_settings.revenue_targets 에서 읽음 -->
-          <div class="ceo-card" id="target-card" style="margin-bottom:14px;">
-            <div class="ceo-ch"><b>월별 매출 목표</b><span class="ceo-tag">게스트결제액 · 체크인 기준</span></div>
-            <div class="ceo-cb">
-              <div id="target-now" style="margin-bottom:12px;"></div>
-              <div style="height:220px;"><canvas id="target-chart" role="img" aria-label="월별 매출과 목표 막대 그래프"></canvas></div>
-            </div>
-          </div>
           <!-- ③ 2단 -->
           <!-- 오늘의 StayBUT — 카드 틀 없이 전폭. 안에 이미 제목이 있어 겹치지 않게 합니다. -->
           <span id="ops-today-label" style="display:none;"></span>
           <!-- [2026-10-15] 「다음 2주 빈방」 제거 — 오늘 입·퇴실을 전폭으로 봅니다. -->
-          <div id="pricing-board" style="margin-bottom:14px;"></div>
+          <!-- [2026-12-08] 「예약이 덜 찬 날」(pricing-board) 제거 — 오늘 입·퇴실을 바로 위로 올림. 되살리려면 <div id="pricing-board"> 한 줄만 다시 넣으면 됩니다. -->
           <div class="home-cards-row" style="margin-bottom:14px;"><div id="today-summary"></div></div>
           <div id="ops-vacancy" style="display:none;"></div>
           <span id="vac-count" style="display:none;"></span>
@@ -270,6 +288,14 @@
           <div class="ceo-card" style="margin-bottom:14px;">
             <div class="ceo-ch"><b>이번 주 청소</b><span class="ceo-tag" id="dash-cleaning-range"></span></div>
             <div class="ceo-cb"><div id="dash-cleaning-week"></div></div>
+          </div>
+          <!-- [2026-12-08] 이번 달 매출 등반 — 목표는 app_settings.revenue_targets (JSON {"YYYY-MM": 금액}) -->
+          <div class="ceo-card climb-card" id="climb-card" style="margin-bottom:14px;">
+            <div class="ceo-ch"><b id="climb-title">이번 달 매출 등반</b><span class="ceo-tag">게스트결제액 · 체크인 기준</span></div>
+            <div class="climb-row">
+              <div class="climb-side" id="climb-side"><div style="color:var(--text-muted);font-size:13px;">불러오는 중…</div></div>
+              <div class="climb-art" id="climb-art"></div>
+            </div>
           </div>
 <!-- [2026-10-15] 「영역별 상태」 제거 — 데스크앱에서 보고 있어 중복입니다. -->
           <!-- 아래는 화면에서 감춘 덩어리입니다. 같은 내용이 다른 탭에 있어 · 대시보드에서 또 보여줄 이유가 없지만, 채우는 코드가 이 요소들을 · 찾으므로 지우지 않고 숨겨만 둡니다. 되살리려면 style 한 줄만 지우세요. · · 이번 달 요약 / 국적별 게스트 → 매출 분석 탭 · · 예약 타임라인                → 예약 관리 탭 · · 채널 도넛 / 리드타임         → 매출 분석 탭 -->
@@ -4322,7 +4348,7 @@ async function loadDashboard() {
   }
   // ===== 예약 인사이트 차트 (매출 미사용) =====
   renderInsightCharts(bookings);
-  renderRevenueTargets();   /* [2026-12-08] 월별 매출 목표 그래프 */
+  renderClimbCard();   /* [2026-12-08] 이번 달 매출 등반 카드 (맨 아래) */
   // ===== 객실별 미니 카드 =====
   renderRoomMiniCards(bookings, periodDays);
   const rpEl = $('#room-perf-period');
@@ -4342,74 +4368,140 @@ async function loadDashboard() {
   renderDashChannelRevenue(); // [2026-10-15] 시안 「채널별 매출」
   // (점유율 캘린더 제거됨)
 }
-// [2026-12-08] 월별 매출 목표 vs 실적 — 목표는 app_settings.revenue_targets (JSON: {"YYYY-MM": 금액})
-//   막대 = 체크인 기준 게스트결제액 (지난달까지는 확정, 이번 달부터는 지금까지 잡힌 예약)
-//   선 = 목표. 목표가 없는 달은 선이 끊깁니다. 목표를 바꾸려면 DB app_settings 한 줄만 고치면 됩니다.
-async function renderRevenueTargets() {
-  const nowEl = document.getElementById('target-now');
-  const cv = document.getElementById('target-chart');
-  if (!nowEl || !cv) return;
+// [2026-12-08] 이번 달 매출 등반 카드 — 운영 현황 맨 아래
+//   정상 = 이번 달 목표 (app_settings.revenue_targets, JSON {"YYYY-MM": 금액})
+//   지금 위치 = 이번 달 체크인 기준 게스트결제액 (지금까지 잡힌 예약)
+//   "이 속도면 여기" = 남은 날짜마다 평소 예약이 차는 속도(픽업 곡선)로 더 찰 박수 × 1박 130,000원
+//   목표가 없는 달은 카드를 숨깁니다. 목표를 바꾸려면 DB app_settings 한 줄만 고치면 됩니다.
+const CLIMB_EXTRA_NIGHT = 130000;   // 막판에 더 들어오는 1박 평균 (2026-12 기준 실측)
+const CLIMB_PICKUP = [[0, 1], [3, 0.866], [5, 0.791], [7, 0.745], [10, 0.675], [14, 0.607], [30, 0.45], [60, 0.3]];
+function climbPickup_(d) {
+  for (let i = 1; i < CLIMB_PICKUP.length; i++) {
+    const [d0, f0] = CLIMB_PICKUP[i - 1], [d1, f1] = CLIMB_PICKUP[i];
+    if (d <= d1) return f0 + (f1 - f0) * (d - d0) / (d1 - d0);
+  }
+  return CLIMB_PICKUP[CLIMB_PICKUP.length - 1][1];
+}
+function climbHiker_(x, y, c, s, step) {
+  return `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${s})">
+ <ellipse cx="0" cy="1" rx="11" ry="2.5" fill="#000" opacity=".18"/>
+ <path d="M-2 -18 L${-7 + step} 0" stroke="#2B2F36" stroke-width="4.2" stroke-linecap="round"/>
+ <path d="M2 -18 L${6 - step} -9 L${9 - step} 0" stroke="#3A3F47" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+ <rect x="-12" y="-38" width="9" height="15" rx="3" fill="#5B6472"/><rect x="-12.5" y="-41" width="10" height="5" rx="2.5" fill="#434A55"/>
+ <path d="M-5 -38 Q1 -41 5 -36 L5 -20 Q0 -17 -5 -20 Z" fill="${c}"/>
+ <path d="M3 -34 L11 -27" stroke="${c}" stroke-width="3.6" stroke-linecap="round"/>
+ <path d="M11 -27 L15 1" stroke="#9AA3AE" stroke-width="1.6" stroke-linecap="round"/>
+ <circle cx="1.5" cy="-45" r="5" fill="#F1C7A2"/>
+ <path d="M-4 -46 Q1.5 -54 7.5 -46 Z" fill="${c}"/><rect x="-4.5" y="-47" width="13" height="2.4" rx="1.2" fill="#2B2F36" opacity=".55"/>
+</g>`;
+}
+function climbPill_(x, y, t, c) {
+  const w = t.length * 12 + 18;
+  return `<g><rect x="${(x - w / 2).toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="22" rx="11" fill="${c}"/><text x="${x.toFixed(1)}" y="${(y + 15.5).toFixed(1)}" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">${t}</text></g>`;
+}
+async function renderClimbCard() {
+  const card = document.getElementById('climb-card');
+  const side = document.getElementById('climb-side');
+  const art = document.getElementById('climb-art');
+  if (!card || !side || !art || typeof db === 'undefined' || !db) return;
   try {
+    const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+    const ym = `${t0.getFullYear()}-${String(t0.getMonth() + 1).padStart(2, '0')}`;
+    const mStart = new Date(t0.getFullYear(), t0.getMonth(), 1);
+    const mEnd = new Date(t0.getFullYear(), t0.getMonth() + 1, 0);
     const { data: st } = await db.from('app_settings').select('value').eq('key', 'revenue_targets').maybeSingle();
     let targets = {};
     try { targets = JSON.parse((st && st.value) || '{}') || {}; } catch (e) { targets = {}; }
-    const t0 = new Date();
-    const months = [];
-    for (let k = -2; k <= 9; k++) {
-      const d = new Date(t0.getFullYear(), t0.getMonth() + k, 1);
-      months.push({ ym: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, label: (d.getMonth() === 0 || k === -2) ? `${String(d.getFullYear()).slice(2)}.${d.getMonth() + 1}월` : `${d.getMonth() + 1}월`, k, v: 0 });
+    const target = Number(targets[ym] || 0);
+    if (!target) { card.style.display = 'none'; return; }
+    card.style.display = '';
+    const { data: bk } = await db.from('bookings')
+      .select('checkin_date, checkout_date, gross_amount, booking_status')
+      .lte('checkin_date', ymd_(mEnd)).gt('checkout_date', ymd_(mStart));
+    const live = (bk || []).filter(b => b.booking_status !== 'cancelled');
+    const secured = live.filter(b => b.checkin_date >= ymd_(mStart) && b.checkin_date <= ymd_(mEnd))
+      .reduce((a, b) => a + (b.gross_amount || 0), 0);
+    const rooms = (typeof cachedRooms !== 'undefined' && cachedRooms) ? (cachedRooms.filter(r => r.is_active).length || 5) : 5;
+    // 남은 날짜(오늘~말일)별 판매 방 수 → 평소 속도로 더 찰 박수
+    let emptyNights = 0, extraNights = 0, daysLeft = 0;
+    for (let d = new Date(t0); d <= mEnd; d.setDate(d.getDate() + 1)) {
+      const ds = ymd_(d); daysLeft++;
+      const sold = Math.min(rooms, live.filter(b => b.checkin_date <= ds && b.checkout_date > ds).length);
+      emptyNights += rooms - sold;
+      const D = Math.round((d - t0) / 86400000);
+      const f = climbPickup_(D);
+      const expect = D === 0 ? sold : Math.min(rooms, Math.max(sold, sold / f));
+      extraNights += expect - sold;
     }
-    const first = months[0].ym + '-01';
-    const lastD = new Date(t0.getFullYear(), t0.getMonth() + 10, 0);
-    const { data: bk } = await db.from('bookings').select('checkin_date, gross_amount, booking_status')
-      .gte('checkin_date', first).lte('checkin_date', ymd_(lastD));
-    (bk || []).filter(b => b.booking_status !== 'cancelled').forEach(b => {
-      const m = months.find(x => x.ym === (b.checkin_date || '').slice(0, 7));
-      if (m) m.v += (b.gross_amount || 0);
-    });
+    extraNights = Math.round(extraNights);
+    const forecast = secured + extraNights * CLIMB_EXTRA_NIGHT;
+    const nowPct = Math.min(1, secured / target);
+    const fcPct = Math.min(1, forecast / target);
+    const left = Math.max(0, target - secured);
+    const needNights = Math.max(0, Math.ceil((target - forecast) / CLIMB_EXTRA_NIGHT));
     const W = (n) => Math.round(n || 0).toLocaleString('ko-KR') + '원';
-    const cur = months.find(m => m.k === 0);
-    const tg = targets[cur.ym];
-    if (tg) {
-      const pct = Math.min(100, Math.round(cur.v / tg * 100));
-      const left = Math.max(0, tg - cur.v);
-      nowEl.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;font-size:13px;">
-          <span><b style="font-size:18px;">${pct}%</b> <span style="color:var(--text-muted);">${t0.getMonth() + 1}월 목표 달성</span></span>
-          <span style="color:var(--text-muted);">현재 <b style="color:var(--text);">${W(cur.v)}</b></span>
-          <span style="color:var(--text-muted);">목표 <b style="color:var(--text);">${W(tg)}</b></span>
-          <span style="color:var(--text-muted);">남은 금액 <b style="color:${left > 0 ? 'var(--danger-500)' : 'var(--success-500)'};">${W(left)}</b></span>
-        </div>
-        <div style="height:8px;border-radius:4px;background:var(--neutral-200);margin-top:8px;overflow:hidden;">
-          <div style="height:100%;width:${pct}%;background:#185FA5;border-radius:4px;"></div>
-        </div>`;
-    } else {
-      nowEl.innerHTML = `<div style="font-size:13px;color:var(--text-muted);">${t0.getMonth() + 1}월 목표가 아직 없습니다 · 현재 <b style="color:var(--text);">${W(cur.v)}</b></div>`;
-    }
-    if (!window.Chart) return;
-    if (window.__targetChart) { window.__targetChart.destroy(); window.__targetChart = null; }
-    window.__targetChart = new Chart(cv, {
-      data: {
-        labels: months.map(m => m.label),
-        datasets: [
-          { type: 'line', label: '목표', data: months.map(m => targets[m.ym] || null), borderColor: '#D9480F', backgroundColor: '#D9480F', borderWidth: 2, borderDash: [5, 4], pointRadius: 3, spanGaps: false, order: 0 },
-          { type: 'bar', label: '매출 (체크인 기준)', data: months.map(m => m.v), backgroundColor: months.map(m => m.k < 0 ? '#185FA5' : (m.k === 0 ? '#185FA5' : '#A9C3DF')), borderRadius: 4, maxBarThickness: 34, order: 1 }
-        ]
-      },
-      options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: {
-          legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
-          tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${Math.round(c.raw || 0).toLocaleString('ko-KR')}원`, afterBody: (items) => { const m = months[items[0].dataIndex]; const t = targets[m.ym]; return (t && m.k >= 0) ? `달성률 ${Math.round(m.v / t * 100)}%${m.k > 0 ? ' (지금까지 잡힌 예약)' : ''}` : ''; } } }
-        },
-        scales: {
-          y: { beginAtZero: true, ticks: { font: { size: 10.5 }, callback: (v) => (v / 10000).toLocaleString('ko-KR') + '만' }, grid: { color: 'rgba(0,0,0,0.06)' } },
-          x: { ticks: { font: { size: 10.5 } }, grid: { display: false } }
-        }
-      }
+    const man = (n) => Math.round(n / 10000).toLocaleString('ko-KR') + '만';
+    const mon = t0.getMonth() + 1;
+    document.getElementById('climb-title').textContent = `${mon}월 매출 등반`;
+    const ok = forecast >= target;
+    const verdict = ok
+      ? `<div class="climb-verdict ok"><b>● 이 속도면 정상 도착 (약 ${W(forecast)})</b><div>평소 속도면 남은 빈방 ${emptyNights}박 중 약 ${extraNights}박이 차요. 지금 흐름을 유지하면 돼요.</div></div>`
+      : `<div class="climb-verdict warn"><b>● 이 속도면 ${Math.round(fcPct * 100)}% 지점(약 ${man(forecast)} 원)에서 하산</b><div>평소 속도면 남은 빈방 ${emptyNights}박 중 약 ${extraNights}박이 차요. 정상까지 약 ${needNights}박이 더 필요해요.</div></div>`;
+    side.innerHTML = `<div class="climb-sub">정상 ${W(target)} 중</div>
+      <div class="climb-big">${W(secured)}</div>
+      <div class="climb-sub" style="margin-top:2px;">해발 ${Math.round(nowPct * 100)}% · 정상까지 ${W(left)}</div>
+      ${verdict}
+      <div class="climb-mini"><div>남은 기간<b>${daysLeft}일</b></div><div>남은 빈방<b>${emptyNights}박</b></div><div>하루 필요<b>${W(Math.round(left / Math.max(1, daysLeft) / 1000) * 1000)}</b></div></div>`;
+    // ── 그림 (760×320 좌표, 폰에서는 오른쪽 정상 쪽을 남기고 잘림) ──
+    const VW = 760, VH = 320;
+    let r = 7; const rnd = () => (r = r * 16807 % 2147483647) / 2147483647;
+    let g = `<defs><linearGradient id="clSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6E7D3"/><stop offset=".6" stop-color="#FBF3EA"/><stop offset="1" stop-color="#FFFFFF"/></linearGradient>
+      <linearGradient id="clM1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5E7DA3"/><stop offset="1" stop-color="#3F5D82"/></linearGradient>
+      <linearGradient id="clM2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8FA9C7"/><stop offset="1" stop-color="#B7C8DC"/></linearGradient></defs>
+      <rect width="${VW}" height="${VH}" fill="url(#clSky)"/><circle cx="120" cy="92" r="40" fill="#FBD38D" opacity=".55"/><circle cx="120" cy="92" r="26" fill="#FCC56F"/>
+      <path d="M0 230 L80 170 L150 196 L250 128 L330 176 L420 140 L520 190 L600 150 L${VW} 200 L${VW} ${VH} L0 ${VH}Z" fill="#DDE5EE"/>
+      <path d="M0 300 L120 250 L190 262 L300 190 L360 206 L470 120 L520 140 L600 44 L660 110 L720 150 L${VW} 170 L${VW} ${VH} L0 ${VH}Z" fill="url(#clM2)"/>
+      <path d="M600 44 L660 110 L720 150 L${VW} 170 L${VW} ${VH} L560 ${VH} L530 210 Z" fill="url(#clM1)" opacity=".85"/>
+      <path d="M470 120 L520 140 L500 200 L430 ${VH} L400 ${VH} Z" fill="#5E7DA3" opacity=".45"/>
+      <path d="M600 44 L578 76 L590 72 L598 86 L608 74 L622 84 L615 64 Z" fill="#fff"/><path d="M470 120 L458 138 L468 134 L474 144 L484 132 Z" fill="#fff" opacity=".9"/>
+      <path d="M0 ${VH} L0 286 Q120 266 260 284 Q380 300 460 ${VH}Z" fill="#7A9A7E"/>`;
+    for (let i = 0; i < 26; i++) { const x = rnd() * 440, y = 272 + rnd() * 40, h = 16 + rnd() * 20; g += `<path d="M${x.toFixed(1)} ${(y - h).toFixed(1)} L${(x - h * .32).toFixed(1)} ${y.toFixed(1)} L${(x + h * .32).toFixed(1)} ${y.toFixed(1)}Z" fill="${rnd() > .5 ? '#3E6B4E' : '#4D7A5B'}"/>`; }
+    const TR = 'M40 300 C120 292, 170 276, 196 262 S 250 228, 300 200 S 360 214, 382 190 S 440 136, 474 128 S 520 150, 540 118 S 580 70, 598 52';
+    g += `<path id="clTrail" d="${TR}" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-dasharray="1.5 7" stroke-linecap="round"/>
+      <path id="clDone" d="${TR}" fill="none" stroke="#E8590C" stroke-width="4" stroke-linecap="round"/><g id="clFixed"></g><g id="clMove"></g>`;
+    art.innerHTML = `<svg viewBox="0 0 ${VW} ${VH}" preserveAspectRatio="xMaxYMid slice" role="img" aria-label="${mon}월 매출 등반: 정상 ${W(target)} 중 ${W(secured)}, 해발 ${Math.round(nowPct * 100)}%">${g}</svg>`;
+    const tp = art.querySelector('#clTrail'), L = tp.getTotalLength(), pt = f => tp.getPointAtLength(L * Math.max(0, Math.min(1, f)));
+    let fx = '';
+    [[.25, man(target * .25), '베이스캠프'], [.5, man(target * .5), '캠프 2']].forEach(([f, a, b]) => {
+      const p = pt(f);
+      fx += `<path d="M${p.x.toFixed(1)} ${p.y.toFixed(1)} l-7 -12 h14z" fill="#F59F00" stroke="#fff" stroke-width="1.2"/><text x="${(p.x + 10).toFixed(1)}" y="${(p.y + 4).toFixed(1)}" font-size="11" fill="#1F2937" font-weight="700">${a}</text><text x="${(p.x + 10).toFixed(1)}" y="${(p.y + 17).toFixed(1)}" font-size="10" fill="#4B5563">${b}</text>`;
     });
+    if (!ok) { const p = pt(fcPct); fx += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="7" fill="#fff" stroke="#E8590C" stroke-width="2" stroke-dasharray="3 2"/><text x="${(p.x + 12).toFixed(1)}" y="${(p.y + 4).toFixed(1)}" font-size="11.5" fill="#C2410C" font-weight="800">이 속도면 여기 (${Math.round(fcPct * 100)}%)</text>`; }
+    fx += `<path d="M598 52 V18" stroke="#1F2937" stroke-width="2.4"/><path d="M599 18 h26 l-7 7 l7 7 h-26z" fill="#E8590C"/><text x="630" y="30" font-size="12.5" font-weight="800" fill="#111827">정상 ${man(target)}</text>`;
+    art.querySelector('#clFixed').innerHTML = fx;
+    const done = art.querySelector('#clDone'), mv = art.querySelector('#clMove');
+    const draw = (f) => {
+      done.setAttribute('stroke-dasharray', `${(L * f).toFixed(1)} ${L.toFixed(1)}`);
+      const a = pt(f - 0.03), b = pt(f);
+      const step = Math.round(Math.sin(f * 90)) ;
+      let o = climbHiker_(a.x, a.y, '#1C6FD1', 1.15, step) + climbHiker_(b.x, b.y, '#E8590C', 1.15, -step);
+      o += climbPill_(a.x - 36, a.y - 96, '윤준노', '#1C6FD1') + climbPill_(b.x + 34, b.y - 104, '강성현', '#E8590C');
+      o += `<path d="M${(a.x - 30).toFixed(1)} ${(a.y - 74).toFixed(1)} L${a.x.toFixed(1)} ${(a.y - 60).toFixed(1)}" stroke="#1C6FD1" stroke-width="1.3"/><path d="M${(b.x + 30).toFixed(1)} ${(b.y - 82).toFixed(1)} L${(b.x + 2).toFixed(1)} ${(b.y - 62).toFixed(1)}" stroke="#E8590C" stroke-width="1.3"/>`;
+      o += `<g><rect x="${(b.x - 150).toFixed(1)}" y="${(b.y + 8).toFixed(1)}" width="118" height="24" rx="6" fill="#111827"/><text x="${(b.x - 91).toFixed(1)}" y="${(b.y + 24.5).toFixed(1)}" font-size="12" font-weight="800" fill="#fff" text-anchor="middle">지금 ${man(secured)} · ${Math.round(nowPct * 100)}%</text></g>`;
+      mv.innerHTML = o;
+    };
+    const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) { draw(nowPct); return; }
+    const t1 = performance.now(), dur = 1600;
+    const tick = (now) => {
+      const k = Math.min(1, (now - t1) / dur), e = 1 - Math.pow(1 - k, 3);
+      draw(Math.max(0.03, nowPct * e));
+      if (k < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
   } catch (e) {
-    console.error('[revenue-targets]', e);
-    nowEl.innerHTML = '<div style="font-size:13px;color:var(--text-muted);">목표 그래프를 불러오지 못했습니다</div>';
+    console.error('[climb-card]', e);
+    side.innerHTML = '<div class="climb-sub">목표 카드를 불러오지 못했습니다</div>';
   }
 }
 // 🏠 실시간 객실 상태 그리드 — 5객실 한눈에
