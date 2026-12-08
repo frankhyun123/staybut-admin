@@ -63,7 +63,7 @@
     /* [2026-12-08] 이번 달 매출 등반 카드 */
     .climb-row { display: grid; grid-template-columns: 320px minmax(0,1fr); }
     .climb-side { padding: 20px 18px 20px 22px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
-    .climb-art { min-width: 0; height: 300px; overflow: hidden; background: #FBF3EA; }
+    .climb-art { min-width: 0; aspect-ratio: 760 / 320; overflow: hidden; background: #FBF3EA; }
     .climb-art svg { width: 100%; height: 100%; display: block; }
     .climb-big { font-size: 30px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: var(--text); white-space: nowrap; }
     .climb-sub { font-size: 12.5px; color: var(--text-muted); }
@@ -82,7 +82,7 @@
     html[data-theme="dark"] .climb-verdict.ok b, html[data-theme="dark"] .climb-verdict.ok div { color: #9ee2b8; }
     @media (max-width: 760px) {
       .climb-row { grid-template-columns: minmax(0,1fr); }
-      .climb-art { order: -1; height: 230px; }
+      .climb-art { order: -1; aspect-ratio: auto; height: 230px; }
       .climb-side { padding: 16px; }
       .climb-big { font-size: 26px; }
     }
