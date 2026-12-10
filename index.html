@@ -88,6 +88,43 @@
       .climb-side { padding: 16px; }
       .climb-big { font-size: 26px; }
     }
+    /* [2026-12-10] 프라이싱 */
+    .pr-cards { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+    .pr-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
+    .pr-card span { display: block; font-size: 12px; color: var(--text-muted); }
+    .pr-card b { display: block; font-size: 20px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .pr-card small { display: block; font-size: 11.5px; color: var(--text-muted); margin-top: 2px; }
+    .pr-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--text-muted); margin-bottom: 8px; align-items: center; }
+    .pr-legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .pr-dot { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
+    .pr-dot.sold { background: #DCEBFB; border: 1px solid #8DB6E5; }
+    .pr-dot.open { background: #F3F4F6; border: 1px solid #C9CDD3; }
+    .pr-dot.chg { background: #F59E0B; border-radius: 50%; }
+    .pr-muted { color: var(--text-muted); }
+    .pr-cal-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .pr-cal { display: grid; grid-template-columns: repeat(7, minmax(108px,1fr)); gap: 4px; min-width: 780px; }
+    .pr-dow { font-size: 12px; font-weight: 700; color: var(--text-muted); text-align: center; padding: 4px 0; }
+    .pr-day { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 6px; min-height: 120px; cursor: pointer; position: relative; }
+    .pr-day.out { visibility: hidden; }
+    .pr-day.sel { outline: 2px solid var(--g-navy, #123B6B); }
+    .pr-day.today { border-color: #123B6B; }
+    .pr-dnum { font-size: 12px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .pr-dnum .pr-dot.chg { width: 7px; height: 7px; }
+    .pr-dsum { font-size: 10.5px; font-weight: 600; color: var(--text-muted); }
+    .pr-r { display: flex; justify-content: space-between; gap: 4px; font-size: 11px; line-height: 1.25; padding: 2px 4px; border-radius: 5px; margin-top: 2px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pr-r.sold { background: #DCEBFB; color: #123B6B; }
+    .pr-r.open { background: #F3F4F6; color: #374151; }
+    .pr-r .rn { font-weight: 700; }
+    .pr-detail { margin-top: 12px; }
+    .pr-block { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+    .pr-block-title { font-size: 14px; font-weight: 800; margin-bottom: 8px; }
+    .pr-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .pr-tbl th, .pr-tbl td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    .pr-tbl th { font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+    .pr-tbl td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pr-tbl .up { color: #DC2626; } .pr-tbl .down { color: #2563EB; }
+    .pr-tbl-wrap { overflow-x: auto; }
+    @media (max-width: 760px) { .pr-cards { grid-template-columns: repeat(2, minmax(0,1fr)); } }
     /* [2026-12-08] 목표 관리 화면 (v2 — 참고 이미지 배치) */
     #view-goals { --g-green: #16A34A; --g-green2: #22C55E; --g-navy: #123B6B; }
     .goal-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -274,6 +311,7 @@
         <div class="nav-item" data-view="cleaning"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 3.5 9 9"/><path d="M7.5 7.5 4 11l9 9 3.5-3.5z"/><path d="M13 5.5 18.5 11"/></svg><span class="nl-full">청소 관리</span><span class="nl-short">청소</span></div>
         <a class="nav-item" href="/cleaning-photos.html" id="nav-cleaning-photos" style="text-decoration:none;"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="nl-full">청소 사진·링크</span><span class="nl-short">사진</span></a>
         <a class="nav-item" href="/console.html" id="nav-console" style="text-decoration:none;"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5c0 4.1-3.8 7.5-8.5 7.5-1.1 0-2.2-.2-3.1-.5L4 20.5l1.2-3.4A7.1 7.1 0 0 1 3.5 11.5C3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.5z"/></svg><span class="nl-full">상담</span><span class="nl-short">상담</span><span id="chat-tab-badge" style="display:none;margin-left:auto;font-size:9.5px;font-weight:800;background:#b85c3f;color:#fff;border-radius:9px;padding:1px 6px;"></span></a>
+        <div class="nav-item" data-view="pricing"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 13.5 13.5 20.5a1.5 1.5 0 0 1-2.1 0L3.5 12.6V3.5h9.1l7.9 7.9a1.5 1.5 0 0 1 0 2.1z"/><circle cx="8" cy="8" r="1.4"/></svg><span class="nl-full">프라이싱</span><span class="nl-short">가격</span></div>
         <div class="nav-item" data-view="goals"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg><span class="nl-full">목표 관리</span><span class="nl-short">목표</span></div>
         <div class="nav-item" data-view="audit"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 21 19.5H3z"/><path d="M12 9.5v4.2M12 16.6v.2"/></svg>확인 필요<span id="ops-check-badge" style="display:none;margin-left:auto;font-size:9.5px;font-weight:800;background:#b85c3f;color:#fff;border-radius:9px;padding:1px 6px;"></span></div>
         <div class="nav-item" data-view="import"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v3.5h16V16"/></svg>데이터 가져오기</div>
@@ -415,6 +453,21 @@
           </div>
         </section>
         <!-- 예약 관리 -->
+        <!-- [2026-12-10] 프라이싱 — 날짜별 가격·판매·변경 이력 (pricing_log + bookings) -->
+        <section id="view-pricing" style="display:none;">
+          <div class="goal-head">
+            <div class="page-title">프라이싱</div>
+            <div class="page-subtitle">날짜별 판매가·열린 객실 가격·가격 변경 이력 (게스트결제액 기준)</div>
+            <div class="goal-ctl">
+              <select id="pr-month" class="goal-month" aria-label="월 선택" onchange="loadPricing()"></select>
+            </div>
+          </div>
+          <div class="pr-cards" id="pr-cards"></div>
+          <div class="pr-legend"><span><i class="pr-dot sold"></i>판매 (1박 게스트결제액·채널)</span><span><i class="pr-dot open"></i>빈 객실 (현재 손님가)</span><span><i class="pr-dot chg"></i>가격 변경 있음</span><span class="pr-muted">손님가 = 아고다 CMS × 0.9 (전 채널 같은 손님가 기준)</span></div>
+          <div class="pr-cal-wrap"><div class="pr-cal" id="pr-cal"></div></div>
+          <div class="pr-detail" id="pr-detail"></div>
+          <div class="pr-block"><div class="pr-block-title" id="pr-log-title">이번 달 가격 변경 이력</div><div id="pr-log"></div></div>
+        </section>
         <!-- [2026-12-08] 목표 관리 v2 — 매출 목표만, 참고 이미지 배치 -->
         <section id="view-goals" style="display:none;">
           <div class="goal-head">
@@ -3514,6 +3567,7 @@ $$('.nav-item[data-view]').forEach(item => {
     if (view === 'analysis') loadAnalysisSheet();
     if (view === 'dashboard') loadDashboard();
     if (view === 'goals') loadGoals();   /* [2026-12-08] 목표 관리 */
+    if (view === 'pricing') loadPricing();   /* [2026-12-10] 프라이싱 */
     if (view === 'bookings') loadBookings();
     if (view === 'review') loadReviewQueue();
     if (view === 'cleaning') loadCleaning();
@@ -4758,6 +4812,133 @@ function goalBox_(cx, y, w, lines, fill, color) {
   let yy = y + 6;
   lines.forEach(([t, sz, wt]) => { yy += sz + 4; o += `<text x="${cx.toFixed(1)}" y="${(yy - 3).toFixed(1)}" font-size="${sz}" font-weight="${wt}" fill="${color}" text-anchor="middle">${t}</text>`; });
   return o;
+}
+/* ===== [2026-12-10] 프라이싱 — 월 달력: 판매(1박 게스트결제액)·빈 객실 현재 손님가·가격 변경 이력 ===== */
+const PR_ROOMS_ = ['101', '102', '201', '202', '301'];
+const PR_GUEST_MULT_ = 0.9; // 손님가 = 아고다 CMS × 0.9 (2027 전 채널 손님가 통일 기준)
+let prState_ = null;
+function prFillMonths_() {
+  const sel = document.getElementById('pr-month'); if (!sel || sel.options.length) return;
+  const now = new Date(); const cur = now.getFullYear() * 12 + now.getMonth();
+  for (let k = cur - 6; k <= cur + 13; k++) {
+    const y = Math.floor(k / 12), m = k % 12 + 1;
+    const o = document.createElement('option'); o.value = `${y}-${String(m).padStart(2, '0')}`; o.textContent = `${y}년 ${m}월`;
+    if (k === cur) o.selected = true; sel.appendChild(o);
+  }
+}
+async function prFetchAll_(build) {
+  const out = []; const step = 1000;
+  for (let from = 0; from < 20000; from += step) {
+    const { data, error } = await build().range(from, from + step - 1);
+    if (error) throw error;
+    out.push(...(data || [])); if (!data || data.length < step) break;
+  }
+  return out;
+}
+function prEsc_(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+async function loadPricing() {
+  prFillMonths_();
+  const sel = document.getElementById('pr-month'); if (!sel) return;
+  const [Y, M] = sel.value.split('-').map(Number);
+  const mStart = new Date(Y, M - 1, 1), mEnd = new Date(Y, M, 0);
+  const s0 = ymd_(mStart), s1 = ymd_(mEnd);
+  const cal = document.getElementById('pr-cal');
+  cal.innerHTML = '<div class="empty-state" style="grid-column:1/-1;padding:40px 0;"><span class="sb-spinner"></span><div class="empty-hint">불러오는 중…</div></div>';
+  let bk = [], logs = [];
+  try {
+    [bk, logs] = await Promise.all([
+      prFetchAll_(() => db.from('bookings').select('checkin_date, checkout_date, nights, gross_amount, booking_status, rooms(room_number), channels(name)').lte('checkin_date', s1).gt('checkout_date', s0).order('checkin_date')),
+      prFetchAll_(() => db.from('pricing_log').select('id, logged_at, decided_on, stay_from, stay_to, room_number, day_type, channel, price_before, price_after, change_pct, kind, source, note').lte('stay_from', s1).gte('stay_to', s0).order('id'))
+    ]);
+  } catch (e) {
+    cal.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:40px 0;"><div class="empty-hint">불러오지 못했습니다: ${prEsc_(e.message || e)}</div></div>`;
+    return;
+  }
+  const live = bk.filter(b => b.booking_status !== 'cancelled' && !/cancel/i.test(b.booking_status || ''));
+  // 날짜×객실 판매
+  const sold = {};
+  live.forEach(b => {
+    const rn = b.rooms && b.rooms.room_number; if (!rn) return;
+    const n = b.nights || Math.max(1, Math.round((new Date(b.checkout_date) - new Date(b.checkin_date)) / 86400000));
+    const per = (b.gross_amount || 0) / n;
+    for (let d = new Date(b.checkin_date + 'T00:00:00'); ymd_(d) < b.checkout_date; d.setDate(d.getDate() + 1)) {
+      const ds = ymd_(d); if (ds < s0 || ds > s1) continue;
+      sold[ds + '|' + rn] = { per, ch: (b.channels && b.channels.name) || '', nights: n };
+    }
+  });
+  // 날짜×객실 현재 CMS(아고다) — 가장 나중에 기록된 줄
+  const cover = (r, ds) => r.stay_from <= ds && r.stay_to >= ds;
+  const order = (r) => (r.decided_on || '') + '|' + String(r.id).padStart(10, '0');
+  const cms = {};
+  logs.filter(r => r.channel === '아고다' && r.price_after).forEach(r => {
+    for (let d = new Date(Math.max(new Date(r.stay_from + 'T00:00:00'), mStart)); ymd_(d) <= r.stay_to && d <= mEnd; d.setDate(d.getDate() + 1)) {
+      const k = ymd_(d) + '|' + r.room_number; const o = order(r);
+      if (!cms[k] || cms[k].o < o) cms[k] = { o, v: r.price_after };
+    }
+  });
+  const changes = logs.filter(r => r.kind === 'change');
+  const chgDays = new Set();
+  changes.forEach(r => { for (let d = new Date(Math.max(new Date(r.stay_from + 'T00:00:00'), mStart)); ymd_(d) <= r.stay_to && d <= mEnd; d.setDate(d.getDate() + 1)) chgDays.add(ymd_(d)); });
+  prState_ = { Y, M, s0, s1, logs, sold, cms, chgDays };
+  // 요약 카드 (체크인 기준 게스트결제액, 숙박일 기준 가동률·ADR)
+  const W = (n) => '₩' + Math.round(n).toLocaleString('ko-KR');
+  const rev = live.filter(b => b.checkin_date >= s0 && b.checkin_date <= s1).reduce((a, b) => a + (b.gross_amount || 0), 0);
+  const nDays = mEnd.getDate(); const soldKeys = Object.keys(sold); const soldN = soldKeys.length;
+  const adr = soldN ? soldKeys.reduce((a, k) => a + sold[k].per, 0) / soldN : 0;
+  let openN = 0, openSum = 0, openK = 0; const t0 = ymd_(new Date());
+  for (let d = 1; d <= nDays; d++) { const ds = ymd_(new Date(Y, M - 1, d)); if (ds < t0) continue; PR_ROOMS_.forEach(rn => { if (!sold[ds + '|' + rn]) { openN++; const c = cms[ds + '|' + rn]; if (c) { openSum += c.v * PR_GUEST_MULT_; openK++; } } }); }
+  const chgCells = changes.length;
+  document.getElementById('pr-cards').innerHTML = [
+    [`${M}월 게스트결제액`, W(rev), '체크인 기준'],
+    ['가동률', `${Math.round(soldN / (nDays * PR_ROOMS_.length) * 1000) / 10}%`, `판매 ${soldN}박 / ${nDays * PR_ROOMS_.length}박`],
+    ['판매 객단가 (1박)', soldN ? W(adr) : '—', '숙박일 기준 평균'],
+    ['남은 빈 객실', `${openN}박`, openK ? `현재 손님가 평균 ${W(openSum / openK)} · 다 팔면 +${W(openSum)}` : '가격 기록 없음']
+  ].map(([a, b, c]) => `<div class="pr-card"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('');
+  // 달력
+  const man = (n) => (Math.round(n / 1000) / 10).toLocaleString('ko-KR') + '만';
+  let html = ['월', '화', '수', '목', '금', '토', '일'].map(x => `<div class="pr-dow">${x}</div>`).join('');
+  const lead = (mStart.getDay() + 6) % 7;
+  for (let i = 0; i < lead; i++) html += '<div class="pr-day out"></div>';
+  for (let d = 1; d <= nDays; d++) {
+    const ds = ymd_(new Date(Y, M - 1, d));
+    let daySold = 0, dayRev = 0;
+    const rows = PR_ROOMS_.map(rn => {
+      const s = sold[ds + '|' + rn];
+      if (s) { daySold++; dayRev += s.per; return `<div class="pr-r sold" title="${prEsc_(s.ch)} · ${s.nights}박"><span class="rn">${rn}</span><span>${man(s.per)} ${prEsc_((s.ch || '').slice(0, 2))}</span></div>`; }
+      const c = cms[ds + '|' + rn];
+      return `<div class="pr-r open"><span class="rn">${rn}</span><span>${c ? man(c.v * PR_GUEST_MULT_) : '—'}</span></div>`;
+    }).join('');
+    html += `<div class="pr-day${ds === t0 ? ' today' : ''}" data-ds="${ds}" onclick="prShowDay_('${ds}')"><div class="pr-dnum"><span>${d}</span><span class="pr-dsum">${daySold}/5${dayRev ? ' · ' + man(dayRev) : ''}</span>${prState_.chgDays.has(ds) ? '<i class="pr-dot chg" title="가격 변경 있음"></i>' : ''}</div>${rows}</div>`;
+  }
+  cal.innerHTML = html;
+  document.getElementById('pr-detail').innerHTML = '';
+  // 이번 달 숙박일에 걸친 변경 이력 (결정일 최신순)
+  document.getElementById('pr-log-title').textContent = `${M}월 숙박일 가격 변경 이력 (${chgCells}건)`;
+  document.getElementById('pr-log').innerHTML = prTable_(changes.slice().sort((a, b) => order(b) < order(a) ? -1 : 1), 300);
+}
+function prTable_(rows, limit) {
+  if (!rows.length) return '<div class="empty-hint" style="padding:8px 0;">기록 없음</div>';
+  const k = (n) => n == null ? '—' : Math.round(n / 1000).toLocaleString('ko-KR') + 'k';
+  const kindTxt = { change: '변경', snapshot: '조회', plan: '계획' };
+  const body = rows.slice(0, limit).map(r => {
+    const pct = r.change_pct == null && r.price_before ? Math.round((r.price_after - r.price_before) / r.price_before * 1000) / 10 : r.change_pct;
+    const cls = pct > 0 ? 'up' : pct < 0 ? 'down' : '';
+    const range = r.stay_from === r.stay_to ? r.stay_from.slice(5) : `${r.stay_from.slice(5)}~${r.stay_to.slice(5)}`;
+    return `<tr><td>${prEsc_(r.decided_on)}</td><td>${prEsc_(range)}</td><td>${prEsc_(r.room_number || '전체')}</td><td>${prEsc_(r.channel || '공통')}</td><td class="num">${k(r.price_before)} → <b>${k(r.price_after)}</b></td><td class="num ${cls}">${pct == null ? '' : (pct > 0 ? '+' : '') + pct + '%'}</td><td>${kindTxt[r.kind] || prEsc_(r.kind)}</td><td>${prEsc_(r.source)}</td><td style="min-width:220px;">${prEsc_(r.note)}</td></tr>`;
+  }).join('');
+  const more = rows.length > limit ? `<div class="empty-hint" style="padding:6px 0;">외 ${rows.length - limit}건</div>` : '';
+  return `<div class="pr-tbl-wrap"><table class="pr-tbl"><thead><tr><th>결정일</th><th>숙박일</th><th>객실</th><th>채널</th><th>CMS 가격</th><th>변경</th><th>구분</th><th>출처</th><th>메모</th></tr></thead><tbody>${body}</tbody></table></div>${more}`;
+}
+function prShowDay_(ds) {
+  if (!prState_) return;
+  document.querySelectorAll('.pr-day.sel').forEach(e => e.classList.remove('sel'));
+  const el = document.querySelector(`.pr-day[data-ds="${ds}"]`); if (el) el.classList.add('sel');
+  const rows = prState_.logs.filter(r => r.stay_from <= ds && r.stay_to >= ds)
+    .sort((a, b) => ((b.decided_on || '') + String(b.id).padStart(10, '0')) < ((a.decided_on || '') + String(a.id).padStart(10, '0')) ? -1 : 1);
+  const [y, m, d] = ds.split('-').map(Number);
+  const dow = ['일', '월', '화', '수', '목', '금', '토'][new Date(y, m - 1, d).getDay()];
+  document.getElementById('pr-detail').innerHTML = `<div class="pr-block"><div class="pr-block-title">${m}/${d}(${dow}) 가격 기록 ${rows.length}건</div>${prTable_(rows, 200)}</div>`;
+  document.getElementById('pr-detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 async function loadGoals() {
   goalFillMonths_();
