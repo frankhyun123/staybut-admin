@@ -124,6 +124,17 @@
     .pr-tbl td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .pr-tbl .up { color: #DC2626; } .pr-tbl .down { color: #2563EB; }
     .pr-tbl-wrap { overflow-x: auto; }
+    .pr-tbl td.nw { white-space: nowrap; }
+    .pr-sum td { vertical-align: middle; }
+    .pr-tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; }
+    .pr-tag.sold { background: #DCEBFB; color: #123B6B; }
+    .pr-tag.open { background: #F3F4F6; color: #374151; }
+    .pr-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .pr-step { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.15; font-variant-numeric: tabular-nums; cursor: default; }
+    .pr-step small { font-size: 10px; color: var(--text-muted); }
+    .pr-arrow { color: var(--text-muted); font-size: 11px; }
+    .pr-more { margin-top: 10px; }
+    .pr-more summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--text-muted); padding: 4px 0; }
     @media (max-width: 760px) { .pr-cards { grid-template-columns: repeat(2, minmax(0,1fr)); } }
     /* [2026-12-08] 목표 관리 화면 (v2 — 참고 이미지 배치) */
     #view-goals { --g-green: #16A34A; --g-green2: #22C55E; --g-navy: #123B6B; }
@@ -4814,8 +4825,11 @@ function goalBox_(cx, y, w, lines, fill, color) {
   return o;
 }
 /* ===== [2026-12-10] 프라이싱 — 월 달력: 판매(1박 게스트결제액)·빈 객실 현재 손님가·가격 변경 이력 ===== */
+/* v2: 날짜를 누르면 객실별 요약(지금 상태·가격 흐름·변경 횟수·팔릴 때 걸린 가격). 기록 원문은 '자세히 보기'에 그대로 둡니다.
+   - 그날 요일에 맞는 기록만 씁니다: 금·토=weekend, 일=sunday(그 방에 sunday 기록이 없으면 weekday), 월~목=weekday, all·holiday는 항상.
+   - 손님가 = 아고다(또는 공통) CMS × 0.9. 부킹·에어비앤비·익스피디아만 바꾼 줄은 흐름 계산에서 빼고 원문에만 남깁니다. */
 const PR_ROOMS_ = ['101', '102', '201', '202', '301'];
-const PR_GUEST_MULT_ = 0.9; // 손님가 = 아고다 CMS × 0.9 (2027 전 채널 손님가 통일 기준)
+const PR_GUEST_MULT_ = 0.9;
 let prState_ = null;
 function prFillMonths_() {
   const sel = document.getElementById('pr-month'); if (!sel || sel.options.length) return;
@@ -4836,6 +4850,37 @@ async function prFetchAll_(build) {
   return out;
 }
 function prEsc_(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function prOrd_(r) { return (r.decided_on || '') + '|' + String(r.id).padStart(10, '0'); }
+function prDow_(ds) { const [y, m, d] = ds.split('-').map(Number); return new Date(y, m - 1, d).getDay(); }
+// 이 기록이 그 날짜(요일)에 적용되는가
+function prDayOk_(r, ds, hasSun) {
+  if (!(r.stay_from <= ds && r.stay_to >= ds)) return false;
+  const t = r.day_type || 'all'; if (t === 'all' || t === 'holiday') return true;
+  const w = prDow_(ds);
+  if (w === 5 || w === 6) return t === 'weekend';
+  if (w === 0) return hasSun ? t === 'sunday' : (t === 'weekday' || t === 'sunday');
+  return t === 'weekday';
+}
+// 손님가 흐름에 쓰는 줄: 공통 또는 아고다가 포함된 줄
+function prGuestable_(r) { return r.price_after && (!r.channel || r.channel.indexOf('아고다') >= 0); }
+function prRoomOk_(r, rn) { return !r.room_number || r.room_number === rn; }
+// 날짜×객실 → 적용 기록(시간순)과 손님가 흐름
+function prRoomDay_(logs, ds, rn) {
+  const mine = logs.filter(r => prRoomOk_(r, rn) && r.stay_from <= ds && r.stay_to >= ds);
+  const hasSun = mine.some(r => r.day_type === 'sunday');
+  const rows = mine.filter(r => prDayOk_(r, ds, hasSun)).sort((a, b) => prOrd_(a) < prOrd_(b) ? -1 : 1);
+  const flow = []; let changes = 0;
+  const gRows = rows.filter(prGuestable_);
+  if (gRows.length && gRows[0].kind === 'change' && gRows[0].price_before) flow.push({ g: Math.round(gRows[0].price_before * PR_GUEST_MULT_), cms: gRows[0].price_before, on: '', kind: 'before', src: '변경 전 값' });
+  gRows.forEach(r => {
+    const g = Math.round(r.price_after * PR_GUEST_MULT_);
+    const last = flow[flow.length - 1];
+    if (last && last.g === g) return;
+    if (last && r.kind === 'change') changes++;
+    flow.push({ g, cms: r.price_after, on: r.decided_on, kind: r.kind, src: r.source });
+  });
+  return { rows, flow, changes, cur: flow.length ? flow[flow.length - 1] : null };
+}
 async function loadPricing() {
   prFillMonths_();
   const sel = document.getElementById('pr-month'); if (!sel) return;
@@ -4847,97 +4892,107 @@ async function loadPricing() {
   let bk = [], logs = [];
   try {
     [bk, logs] = await Promise.all([
-      prFetchAll_(() => db.from('bookings').select('checkin_date, checkout_date, nights, gross_amount, booking_status, rooms(room_number), channels(name)').lte('checkin_date', s1).gt('checkout_date', s0).order('checkin_date')),
+      prFetchAll_(() => db.from('bookings').select('checkin_date, checkout_date, nights, gross_amount, booking_status, booked_at, created_at, rooms(room_number), channels(name)').lte('checkin_date', s1).gt('checkout_date', s0).order('checkin_date')),
       prFetchAll_(() => db.from('pricing_log').select('id, logged_at, decided_on, stay_from, stay_to, room_number, day_type, channel, price_before, price_after, change_pct, kind, source, note').lte('stay_from', s1).gte('stay_to', s0).order('id'))
     ]);
   } catch (e) {
     cal.innerHTML = `<div class="empty-state" style="grid-column:1/-1;padding:40px 0;"><div class="empty-hint">불러오지 못했습니다: ${prEsc_(e.message || e)}</div></div>`;
     return;
   }
-  const live = bk.filter(b => b.booking_status !== 'cancelled' && !/cancel/i.test(b.booking_status || ''));
-  // 날짜×객실 판매
+  const live = bk.filter(b => !/cancel/i.test(b.booking_status || ''));
   const sold = {};
   live.forEach(b => {
     const rn = b.rooms && b.rooms.room_number; if (!rn) return;
     const n = b.nights || Math.max(1, Math.round((new Date(b.checkout_date) - new Date(b.checkin_date)) / 86400000));
     const per = (b.gross_amount || 0) / n;
+    const booked = String(b.booked_at || b.created_at || '').slice(0, 10);
     for (let d = new Date(b.checkin_date + 'T00:00:00'); ymd_(d) < b.checkout_date; d.setDate(d.getDate() + 1)) {
       const ds = ymd_(d); if (ds < s0 || ds > s1) continue;
-      sold[ds + '|' + rn] = { per, ch: (b.channels && b.channels.name) || '', nights: n };
+      sold[ds + '|' + rn] = { per, ch: (b.channels && b.channels.name) || '', nights: n, booked, checkin: b.checkin_date, total: b.gross_amount || 0 };
     }
   });
-  // 날짜×객실 현재 CMS(아고다) — 가장 나중에 기록된 줄
-  const cover = (r, ds) => r.stay_from <= ds && r.stay_to >= ds;
-  const order = (r) => (r.decided_on || '') + '|' + String(r.id).padStart(10, '0');
-  const cms = {};
-  logs.filter(r => r.channel === '아고다' && r.price_after).forEach(r => {
-    for (let d = new Date(Math.max(new Date(r.stay_from + 'T00:00:00'), mStart)); ymd_(d) <= r.stay_to && d <= mEnd; d.setDate(d.getDate() + 1)) {
-      const k = ymd_(d) + '|' + r.room_number; const o = order(r);
-      if (!cms[k] || cms[k].o < o) cms[k] = { o, v: r.price_after };
-    }
-  });
+  const nDays = mEnd.getDate();
+  const day = {};
+  for (let d = 1; d <= nDays; d++) {
+    const ds = ymd_(new Date(Y, M - 1, d));
+    PR_ROOMS_.forEach(rn => { day[ds + '|' + rn] = prRoomDay_(logs, ds, rn); });
+  }
   const changes = logs.filter(r => r.kind === 'change');
-  const chgDays = new Set();
-  changes.forEach(r => { for (let d = new Date(Math.max(new Date(r.stay_from + 'T00:00:00'), mStart)); ymd_(d) <= r.stay_to && d <= mEnd; d.setDate(d.getDate() + 1)) chgDays.add(ymd_(d)); });
-  prState_ = { Y, M, s0, s1, logs, sold, cms, chgDays };
-  // 요약 카드 (체크인 기준 게스트결제액, 숙박일 기준 가동률·ADR)
+  prState_ = { Y, M, s0, s1, logs, sold, day };
   const W = (n) => '₩' + Math.round(n).toLocaleString('ko-KR');
   const rev = live.filter(b => b.checkin_date >= s0 && b.checkin_date <= s1).reduce((a, b) => a + (b.gross_amount || 0), 0);
-  const nDays = mEnd.getDate(); const soldKeys = Object.keys(sold); const soldN = soldKeys.length;
+  const soldKeys = Object.keys(sold); const soldN = soldKeys.length;
   const adr = soldN ? soldKeys.reduce((a, k) => a + sold[k].per, 0) / soldN : 0;
   let openN = 0, openSum = 0, openK = 0; const t0 = ymd_(new Date());
-  for (let d = 1; d <= nDays; d++) { const ds = ymd_(new Date(Y, M - 1, d)); if (ds < t0) continue; PR_ROOMS_.forEach(rn => { if (!sold[ds + '|' + rn]) { openN++; const c = cms[ds + '|' + rn]; if (c) { openSum += c.v * PR_GUEST_MULT_; openK++; } } }); }
-  const chgCells = changes.length;
+  for (let d = 1; d <= nDays; d++) { const ds = ymd_(new Date(Y, M - 1, d)); if (ds < t0) continue; PR_ROOMS_.forEach(rn => { if (!sold[ds + '|' + rn]) { openN++; const c = day[ds + '|' + rn].cur; if (c) { openSum += c.g; openK++; } } }); }
   document.getElementById('pr-cards').innerHTML = [
     [`${M}월 게스트결제액`, W(rev), '체크인 기준'],
     ['가동률', `${Math.round(soldN / (nDays * PR_ROOMS_.length) * 1000) / 10}%`, `판매 ${soldN}박 / ${nDays * PR_ROOMS_.length}박`],
     ['판매 객단가 (1박)', soldN ? W(adr) : '—', '숙박일 기준 평균'],
-    ['남은 빈 객실', `${openN}박`, openK ? `현재 손님가 평균 ${W(openSum / openK)} · 다 팔면 +${W(openSum)}` : '가격 기록 없음']
+    ['남은 빈 객실', `${openN}박`, openK ? `지금 손님가 평균 ${W(openSum / openK)} · 다 팔면 +${W(openSum)}` : '가격 기록 없음']
   ].map(([a, b, c]) => `<div class="pr-card"><span>${a}</span><b>${b}</b><small>${c}</small></div>`).join('');
-  // 달력
   const man = (n) => (Math.round(n / 1000) / 10).toLocaleString('ko-KR') + '만';
   let html = ['월', '화', '수', '목', '금', '토', '일'].map(x => `<div class="pr-dow">${x}</div>`).join('');
   const lead = (mStart.getDay() + 6) % 7;
   for (let i = 0; i < lead; i++) html += '<div class="pr-day out"></div>';
   for (let d = 1; d <= nDays; d++) {
     const ds = ymd_(new Date(Y, M - 1, d));
-    let daySold = 0, dayRev = 0;
+    let daySold = 0, dayRev = 0, dayChg = false;
     const rows = PR_ROOMS_.map(rn => {
+      const info = day[ds + '|' + rn]; if (info.changes) dayChg = true;
       const s = sold[ds + '|' + rn];
       if (s) { daySold++; dayRev += s.per; return `<div class="pr-r sold" title="${prEsc_(s.ch)} · ${s.nights}박"><span class="rn">${rn}</span><span>${man(s.per)} ${prEsc_((s.ch || '').slice(0, 2))}</span></div>`; }
-      const c = cms[ds + '|' + rn];
-      return `<div class="pr-r open"><span class="rn">${rn}</span><span>${c ? man(c.v * PR_GUEST_MULT_) : '—'}</span></div>`;
+      return `<div class="pr-r open"><span class="rn">${rn}</span><span>${info.cur ? man(info.cur.g) : '—'}</span></div>`;
     }).join('');
-    html += `<div class="pr-day${ds === t0 ? ' today' : ''}" data-ds="${ds}" onclick="prShowDay_('${ds}')"><div class="pr-dnum"><span>${d}</span><span class="pr-dsum">${daySold}/5${dayRev ? ' · ' + man(dayRev) : ''}</span>${prState_.chgDays.has(ds) ? '<i class="pr-dot chg" title="가격 변경 있음"></i>' : ''}</div>${rows}</div>`;
+    html += `<div class="pr-day${ds === t0 ? ' today' : ''}" data-ds="${ds}" onclick="prShowDay_('${ds}')"><div class="pr-dnum"><span>${d}</span><span class="pr-dsum">${daySold}/5${dayRev ? ' · ' + man(dayRev) : ''}</span>${dayChg ? '<i class="pr-dot chg" title="가격 변경 있음"></i>' : ''}</div>${rows}</div>`;
   }
   cal.innerHTML = html;
   document.getElementById('pr-detail').innerHTML = '';
-  // 이번 달 숙박일에 걸친 변경 이력 (결정일 최신순)
-  document.getElementById('pr-log-title').textContent = `${M}월 숙박일 가격 변경 이력 (${chgCells}건)`;
-  document.getElementById('pr-log').innerHTML = prTable_(changes.slice().sort((a, b) => order(b) < order(a) ? -1 : 1), 300);
+  document.getElementById('pr-log-title').textContent = `${M}월 숙박일 가격 변경 기록 원문 (${changes.length}건)`;
+  document.getElementById('pr-log').innerHTML = `<details class="pr-more"><summary>자세히 보기 — 결정일·출처·메모까지 전부</summary>${prTable_(changes.slice().sort((a, b) => prOrd_(b) < prOrd_(a) ? -1 : 1), 400)}</details>`;
 }
 function prTable_(rows, limit) {
   if (!rows.length) return '<div class="empty-hint" style="padding:8px 0;">기록 없음</div>';
   const k = (n) => n == null ? '—' : Math.round(n / 1000).toLocaleString('ko-KR') + 'k';
   const kindTxt = { change: '변경', snapshot: '조회', plan: '계획' };
+  const dtTxt = { weekday: '평일', weekend: '금·토', sunday: '일', holiday: '연휴', all: '전체' };
   const body = rows.slice(0, limit).map(r => {
     const pct = r.change_pct == null && r.price_before ? Math.round((r.price_after - r.price_before) / r.price_before * 1000) / 10 : r.change_pct;
     const cls = pct > 0 ? 'up' : pct < 0 ? 'down' : '';
     const range = r.stay_from === r.stay_to ? r.stay_from.slice(5) : `${r.stay_from.slice(5)}~${r.stay_to.slice(5)}`;
-    return `<tr><td>${prEsc_(r.decided_on)}</td><td>${prEsc_(range)}</td><td>${prEsc_(r.room_number || '전체')}</td><td>${prEsc_(r.channel || '공통')}</td><td class="num">${k(r.price_before)} → <b>${k(r.price_after)}</b></td><td class="num ${cls}">${pct == null ? '' : (pct > 0 ? '+' : '') + pct + '%'}</td><td>${kindTxt[r.kind] || prEsc_(r.kind)}</td><td>${prEsc_(r.source)}</td><td style="min-width:220px;">${prEsc_(r.note)}</td></tr>`;
+    return `<tr><td class="nw">${prEsc_(r.decided_on)}</td><td class="nw">${prEsc_(range)}</td><td class="nw">${dtTxt[r.day_type] || prEsc_(r.day_type)}</td><td class="nw">${prEsc_(r.room_number || '전체')}</td><td class="nw">${prEsc_(r.channel || '공통')}</td><td class="num">${k(r.price_before)} → <b>${k(r.price_after)}</b></td><td class="num ${cls}">${pct == null ? '' : (pct > 0 ? '+' : '') + pct + '%'}</td><td class="nw">${kindTxt[r.kind] || prEsc_(r.kind)}</td><td>${prEsc_(r.source)}</td><td style="min-width:240px;">${prEsc_(r.note)}</td></tr>`;
   }).join('');
   const more = rows.length > limit ? `<div class="empty-hint" style="padding:6px 0;">외 ${rows.length - limit}건</div>` : '';
-  return `<div class="pr-tbl-wrap"><table class="pr-tbl"><thead><tr><th>결정일</th><th>숙박일</th><th>객실</th><th>채널</th><th>CMS 가격</th><th>변경</th><th>구분</th><th>출처</th><th>메모</th></tr></thead><tbody>${body}</tbody></table></div>${more}`;
+  return `<div class="pr-tbl-wrap"><table class="pr-tbl"><thead><tr><th>결정일</th><th>숙박일</th><th>요일</th><th>객실</th><th>채널</th><th>CMS 가격</th><th>변경</th><th>구분</th><th>출처</th><th>메모</th></tr></thead><tbody>${body}</tbody></table></div>${more}`;
 }
 function prShowDay_(ds) {
   if (!prState_) return;
   document.querySelectorAll('.pr-day.sel').forEach(e => e.classList.remove('sel'));
   const el = document.querySelector(`.pr-day[data-ds="${ds}"]`); if (el) el.classList.add('sel');
-  const rows = prState_.logs.filter(r => r.stay_from <= ds && r.stay_to >= ds)
-    .sort((a, b) => ((b.decided_on || '') + String(b.id).padStart(10, '0')) < ((a.decided_on || '') + String(a.id).padStart(10, '0')) ? -1 : 1);
   const [y, m, d] = ds.split('-').map(Number);
   const dow = ['일', '월', '화', '수', '목', '금', '토'][new Date(y, m - 1, d).getDay()];
-  document.getElementById('pr-detail').innerHTML = `<div class="pr-block"><div class="pr-block-title">${m}/${d}(${dow}) 가격 기록 ${rows.length}건</div>${prTable_(rows, 200)}</div>`;
+  const man = (n) => (Math.round(n / 1000) / 10).toLocaleString('ko-KR') + '만';
+  const md = (s) => s ? `${+s.slice(5, 7)}/${+s.slice(8, 10)}` : '';
+  let allRows = [];
+  const body = PR_ROOMS_.map(rn => {
+    const info = prState_.day[ds + '|' + rn]; allRows = allRows.concat(info.rows);
+    const s = prState_.sold[ds + '|' + rn];
+    let status, sale = '';
+    if (s) {
+      status = `<span class="pr-tag sold">판매</span> <b>${man(s.per)}</b> <span class="pr-muted">${prEsc_(s.ch)}${s.nights > 1 ? ` · ${s.nights}박` : ''}</span>`;
+      const at = s.booked ? info.flow.filter(f => f.on <= s.booked).pop() : null;
+      const lead = s.booked ? Math.round((new Date(s.checkin) - new Date(s.booked)) / 86400000) : null;
+      sale = `${s.booked ? `${md(s.booked)} 예약${lead != null ? ` (D-${lead})` : ''}` : ''}${at ? ` · 그때 걸린 손님가 ${man(at.g)}` : ''}`;
+    } else {
+      status = `<span class="pr-tag open">빈방</span> ${info.cur ? `지금 <b>${man(info.cur.g)}</b>` : '<span class="pr-muted">가격 기록 없음</span>'}`;
+    }
+    const flow = info.flow.length ? info.flow.map((f, i) => `<span class="pr-step" title="${prEsc_(f.on)} · ${prEsc_(f.src || '')} · CMS ${Math.round(f.cms / 1000)}k">${i === info.flow.length - 1 ? `<b>${man(f.g)}</b>` : man(f.g)}<small>${f.on ? md(f.on) : '이전'}</small></span>`).join('<span class="pr-arrow">→</span>') : '<span class="pr-muted">—</span>';
+    return `<tr><td class="nw"><b>${rn}</b></td><td class="nw">${status}</td><td><div class="pr-flow">${flow}</div></td><td class="num">${info.changes ? info.changes + '번' : '—'}</td><td>${sale || '<span class="pr-muted">—</span>'}</td></tr>`;
+  }).join('');
+  const uniq = [...new Map(allRows.map(r => [r.id, r])).values()].sort((a, b) => prOrd_(b) < prOrd_(a) ? -1 : 1);
+  document.getElementById('pr-detail').innerHTML = `<div class="pr-block"><div class="pr-block-title">${m}/${d}(${dow}) 객실별 가격</div>
+    <div class="pr-tbl-wrap"><table class="pr-tbl pr-sum"><thead><tr><th>객실</th><th>지금 상태</th><th>가격 흐름 (손님가 · 아고다 기준, 날짜는 결정일)</th><th>변경</th><th>판매 정보</th></tr></thead><tbody>${body}</tbody></table></div>
+    <details class="pr-more"><summary>자세히 보기 — 이 날짜에 적용된 기록 원문 ${uniq.length}건 (전 채널·출처·메모)</summary>${prTable_(uniq, 300)}</details></div>`;
   document.getElementById('pr-detail').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 async function loadGoals() {
