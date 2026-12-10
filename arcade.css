@@ -280,3 +280,238 @@ html[data-skin="arcade"] .arcade-board .ab-legend-band em { font: 900 8px/1 ui-m
   html[data-skin="arcade"] .arcade-board .ab-b-in { right: -2px; }
   html[data-skin="arcade"] .arcade-board .ab-b-out { left: -2px; }
 }
+
+/* ══ 7. [2026-12-10 v2] 시안 이미지 기준 카드 ══════════════════════════ */
+html[data-skin="arcade"] .arcade-board .ab2-card { border: 2px solid #3fd6f5; box-shadow: 0 0 0 2px #0b2a4e, 0 0 16px #2fd3ff40, inset 0 0 0 2px #10284a; border-radius: 6px; background: linear-gradient(180deg, #0b1430, #070d22); }
+html[data-skin="arcade"] .arcade-board .ab2-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px 10px; border-bottom: 1px solid #23406b; background: linear-gradient(90deg, #121c40, #0a1230); }
+html[data-skin="arcade"] .arcade-board .ab2-hicon svg { display: block; width: 28px; height: 28px; filter: drop-shadow(0 0 4px #ffffff30); }
+html[data-skin="arcade"] .arcade-board .ab2-ht { min-width: 0; flex: 1; }
+html[data-skin="arcade"] .arcade-board .ab2-ht h2 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: -.5px; color: #fff; text-shadow: 2px 2px #1d1250, 0 0 10px #8fb8ff40; line-height: 1.2; }
+html[data-skin="arcade"] .arcade-board #ab-station .ab2-ht h2 { color: #ff6fae; text-shadow: 2px 2px #3a0b2a, 0 0 10px #ff4d9a60; }
+html[data-skin="arcade"] .arcade-board .ab2-tsub { font: italic 900 15px ui-monospace, monospace; color: #5cd9ff; text-shadow: none; letter-spacing: 0; }
+html[data-skin="arcade"] .arcade-board .ab2-ht p { margin: 2px 0 0; font-size: 12px; color: #c9d6e6; font-weight: 600; }
+html[data-skin="arcade"] .arcade-board .ab2-hr { margin-left: auto; font-size: 12px; color: #c9d6e6; font-weight: 700; text-align: right; }
+html[data-skin="arcade"] .arcade-board .ab2-body { padding: 14px 16px; }
+html[data-skin="arcade"] .arcade-board .ab2-none { padding: 14px 10px; color: var(--muted); font-size: 12px; text-align: center; }
+
+/* ── 객실 상태 ── */
+html[data-skin="arcade"] .arcade-board .ab2-hotel { position: relative; overflow: hidden; border: 1px solid #2a3a72; border-radius: 4px; padding: 22px 12px 0; min-height: 300px;
+  background: linear-gradient(180deg, #0a0f35 0%, #241a5c 62%, #1a1440 100%); display: flex; flex-direction: column; justify-content: flex-end; }
+html[data-skin="arcade"] .arcade-board .ab2-stars { position: absolute; inset: 0; opacity: .8; pointer-events: none;
+  background: radial-gradient(circle at 8% 12%, #fff 1px, transparent 2px), radial-gradient(circle at 22% 30%, #9fc4ff 1px, transparent 2px), radial-gradient(circle at 40% 8%, #fff 1px, transparent 2px),
+    radial-gradient(circle at 63% 18%, #ffe9a8 1px, transparent 2px), radial-gradient(circle at 74% 34%, #fff 1px, transparent 2px), radial-gradient(circle at 92% 26%, #9fc4ff 1px, transparent 2px), radial-gradient(circle at 54% 40%, #fff 1px, transparent 2px); }
+html[data-skin="arcade"] .arcade-board .ab2-moon { position: absolute; right: 18px; top: 12px; width: 30px; height: 30px; filter: drop-shadow(0 0 8px #ffe9a880); }
+html[data-skin="arcade"] .arcade-board .ab2-city { position: absolute; bottom: 12px; width: 22%; height: 62%; display: flex; align-items: flex-end; gap: 3px; opacity: .9; }
+html[data-skin="arcade"] .arcade-board .ab2-city-l { left: 0; } html[data-skin="arcade"] .arcade-board .ab2-city-r { right: 0; flex-direction: row-reverse; }
+html[data-skin="arcade"] .arcade-board .ab2-city i { flex: 1; height: var(--h); background: repeating-linear-gradient(0deg, transparent 0 6px, #0d1235 6px 8px), repeating-linear-gradient(90deg, #1b2259 0 4px, #f5c84b 4px 6px, #1b2259 6px 10px); border-top: 3px solid #2e3a80; }
+html[data-skin="arcade"] .arcade-board .ab2-bldg { position: relative; z-index: 1; width: min(100%, 560px); margin: 0 auto; background: repeating-linear-gradient(0deg, #3b2a6e 0 9px, #2c1f57 9px 11px), #3b2a6e;
+  border: 3px solid #120b2e; border-bottom: 0; box-shadow: 0 0 0 2px #5a46a8 inset; padding: 0 10px 0; }
+html[data-skin="arcade"] .arcade-board .ab2-roofline { height: 10px; margin: 0 -13px; background: #5a46a8; border: 3px solid #120b2e; border-bottom-width: 2px; }
+html[data-skin="arcade"] .arcade-board .ab2-sign { width: max-content; margin: 10px auto 12px; padding: 5px 18px; background: #0b0820; border: 3px solid #c99a3a; box-shadow: 0 0 0 2px #2a1a08, 0 0 14px #ffb84d60;
+  font: 900 18px/1.1 "Pretendard Variable", Pretendard, sans-serif; letter-spacing: 1px; color: #ffe08a; text-shadow: 0 0 8px #ffb84d90; }
+html[data-skin="arcade"] .arcade-board .ab2-rooms { display: grid; grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr)); grid-auto-flow: column; gap: 8px; }
+html[data-skin="arcade"] .arcade-board .ab2-room { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+html[data-skin="arcade"] .arcade-board .ab2-plate { display: block; width: 100%; text-align: center; padding: 2px 0; background: #0b0f2e; border: 2px solid #cfd8ff; color: #fff; font: 900 14px ui-monospace, monospace; box-shadow: 2px 2px #120b2e; }
+html[data-skin="arcade"] .arcade-board .ab2-win { position: relative; width: 100%; height: 46px; border: 3px solid #120b2e; background: #2a2160; box-shadow: inset 0 0 0 2px #6a58c0; overflow: hidden;
+  display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 3px; }
+html[data-skin="arcade"] .arcade-board .ab2-win > i { background: #3a2f7a; }
+html[data-skin="arcade"] .arcade-board .ab2-occupied .ab2-win > i, html[data-skin="arcade"] .arcade-board .ab2-waiting .ab2-win > i, html[data-skin="arcade"] .arcade-board .ab2-cleaning .ab2-win > i { background: linear-gradient(180deg, #ffe08a, #ffad3b); box-shadow: 0 0 10px #ffb84d90; }
+html[data-skin="arcade"] .arcade-board .ab2-guest { position: absolute; left: 50%; bottom: 2px; width: 18px; height: 18px; transform: translateX(-50%); }
+html[data-skin="arcade"] .arcade-board .ab2-badge { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 5px 2px 4px; border-radius: 6px; border: 2px solid var(--sc); background: color-mix(in srgb, var(--sc) 16%, #0a0f2a); color: var(--sc); box-shadow: 0 0 10px color-mix(in srgb, var(--sc) 35%, transparent); }
+html[data-skin="arcade"] .arcade-board .ab2-bicon { width: 18px; height: 14px; }
+html[data-skin="arcade"] .arcade-board .ab2-badge em { font-style: normal; font-weight: 900; font-size: 12px; white-space: nowrap; }
+html[data-skin="arcade"] .arcade-board .ab2-occupied { --sc: #5cff9d; } html[data-skin="arcade"] .arcade-board .ab2-waiting { --sc: #ffb347; }
+html[data-skin="arcade"] .arcade-board .ab2-cleaning { --sc: #5cd9ff; } html[data-skin="arcade"] .arcade-board .ab2-empty { --sc: #d8def0; }
+html[data-skin="arcade"] .arcade-board .ab2-lobby { display: grid; grid-template-columns: 1fr 1.2fr 1fr; gap: 10px; margin: 12px -10px 0; padding: 8px 10px 0; background: #2c1f57; border-top: 3px solid #120b2e; }
+html[data-skin="arcade"] .arcade-board .ab2-lobby i { height: 30px; background: linear-gradient(180deg, #ffd27a, #ff9f3a); border: 3px solid #120b2e; box-shadow: 0 0 12px #ffb84d70; }
+html[data-skin="arcade"] .arcade-board .ab2-lobby .ab2-door { height: 40px; margin-top: -10px; background: repeating-linear-gradient(90deg, #ffe7a0 0 10px, #e0a24a 10px 12px); }
+html[data-skin="arcade"] .arcade-board .ab2-tree { position: absolute; bottom: 10px; width: 34px; height: 40px; z-index: 2;
+  background: radial-gradient(circle at 50% 35%, #2fae5a 0 45%, transparent 46%), linear-gradient(#6b4a1e, #6b4a1e) 50% 100% / 6px 14px no-repeat; }
+html[data-skin="arcade"] .arcade-board .ab2-tree-l { left: 22%; } html[data-skin="arcade"] .arcade-board .ab2-tree-r { right: 22%; }
+html[data-skin="arcade"] .arcade-board .ab2-ground { height: 10px; margin: 0 -12px; background: repeating-linear-gradient(90deg, #4a5578 0 14px, #3c4766 14px 16px); border-top: 2px solid #6a7699; position: relative; z-index: 1; }
+html[data-skin="arcade"] .arcade-board .ab2-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; font-size: 12px; font-weight: 800; }
+html[data-skin="arcade"] .arcade-board .ab2-legend span { color: var(--sc); } html[data-skin="arcade"] .arcade-board .ab2-legend span::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 5px; background: var(--sc); }
+
+/* ── 예약 확인 미션 ── */
+html[data-skin="arcade"] .arcade-board .ab2-station { display: grid; grid-template-columns: minmax(150px, .62fr) minmax(0, 1.38fr); gap: 12px; align-items: stretch; }
+html[data-skin="arcade"] .arcade-board .ab2-st-scene { border: 1px solid #2a3a72; border-radius: 4px; overflow: hidden; min-height: 220px; background: #0b1433; }
+html[data-skin="arcade"] .arcade-board .ab2-st-scene svg { display: block; width: 100%; height: 100%; }
+html[data-skin="arcade"] .arcade-board .ab2-board { border: 2px solid #3a5bd0; border-radius: 4px; background: #060c24; box-shadow: inset 0 0 0 2px #0e1a45; padding: 8px 12px 10px; min-width: 0; }
+html[data-skin="arcade"] .arcade-board .ab2-board-h { display: flex; align-items: center; gap: 8px; padding: 2px 0 8px; border-bottom: 2px solid #23366e; }
+html[data-skin="arcade"] .arcade-board .ab2-bus { width: 22px; height: 12px; }
+html[data-skin="arcade"] .arcade-board .ab2-board-h span { font: italic 900 15px ui-monospace, monospace; color: #ffd23f; letter-spacing: .3px; text-shadow: 0 0 8px #ffd23f50; }
+html[data-skin="arcade"] .arcade-board .ab2-board-h b { margin-left: auto; color: #fff; font-size: 14px; font-weight: 900; white-space: nowrap; }
+html[data-skin="arcade"] .arcade-board .ab2-hud { padding: 7px 0 3px; }
+html[data-skin="arcade"] .arcade-board .ab2-hud b { font-size: 12px; }
+html[data-skin="arcade"] .arcade-board .ab2-meter { margin: 2px 0 4px; }
+html[data-skin="arcade"] .arcade-board .ab2-sub { margin-top: 6px; padding: 5px 8px; background: #0f1a40; border: 1px solid #22346a; color: #e6edff; font: 800 12px ui-monospace, monospace; letter-spacing: .5px; }
+html[data-skin="arcade"] .arcade-board .ab2-row { display: grid; grid-template-columns: 52px 50px minmax(0, 1fr) auto 38px; gap: 8px; align-items: center; min-height: 38px; padding: 3px 4px; border-bottom: 1px dashed #22346a; cursor: pointer; }
+html[data-skin="arcade"] .arcade-board .ab2-row:hover { background: #0d1838; }
+html[data-skin="arcade"] .arcade-board .ab2-time { font: 900 17px ui-monospace, monospace; color: #fff; }
+html[data-skin="arcade"] .arcade-board .ab2-room-no { font: 900 15px "Pretendard Variable", Pretendard, sans-serif; color: #fff; white-space: nowrap; }
+html[data-skin="arcade"] .arcade-board .ab2-ch { color: #d6def0; font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html[data-skin="arcade"] .arcade-board .ab2-pill { font-size: 12px; font-weight: 900; padding: 3px 9px; border-radius: 4px; white-space: nowrap; border: 2px solid; }
+html[data-skin="arcade"] .arcade-board .ab2-pill-wait { color: #ffb347; border-color: #ff9f1c; background: #3a2208; }
+html[data-skin="arcade"] .arcade-board .ab2-pill-go { color: #5cd9ff; border-color: #2bb8e6; background: #072638; }
+html[data-skin="arcade"] .arcade-board .ab2-pill-done { color: #7dffb0; border-color: #2fd277; background: #08301b; }
+html[data-skin="arcade"] .arcade-board .ab2-row .ab-target-btn { padding: 2px; }
+
+/* ── STAY CINEMA ── */
+html[data-skin="arcade"] .arcade-board .ab2-cinema { position: relative; border: 2px solid #3a1630; border-radius: 4px; overflow: hidden; background: #12081e; }
+html[data-skin="arcade"] .arcade-board .ab2-stage { position: relative; padding: 18px 13% 14px; background: radial-gradient(ellipse at 50% 0, #3a1a5a, #12081e 70%);
+  border-top: 10px solid transparent; border-image: repeating-linear-gradient(90deg, #ffd23f 0 4px, #7a1a2a 4px 14px) 10; }
+html[data-skin="arcade"] .arcade-board .ab2-curtain { position: absolute; top: 0; bottom: 0; width: 12%; z-index: 2;
+  background: repeating-linear-gradient(90deg, #8a1024 0 8px, #c2183a 8px 14px, #6a0c1c 14px 18px); box-shadow: inset 0 -10px 0 #4a0814; }
+html[data-skin="arcade"] .arcade-board .ab2-curtain-l { left: 0; clip-path: polygon(0 0, 100% 0, 70% 100%, 0 100%); }
+html[data-skin="arcade"] .arcade-board .ab2-curtain-r { right: 0; clip-path: polygon(0 0, 100% 0, 100% 100%, 30% 100%); }
+html[data-skin="arcade"] .arcade-board .ab2-lamp { position: absolute; top: 34%; width: 8px; height: 16px; z-index: 3; background: #ffe08a; box-shadow: 0 0 14px 6px #ffb84d70; }
+html[data-skin="arcade"] .arcade-board .ab2-lamp-l { left: 13.5%; } html[data-skin="arcade"] .arcade-board .ab2-lamp-r { right: 13.5%; }
+html[data-skin="arcade"] .arcade-board .ab2-screen { position: relative; display: flex; align-items: center; justify-content: center; gap: 16px; padding: 12px 10px;
+  background: linear-gradient(180deg, #4b2a9a, #241458); border: 3px solid #b38cff; box-shadow: 0 0 18px #9b6bff70, inset 0 0 22px #00000060; }
+html[data-skin="arcade"] .arcade-board .ab2-camera { width: 74px; height: 62px; flex: none; }
+html[data-skin="arcade"] .arcade-board .ab2-reel { width: 56px; height: 56px; flex: none; animation: ab2-spin 4s steps(8, end) infinite; }
+@keyframes ab2-spin { to { transform: rotate(360deg); } }
+html[data-skin="arcade"] .arcade-board .ab2-marquee { text-align: center; min-width: 0; }
+html[data-skin="arcade"] .arcade-board .ab2-marquee span { display: block; font: italic 900 clamp(24px, 4vw, 42px)/1.05 ui-monospace, monospace; letter-spacing: 2px;
+  color: #ffe08a; -webkit-text-stroke: 1px #6a3a08; text-shadow: 3px 3px #7a2a5a, 0 0 14px #ffb84d90; }
+html[data-skin="arcade"] .arcade-board .ab2-marquee small { display: block; margin-top: 4px; font: 800 10px ui-monospace, monospace; letter-spacing: 1.5px; color: #e9d8ff; }
+html[data-skin="arcade"] .arcade-board .ab2-seat-table { position: relative; z-index: 1; margin: 0 2%; padding: 0; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-seat-grid { align-items: stretch !important; gap: 0 !important; padding: 0 !important; background: #0b1230; border: 2px solid #3a4a88; border-radius: 0; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-seat-grid > * { border-right: 1px solid #2a376a; border-bottom: 1px solid #2a376a; min-width: 0; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-room-head,
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-date { background: #141d48; padding: 5px 0 4px; text-align: center; color: #c9d6f0; font: 800 11px/1.25 ui-monospace, monospace; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-room-head { display: flex; align-items: center; justify-content: center; color: #fff; font-family: "Pretendard Variable", Pretendard, sans-serif; font-size: 12px; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-date b { display: block; font-size: 12px; color: #fff; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-date.ab-weekend, html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-date.ab-weekend b { color: #ffb347; border-bottom-color: #2a376a; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-room-label { display: flex; align-items: center; justify-content: center; background: #0f1740; color: #fff; font: 900 13px ui-monospace, monospace; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-seat { height: 36px; border-radius: 0; padding-top: 3px; background: transparent; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-seat svg { width: 22px; height: 20px; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-seat.ab-sold { color: #e8ecf7; opacity: 1; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-band { height: 7px; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-b-mid { left: 0; right: -1px; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-b-in { right: -1px; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-b-out { left: 0; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-band em { font-size: 7px; }
+html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-week-caption { color: #e9d8ff; margin: 8px 0 4px; }
+html[data-skin="arcade"] .arcade-board .ab2-rowseats { height: 30px; margin-top: 10px;
+  background: radial-gradient(ellipse 16px 13px at 50% 100%, #a0102a 0 98%, transparent 100%) 0 0 / 40px 30px repeat-x, linear-gradient(#3a0810, #3a0810) 0 100% / 100% 8px no-repeat; }
+html[data-skin="arcade"] .arcade-board .ab2-cine-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; font-size: 12px; color: #c9d6e6; }
+html[data-skin="arcade"] .arcade-board .ab2-cine-foot b { color: #fff; font-size: 14px; }
+html[data-skin="arcade"] .arcade-board .ab2-cine-foot .ab2-orange { color: #ffb347; }
+html[data-skin="arcade"] .arcade-board .ab2-cine-foot .ab2-sep { flex: 1; }
+html[data-skin="arcade"] .arcade-board .ab2-cine-foot span { display: inline-flex; align-items: center; gap: 5px; }
+
+/* ── 청소 미션 ── */
+html[data-skin="arcade"] .arcade-board .ab2-clean { display: grid; grid-template-columns: 120px minmax(0, 1fr) 26px minmax(0, 1fr) minmax(0, 1.1fr); gap: 12px; align-items: center; }
+html[data-skin="arcade"] .arcade-board .ab2-maid { position: relative; height: 130px; }
+html[data-skin="arcade"] .arcade-board .ab2-maid-svg { position: absolute; left: 8px; bottom: 0; height: 120px; width: auto; }
+html[data-skin="arcade"] .arcade-board .ab2-spark { position: absolute; width: 14px; height: 14px; background: var(--c);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: ab2-twinkle 1.4s steps(2, end) infinite; }
+@keyframes ab2-twinkle { 50% { opacity: .35; transform: scale(.7); } }
+html[data-skin="arcade"] .arcade-board .ab2-cbox, html[data-skin="arcade"] .arcade-board .ab2-cprog { border: 2px solid #3a5bd0; border-radius: 6px; background: #081030; padding: 10px 12px; text-align: center; box-shadow: inset 0 0 0 2px #0e1a45; }
+html[data-skin="arcade"] .arcade-board .ab2-cbox span, html[data-skin="arcade"] .arcade-board .ab2-cprog span { display: block; font-size: 13px; font-weight: 800; color: #e6edff; margin-bottom: 6px; }
+html[data-skin="arcade"] .arcade-board .ab2-cbox b { display: inline-block; padding: 5px 14px; border: 2px solid #cfd8ff; border-radius: 4px; font-size: 20px; font-weight: 900; color: #fff; white-space: nowrap; }
+html[data-skin="arcade"] .arcade-board .ab2-cbox-done span { color: #c8ff59; }
+html[data-skin="arcade"] .arcade-board .ab2-cbox-done b { border-color: #c8ff59; color: #c8ff59; box-shadow: 0 0 10px #c8ff5950; }
+html[data-skin="arcade"] .arcade-board .ab2-carrow { font: 900 30px/1 ui-monospace, monospace; color: #fff; text-align: center; }
+html[data-skin="arcade"] .arcade-board .ab2-cprog { text-align: left; }
+html[data-skin="arcade"] .arcade-board .ab2-cprog b { font: 900 26px/1.1 ui-monospace, monospace; color: #fff; }
+html[data-skin="arcade"] .arcade-board .ab2-seg { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; margin-top: 8px; }
+html[data-skin="arcade"] .arcade-board .ab2-seg i { height: 13px; background: #1a2550; transform: skewX(-12deg); }
+html[data-skin="arcade"] .arcade-board .ab2-seg i.ab2-on { background: #7dff6a; box-shadow: 0 0 6px #7dff6a70; }
+html[data-skin="arcade"] .arcade-board .ab2-clear { display: inline-block; padding: 4px 12px; border: 2px solid #ffd23f; border-radius: 6px; font: italic 900 13px ui-monospace, monospace; color: #ffe08a; background: #2a1e08; box-shadow: 0 0 10px #ffd23f60; animation: ab-blink 1s steps(2, end) 3; }
+html[data-skin="arcade"] .arcade-board .ab2-going { display: inline-block; padding: 4px 10px; border: 2px solid #3a5bd0; border-radius: 6px; font: 900 12px ui-monospace, monospace; color: #9fc4ff; }
+html[data-skin="arcade"] .arcade-board .ab2-week { margin-top: 16px; padding-top: 12px; border-top: 1px dashed #23406b; }
+html[data-skin="arcade"] .arcade-board .ab2-week-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; }
+html[data-skin="arcade"] .arcade-board .ab2-week-h b { font-size: 14px; color: #fff; } html[data-skin="arcade"] .arcade-board .ab2-week-h span { font-size: 12px; color: #c9d6e6; }
+html[data-skin="arcade"] .arcade-board .ab2-tasks { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); display: grid; }
+
+/* ── 월 목표 챌린지 ── */
+html[data-skin="arcade"] .arcade-board .ab2-bossbadge { display: inline-block; padding: 4px 14px; border: 2px solid #ffb347; border-radius: 6px; font: italic 900 15px ui-monospace, monospace; color: #ffd27a; background: linear-gradient(90deg, #5a1a08, #2a0a10); text-shadow: 0 0 8px #ff8a3d80; box-shadow: 0 0 12px #ff8a3d50; }
+html[data-skin="arcade"] .arcade-board .ab2-goal { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 16px; align-items: center; }
+html[data-skin="arcade"] .arcade-board .ab2-boss { position: relative; height: 190px; border: 1px solid #2a2a6a; border-radius: 4px; overflow: hidden; background: linear-gradient(#0a0a2a, #26165a 70%, #140c30); }
+html[data-skin="arcade"] .arcade-board .ab2-boss-city { position: absolute; inset: auto 0 0 0; height: 46%; background: repeating-linear-gradient(90deg, #120a30 0 18px, #1d1048 18px 30px, #0e0826 30px 40px); clip-path: polygon(0 40%, 12% 40%, 12% 10%, 26% 10%, 26% 50%, 40% 50%, 40% 25%, 60% 25%, 60% 55%, 74% 55%, 74% 15%, 88% 15%, 88% 45%, 100% 45%, 100% 100%, 0 100%); }
+html[data-skin="arcade"] .arcade-board .ab2-boss-svg { position: absolute; left: 50%; bottom: 6px; height: 168px; width: auto; transform: translateX(-50%); filter: drop-shadow(0 0 10px #a46cf580); animation: ab2-bob 1.6s steps(2, end) infinite; }
+@keyframes ab2-bob { 50% { transform: translateX(-50%) translateY(-3px); } }
+html[data-skin="arcade"] .arcade-board .ab2-boss-sign { position: absolute; left: 50%; bottom: calc(6px + 168px * 24.3 / 33); transform: translateX(-50%); font: 900 12px ui-monospace, monospace; color: #ffe08a; letter-spacing: 1px; white-space: nowrap; animation: ab2-bob 1.6s steps(2, end) infinite; }
+html[data-skin="arcade"] .arcade-board .ab2-ko .ab2-boss-svg, html[data-skin="arcade"] .arcade-board .ab2-ko .ab2-boss-sign { filter: grayscale(.8) brightness(.6); animation: none; transform: translateX(-50%) rotate(-8deg); }
+html[data-skin="arcade"] .arcade-board .ab2-ko-t { position: absolute; inset: 0; display: grid; place-items: center; font: 900 34px ui-monospace, monospace; color: #c8ff59; text-shadow: 3px 3px #7043bc, 0 0 12px #c8ff5990; }
+html[data-skin="arcade"] .arcade-board .ab2-chal { border: 2px solid #3a5bd0; border-radius: 6px; background: #081030; padding: 12px 16px 14px; box-shadow: inset 0 0 0 2px #0e1a45; min-width: 0; }
+html[data-skin="arcade"] .arcade-board .ab2-chal-top { display: flex; align-items: center; gap: 10px; }
+html[data-skin="arcade"] .arcade-board .ab2-lvchip { padding: 2px 8px; border: 2px solid #cfd8ff; border-radius: 4px; font: 900 13px ui-monospace, monospace; color: #fff; }
+html[data-skin="arcade"] .arcade-board .ab2-chal-top b { font-size: 16px; color: #fff; }
+html[data-skin="arcade"] .arcade-board .ab2-pct { margin-left: auto; font: 900 32px/1 ui-monospace, monospace; font-style: normal; color: #7dff6a; text-shadow: 0 0 10px #7dff6a60; }
+html[data-skin="arcade"] .arcade-board .ab2-chal-val { margin: 4px 0 8px 2px; font-size: 14px; color: #c9d6e6; font-weight: 700; }
+html[data-skin="arcade"] .arcade-board .ab2-chal-val strong { font-size: 20px; color: #ffe08a; font-weight: 900; }
+html[data-skin="arcade"] .arcade-board .ab2-chal-bar { position: relative; height: 14px; background: #1a2550; border: 2px solid #2a3a7a; overflow: hidden; }
+html[data-skin="arcade"] .arcade-board .ab2-chal-bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #2fd277, #7dff6a); box-shadow: 0 0 10px #7dff6a70; }
+html[data-skin="arcade"] .arcade-board .ab2-chal-bar u { position: absolute; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, #5cd9ff 0 3px, transparent 3px 7px); opacity: .7; }
+html[data-skin="arcade"] .arcade-board .ab2-levels { position: relative; height: 62px; margin: 16px 18px 0; }
+html[data-skin="arcade"] .arcade-board .ab2-lv-line { position: absolute; left: 0; right: 0; top: 7px; height: 3px; background: #2a3a7a; }
+html[data-skin="arcade"] .arcade-board .ab2-lv-line i { display: block; height: 100%; background: #7dff6a; }
+html[data-skin="arcade"] .arcade-board .ab2-lv { position: absolute; top: 0; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; }
+html[data-skin="arcade"] .arcade-board .ab2-lv > i { width: 16px; height: 16px; border-radius: 50%; background: #0b1230; border: 3px solid #4a5a9a; }
+html[data-skin="arcade"] .arcade-board .ab2-lv.ab2-lv-done > i { border-color: #7dff6a; background: #0f3a20; box-shadow: 0 0 8px #7dff6a80; }
+html[data-skin="arcade"] .arcade-board .ab2-lv.ab2-lv-cur > i { border-color: #ffb347; background: #ffb347; box-shadow: 0 0 10px #ffb347; }
+html[data-skin="arcade"] .arcade-board .ab2-crown { width: 22px; height: 14px; margin-top: 1px; filter: grayscale(.7) brightness(.7); }
+html[data-skin="arcade"] .arcade-board .ab2-lv-done .ab2-crown, html[data-skin="arcade"] .arcade-board .ab2-lv-cur .ab2-crown { filter: drop-shadow(0 0 6px #ffd23f); }
+html[data-skin="arcade"] .arcade-board .ab2-lv-l { margin-top: 3px; text-align: center; line-height: 1.15; white-space: nowrap; }
+html[data-skin="arcade"] .arcade-board .ab2-lv-l b { display: block; font-size: 12px; color: #fff; }
+html[data-skin="arcade"] .arcade-board .ab2-lv-l small { display: block; font-size: 10px; color: #ffb347; font-weight: 800; }
+html[data-skin="arcade"] .arcade-board .ab2-lv-l em { font-style: normal; font-size: 11px; color: #c9d6e6; font-weight: 700; }
+html[data-skin="arcade"] .arcade-board .ab2-lv-cur .ab2-lv-l b, html[data-skin="arcade"] .arcade-board .ab2-lv-cur .ab2-lv-l em { color: #ffb347; font-weight: 900; }
+html[data-skin="arcade"] .arcade-board .ab2-plan { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+html[data-skin="arcade"] .arcade-board .ab2-plan div { border: 1px solid #23406b; background: #0a1230; padding: 8px 10px; font-size: 11px; color: #c9d6e6; font-weight: 700; }
+html[data-skin="arcade"] .arcade-board .ab2-plan b { display: block; margin-top: 3px; font-size: 15px; color: #fff; }
+html[data-skin="arcade"] .arcade-board .ab2-plan small { color: #5cd9ff; font-size: 10px; }
+
+/* ── 좁은 화면 (보드 폭 기준) ── */
+@container ab-board (max-width:860px) {
+  html[data-skin="arcade"] .arcade-board .ab2-clean { grid-template-columns: 90px minmax(0, 1fr) 20px minmax(0, 1fr); }
+  html[data-skin="arcade"] .arcade-board .ab2-cprog { grid-column: 1 / -1; }
+  html[data-skin="arcade"] .arcade-board .ab2-plan { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container ab-board (max-width:600px) {
+  html[data-skin="arcade"] .arcade-board .ab2-head { padding: 10px 11px 8px; gap: 8px; flex-wrap: wrap; }
+  html[data-skin="arcade"] .arcade-board .ab2-ht h2 { font-size: 17px; }
+  html[data-skin="arcade"] .arcade-board .ab2-tsub { font-size: 12px; }
+  html[data-skin="arcade"] .arcade-board .ab2-hr { margin-left: 0; width: 100%; text-align: left; }
+  html[data-skin="arcade"] .arcade-board .ab2-body { padding: 11px 10px; }
+  html[data-skin="arcade"] .arcade-board .ab2-hotel { min-height: 0; padding: 16px 6px 0; }
+  html[data-skin="arcade"] .arcade-board .ab2-bldg { padding: 0 5px; }
+  html[data-skin="arcade"] .arcade-board .ab2-rooms { gap: 4px; }
+  html[data-skin="arcade"] .arcade-board .ab2-sign { font-size: 15px; padding: 4px 12px; }
+  html[data-skin="arcade"] .arcade-board .ab2-plate { font-size: 12px; }
+  html[data-skin="arcade"] .arcade-board .ab2-win { height: 36px; }
+  html[data-skin="arcade"] .arcade-board .ab2-badge em { font-size: 10px; letter-spacing: -.3px; }
+  html[data-skin="arcade"] .arcade-board .ab2-city, html[data-skin="arcade"] .arcade-board .ab2-tree { display: none; }
+  html[data-skin="arcade"] .arcade-board .ab2-station { grid-template-columns: 1fr; }
+  /* 폰: 역 그림은 아래쪽(역무원·열차·승강장)만 보이게 */
+  html[data-skin="arcade"] .arcade-board .ab2-st-scene { position: relative; min-height: 0; height: 190px; }
+  html[data-skin="arcade"] .arcade-board .ab2-st-scene svg { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; }
+  html[data-skin="arcade"] .arcade-board .ab2-board { padding: 6px 8px 8px; }
+  html[data-skin="arcade"] .arcade-board .ab2-board-h span { font-size: 12px; }
+  html[data-skin="arcade"] .arcade-board .ab2-board-h b { font-size: 12px; }
+  html[data-skin="arcade"] .arcade-board .ab2-row { grid-template-columns: 44px 42px minmax(0, 1fr) auto 32px; gap: 5px; padding: 3px 0; }
+  html[data-skin="arcade"] .arcade-board .ab2-time { font-size: 14px; } html[data-skin="arcade"] .arcade-board .ab2-room-no { font-size: 13px; }
+  html[data-skin="arcade"] .arcade-board .ab2-ch { font-size: 11px; } html[data-skin="arcade"] .arcade-board .ab2-pill { font-size: 10px; padding: 2px 5px; }
+  html[data-skin="arcade"] .arcade-board .ab2-stage { padding: 12px 12% 10px; }
+  html[data-skin="arcade"] .arcade-board .ab2-screen { gap: 6px; padding: 8px 6px; }
+  html[data-skin="arcade"] .arcade-board .ab2-camera { width: 30px; height: 26px; } html[data-skin="arcade"] .arcade-board .ab2-reel { width: 26px; height: 26px; }
+  html[data-skin="arcade"] .arcade-board .ab2-marquee span { font-size: 21px; letter-spacing: 1px; }
+  html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-seat { height: 32px; }
+  html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-date { font-size: 9px; } html[data-skin="arcade"] .arcade-board .ab2-cinema .ab-date b { font-size: 10px; }
+  html[data-skin="arcade"] .arcade-board .ab2-clean { grid-template-columns: 64px minmax(0, 1fr) 14px minmax(0, 1fr); gap: 6px; }
+  html[data-skin="arcade"] .arcade-board .ab2-maid { height: 84px; } html[data-skin="arcade"] .arcade-board .ab2-maid-svg { height: 80px; left: 0; }
+  html[data-skin="arcade"] .arcade-board .ab2-cbox { padding: 8px 4px; } html[data-skin="arcade"] .arcade-board .ab2-cbox span { font-size: 11px; }
+  html[data-skin="arcade"] .arcade-board .ab2-cbox b { font-size: 15px; padding: 4px 6px; }
+  html[data-skin="arcade"] .arcade-board .ab2-carrow { font-size: 22px; }
+  html[data-skin="arcade"] .arcade-board .ab2-goal { grid-template-columns: 1fr; }
+  html[data-skin="arcade"] .arcade-board .ab2-boss { height: 150px; } html[data-skin="arcade"] .arcade-board .ab2-boss-svg { height: 132px; }
+  html[data-skin="arcade"] .arcade-board .ab2-boss-sign { bottom: calc(6px + 132px * 24.3 / 33); font-size: 10px; }
+  html[data-skin="arcade"] .arcade-board .ab2-chal { padding: 10px; }
+  html[data-skin="arcade"] .arcade-board .ab2-pct { font-size: 24px; }
+  html[data-skin="arcade"] .arcade-board .ab2-levels { margin: 14px 12px 0; }
+  html[data-skin="arcade"] .arcade-board .ab2-lv-l b { font-size: 10px; } html[data-skin="arcade"] .arcade-board .ab2-lv-l em { font-size: 9px; }
+  html[data-skin="arcade"] .arcade-board .ab2-plan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

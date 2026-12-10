@@ -189,6 +189,238 @@
     return `<section class="ab-card${wide ? ' ab-wide' : ''}" id="ab-${id}"><header class="ab-head"><div><div class="ab-gameid">${gameid}</div><h2>${title}</h2>${sub ? `<div class="ab-muted ab-head-sub">${sub}</div>` : ''}</div>${tag ? `<span class="ab-tag">${tag}</span>` : ''}</header><div class="ab-body${bodyCls ? ' ' + bodyCls : ''}">${body}</div></section>`;
   }
 
+  // ══ [2026-12-10 v2] 시안 이미지 기준으로 다시 그린 카드 ═══════════════
+  //   객실 상태 · 예약 확인 미션 · STAY CINEMA · 청소 미션 · 월 목표 챌린지
+  //   그림은 모두 아래 ART 의 문자 지도를 SVG 사각형으로 바꿔 그립니다 (외부 이미지 없음).
+  const ART = {"staff": {"pal": {"R": "#e23b3b", "r": "#9e1f2a", "W": "#ffffff", "h": "#4a2a1a", "s": "#f5c9a0", "k": "#1a1a2e", "p": "#c8615a", "c": "#8b5a2b", "y": "#ffd23f", "n": "#26355e", "b": "#3b82f6"}, "rows": ["....RRRRRRR.......", "...RRRRRRRRR......", "...RRRyyRRRR......", "..rrrrrrrrrrrr....", "....hsssssssh.....", "....hskssksh......", "....sssssssss.....", "....sssppssss.....", ".....sssssss......", "...RRRRWWWRRRR....", "..RRRRRWbWRRRRR...", "..RRRRRWbWRRRccc..", "..RRRRRWbWRRcWWWc.", "..ssRRRRRRRRcWkWc.", "..ssRRRRRRRRcWWWc.", "....RRRRRRRRcWkWc.", "....RRRRyRRRcWWWc.", "....nnnnnnnnsccc..", "....nnnnnnnn......", "....nnnn.nnnn.....", "....nnnn.nnnn.....", "....nnnn.nnnn.....", "....nnnn.nnnn.....", "...kkkkk.kkkkk...."]}, "maid": {"pal": {"W": "#ffffff", "w": "#cfd8ea", "h": "#6b3a1e", "s": "#f5c9a0", "k": "#1a1a2e", "p": "#c8615a", "n": "#2b3a7a", "b": "#a0662b", "y": "#ffd23f", "Y": "#e0a72a"}, "rows": [".....wWWWWWw..........", "....WWWWWWWWW.........", "...hWWwWWwWWWh........", "...hhsssssssshh.......", "...hsskssskssh........", "...hsssssssssh........", "....sssppssss.........", ".....sssssss..........", "....nnnWWWnnn.....b...", "...nnnnWWWWnnn...b....", "..ssnnWWWWWWnnssb.....", "..ss.nWWWWWWnn.sb.....", ".....nWWWWWWn..b......", "....nnWWWWWWnnb.......", "....nnnWWWWnnbn.......", "...nnnnnnnnnbnnn......", "...nnnnnnnnbnnnn......", "..nnnnnnnnbnnnnnn.....", "..nnnnnnnbnnnnnnn.....", "......ss.b..ss........", "......ssb...ss........", "......sb....ss........", ".....kbkk..kkkk.......", "...yYyYy..............", "..yYyYyYy.............", "..YyYyYyY............."]}, "boss": {"pal": {"o": "#1d0b3a", "P": "#7b3fd1", "L": "#a46cf5", "D": "#5a2aa8", "S": "#14102e", "W": "#ffffff", "k": "#120818", "m": "#2a0a2a", "y": "#ffd23f", "F": "#c77dff", "f": "#8d4fe0", "r": "#ff4d6d", "g": "#ffe08a"}, "rows": ["..............oo..............", ".............oyyo.............", "..............oo..............", "...............o..............", ".....oooooooooooooooooooo.....", ".....oLLLLLLLLLLLLLLLLLLo.....", ".....oLSSSSSSSSSSSSSSSSLo.....", ".....oLSSSSSSSSSSSSSSSSLo.....", ".....oLSSSSSSSSSSSSSSSSLo.....", ".....oLLLLLLLLLLLLLLLLLLo.....", ".....oPPPPPPPPPPPPPPPPPPo.....", ".....oPkkPPPPPPPPPPPPkkPo.....", ".....oPPkkkPPPPPPPPkkkPPo.....", ".....oPPPkkkPPPPPPkkkPPPo.....", ".....oPWWWWrPPPPPPrWWWWPo.....", ".....oPWWWkkPPPPPPkkWWWPo.....", ".....oPWWWkkPPPPPPkkWWWPo.....", ".....oPPWWWPPPPPPPPWWWPPo.....", "..FF.oPPPPPPPPPPPPPPPPPPo.FF..", ".FFFFoPPmmmmmmmmmmmmmmPPoFFFF.", "FFfFFoPPmWmWmWmWmWmWmmPPoFFfFF", "FFfFFoPPmmmmmmmmmmmmmmPPoFFfFF", "FFFFFoPPmmWmWmWmWmWmWmPPoFFFFF", ".FFFoPPPPPPPPPPPPPPPPPPPPoFFF.", "....oPPyyPPyyPPyyPPyyPPPPo....", "....oPPyyPPyyPPyyPPyyPPPPo....", "....oPPPPPPPPPPPPPPPPPPPPo....", "....oPPyyPPyyPPyyPPyyPPPPo....", "....oPPyyPPyyPPyyPPyyPPPPo....", "....oPPPPPPPPPPPPPPPPPPPPo....", "....oDDDDDDDDggggDDDDDDDDo....", "....oDDDDDDDDggggDDDDDDDDo....", "....oooooooooooooooooooooo...."]}, "camera": {"pal": {"k": "#4a5070", "G": "#c9cede", "g": "#8d93a8", "y": "#ffd23f", "b": "#3b5bdb", "W": "#e8ecf7", "o": "#ff9f1c"}, "rows": ["..kkkk..kkkk......", ".kGGGGkkGGGGk.....", ".kGWWGkkGWWGk.....", ".kGGGGkkGGGGk.....", "..kkkk..kkkk......", "kkkkkkkkkkkkkk....", "kyyyyyyyyyyyykkk..", "kyggggggggggykbbk.", "kyggogggggggyykbbk", "kyggggggggggykbbk.", "kyyyyyyyyyyyykkk..", "kkkkkkkkkkkkkk....", ".....k..k.........", "....k....k........", "...k......k......."]}, "reel": {"pal": {"k": "#1a1a2e", "y": "#ffd23f", "Y": "#c9971b", "o": "#ff9f1c"}, "rows": ["....kkkkkk....", "..kkyyyyyykk..", ".kyyYYyyYYyyk.", ".kyYkkyykkYyk.", "kyyYkkyykkYyyk", "kyyyyyokyyyyyk", "kyyyyokkoyyyyk", "kyyyyyokyyyyyk", "kyyYkkyykkYyyk", ".kyYkkyykkYyk.", ".kyyYYyyYYyyk.", "..kkyyyyyykk..", "....kkkkkk...."]}, "i_building": {"pal": {"b": "#5cd9ff", "y": "#ffd23f", "k": "#0b1530"}, "rows": ["...bbbbbb...", "...byybyb...", "...bbbbbb...", "bbbbyybybbbb", "byybbbbbbyyb", "bbbbyybybbbb", "byybbbbbbyyb", "bbbbyybybbbb", "byybbkkbbyyb", "bbbbbkkbbbbb"]}, "i_target": {"pal": {"r": "#ff5c8a", "W": "#ffffff"}, "rows": [".....rr.....", "...rrrrrr...", "..rr....rr..", ".r...rr...r.", ".r..r..r..r.", "rr.r.WW.r.rr", "rr.r.WW.r.rr", ".r..r..r..r.", ".r...rr...r.", "..rr....rr..", "...rrrrrr...", ".....rr....."]}, "i_popcorn": {"pal": {"W": "#ffffff", "y": "#ffe08a", "r": "#e23b3b"}, "rows": ["..WyW.WyW...", ".WWWWWWWWW..", "WyWWyWWyWW..", ".WWWWWWWWW..", ".rWrWrWrWr..", ".rWrWrWrWr..", "..WrWrWrW...", "..rWrWrWr...", "..WrWrWrW...", "...rWrWr...."]}, "i_broom": {"pal": {"b": "#c08040", "y": "#ffd23f", "Y": "#d99a1e", "g": "#7cfc9a"}, "rows": ["..........b.", ".........b..", "........b...", ".......b....", "......b.....", "....yyb.....", "...yYyYy....", "..yYyYyYy...", ".yYyYyYy....", "yYyYyYy.....", ".yYyY......."]}, "i_trophy": {"pal": {"y": "#ffd23f", "Y": "#d99a1e", "k": "#6b4a10"}, "rows": ["yyyyyyyyyyyy", "yYyyyyyyyyYy", "y.yyyyyyyy.y", "y.yyyyyyyy.y", ".yyyyyyyyyy.", "...yyyyyy...", "....yYYy....", ".....yy.....", ".....yy.....", "...kkkkkk...", "..kkkkkkkk.."]}, "crown": {"pal": {"y": "#ffd23f", "Y": "#d99a1e", "r": "#ff4d6d"}, "rows": ["y....y....y", "yy..yyy..yy", "yyy.yry.yyy", "yyyyyyyyyyy", "yYyYyYyYyYy", "yyyyyyyyyyy"]}, "moon": {"pal": {"y": "#ffe9a8", "Y": "#f5c84b"}, "rows": ["...yyyy.", ".yyyy...", "yyyy....", "yyyY....", "yyyY....", "yyyyY...", ".yyyyyy.", "...yyyy."]}, "st_sparkle": {"pal": {"c": "currentColor"}, "rows": ["...c.......", "...c.......", ".ccccc..c..", "...c...ccc.", "...c....c..", "......c....", ".....ccc...", "......c...."]}, "st_clock": {"pal": {"c": "currentColor"}, "rows": ["..ccccc..", ".c.....c.", "c...c...c", "c...c...c", "c...ccc.c", "c.......c", ".c.....c.", "..ccccc.."]}, "st_bed": {"pal": {"c": "currentColor"}, "rows": ["c..........", "c.cc.......", "c.cc.ccccc.", "ccccccccccc", "ccccccccccc", "c.........c"]}, "st_bedo": {"pal": {"c": "currentColor"}, "rows": ["...........", ".ccccccccc.", ".c.......c.", "ccccccccccc", "c.........c", "c.........c"]}, "guest": {"pal": {"k": "#3a1f10"}, "rows": ["..kkk..", "..kkk..", "...k...", ".kkkkk.", "k.kkk.k", "..kkk..", "..k.k.."]}, "bus": {"pal": {"y": "#ffd23f"}, "rows": [".yyyyyyyyyy.", "yy.yy.yy.yyy", "yy.yy.yy.yyy", "yyyyyyyyyyyy", "yyyyyyyyyyyy", ".yy......yy."]}};
+  function pixRects(name) {
+    const a = ART[name]; let r = '';
+    a.rows.forEach((row, y) => {
+      let x = 0;
+      while (x < row.length) {
+        const c = row[x];
+        if (c === '.') { x++; continue; }
+        let w = 1; while (row[x + w] === c) w++;
+        r += `<rect x="${x}" y="${y}" width="${w}" height="1.02" fill="${a.pal[c]}"/>`;
+        x += w;
+      }
+    });
+    return r;
+  }
+  function pix(name, cls) {
+    const a = ART[name];
+    return `<svg class="${cls || ''}" viewBox="0 0 ${a.rows[0].length} ${a.rows.length}" shape-rendering="crispEdges" aria-hidden="true">${pixRects(name)}</svg>`;
+  }
+  function pixAt(name, x, y, s) { return `<g transform="translate(${x} ${y}) scale(${s})">${pixRects(name)}</g>`; }
+
+  function card2(id, icon, title, sub, right, body, opts) {
+    const o = opts || {};
+    return `<section class="ab-card ab2-card${o.wide ? ' ab-wide' : ''} ${o.cls || ''}" id="ab-${id}"><header class="ab2-head">${icon ? `<span class="ab2-hicon">${icon}</span>` : ''}<div class="ab2-ht"><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div>${right ? `<div class="ab2-hr">${right}</div>` : ''}</header><div class="ab2-body">${body}</div></section>`;
+  }
+
+  const ST_ICON = { cleaning: 'st_sparkle', waiting: 'st_clock', occupied: 'st_bed', empty: 'st_bedo' };
+
+  // ── 객실 상태 — 건물 앞면에 객실 창문 5개를 한 줄로 ───────────────────
+  function hotel2(C) {
+    const rooms = C.roomState.map(s => {
+      const n = esc(roomNo(s.room));
+      return `<div class="ab2-room ab2-${s.st}" title="${n}호 · ${s.label}"><b class="ab2-plate">${n}</b><div class="ab2-win"><i></i><i></i>${s.st === 'occupied' ? pix('guest', 'ab2-guest') : ''}</div><span class="ab2-badge">${pix(ST_ICON[s.st], 'ab2-bicon')}<em>${s.label}</em></span></div>`;
+    }).join('');
+    const cnt = (st) => C.roomState.filter(s => s.st === st).length;
+    const city = (side) => `<div class="ab2-city ab2-city-${side}" aria-hidden="true">${[62, 88, 48, 74, 56].map(h => `<i style="--h:${h}%"></i>`).join('')}</div>`;
+    const body = `<div class="ab2-hotel">
+        <div class="ab2-stars" aria-hidden="true"></div>${pix('moon', 'ab2-moon')}${city('l')}${city('r')}
+        <div class="ab2-bldg">
+          <div class="ab2-roofline"></div>
+          <div class="ab2-sign">STAY BUT 성수</div>
+          <div class="ab2-rooms">${rooms || '<div class="ab-empty">객실 정보를 불러오지 못했습니다</div>'}</div>
+          <div class="ab2-lobby"><i></i><i class="ab2-door"></i><i></i></div>
+        </div>
+        <div class="ab2-tree ab2-tree-l" aria-hidden="true"></div><div class="ab2-tree ab2-tree-r" aria-hidden="true"></div>
+        <div class="ab2-ground"></div>
+      </div>
+      <div class="ab2-legend"><span class="ab2-occupied">숙박중 ${cnt('occupied')}</span><span class="ab2-waiting">입실 대기 ${cnt('waiting')}</span><span class="ab2-cleaning">청소중 ${cnt('cleaning')}</span><span class="ab2-empty">빈방 ${cnt('empty')}</span></div>`;
+    return card2('rooms', pix('i_building'), '객실 상태', '우리 숙소, 지금 객실 상황은?', '', body);
+  }
+
+  // ── 예약 확인 미션 — 역 그림 + 도착·출발 전광판 ───────────────────────
+  const STATION_SCENE = (() => {
+    const tiles = [0, 1, 2, 3, 4, 5, 6, 7].map(i => `<rect x="${i * 21}" y="232" width="20" height="10" fill="${i % 2 ? '#2f3b5c' : '#34416a'}"/>`).join('');
+    return `<svg viewBox="0 0 160 260" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">
+      <rect width="160" height="260" fill="#0b1433"/>
+      <rect y="0" width="160" height="18" fill="#1a2550"/>
+      <path d="M0 18 L160 4 M0 32 L160 16 M0 46 L160 28" stroke="#3a4d82" stroke-width="3"/>
+      <rect x="0" y="58" width="160" height="150" fill="#121d45"/>
+      <g fill="#27407a">${[6, 46, 86, 126].map(x => `<rect x="${x}" y="64" width="26" height="14"/>`).join('')}</g>
+      <g fill="#ffd96b" opacity=".5">${[9, 49, 89, 129].map(x => `<rect x="${x}" y="67" width="7" height="8"/>`).join('')}</g>
+      <rect x="140" y="18" width="5" height="96" fill="#53618c"/><rect x="134" y="18" width="17" height="9" fill="#7b88b3"/>
+      <circle cx="142" cy="36" r="15" fill="#ffd96b" opacity=".18"/><rect x="136" y="28" width="12" height="9" fill="#ffe7a0"/>
+      <rect x="10" y="90" width="112" height="46" fill="#071030" stroke="#5cd9ff" stroke-width="3"/>
+      <rect x="15" y="95" width="102" height="36" fill="none" stroke="#1f6fa8" stroke-width="1"/>
+      <text x="66" y="110" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="14" fill="#c9f6ff">STAY BUT</text>
+      <text x="66" y="127" text-anchor="middle" font-family="ui-monospace,monospace" font-weight="900" font-size="14" fill="#c9f6ff">STATION</text>
+      <g>
+        <path d="M100 150 h44 l16 12 v64 h-74 v-62 z" fill="#dfe8f7"/>
+        <rect x="90" y="166" width="70" height="26" fill="#1b2a55"/><rect x="94" y="170" width="28" height="18" fill="#2e4a8f"/><rect x="128" y="170" width="30" height="18" fill="#2e4a8f"/>
+        <rect x="96" y="172" width="8" height="6" fill="#8fb5ff" opacity=".7"/>
+        <rect x="86" y="196" width="74" height="8" fill="#3b5bdb"/><rect x="86" y="206" width="74" height="4" fill="#e23b3b"/>
+        <rect x="94" y="214" width="10" height="6" fill="#ffe7a0"/><rect x="146" y="214" width="10" height="6" fill="#ffe7a0"/>
+        <rect x="84" y="224" width="76" height="6" fill="#273050"/>
+      </g>
+      <rect x="0" y="226" width="160" height="34" fill="#28324f"/>${tiles}
+      <rect x="0" y="226" width="160" height="4" fill="#ffd23f"/>
+      ${pixAt('staff', 12, 170, 2.4)}
+    </svg>`;
+  })();
+
+  function station2(D, C) {
+    const checked = new Set((D.checks[D.today] || []));
+    const row = (b, kind) => {
+      const k = `${b.id}:${kind}`;
+      const on = checked.has(k);
+      const ch = CH_STYLE[chKey(b.channels && b.channels.name)] || CH_STYLE.other;
+      const chName = (b.channels && b.channels.name) ? ch.label : '채널 미상';
+      let status, cls;
+      if (kind === 'in') { status = C.nowH >= 16 ? '입실 가능' : '입실 예정'; cls = C.nowH >= 16 ? 'ab2-pill-go' : 'ab2-pill-wait'; }
+      else { const done = C.nowH >= 12; status = done ? '완료 ✓' : '퇴실 예정'; cls = done ? 'ab2-pill-done' : 'ab2-pill-wait'; }
+      const room = roomNo(b.rooms) ? roomNo(b.rooms) + '호' : '객실 미정';
+      const chTxt = kind === 'in' ? `${chName}${b.nights ? ' · ' + b.nights + '박' : ''}` : '체크아웃';
+      return `<div class="ab-station-row ab2-row" data-bid="${esc(b.id)}" title="예약 상세 열기"><span class="ab2-time">${kind === 'in' ? CHECKIN_TIME : CHECKOUT_TIME}</span><span class="ab2-room-no">${esc(room)}</span><span class="ab2-ch">${esc(chTxt)}</span><span class="ab2-pill ${cls}">${status}</span><button type="button" class="ab-target-btn" data-key="${esc(k)}" aria-pressed="${on}" aria-label="${esc(room)} ${kind === 'in' ? '입실' : '퇴실'} 예약 확인 표시 전환">${TARGET_SVG}<span>${on ? '완료' : '확인'}</span></button></div>`;
+    };
+    const total = C.arrivals.length + C.departures.length;
+    const nChecked = [...C.arrivals.map(b => `${b.id}:in`), ...C.departures.map(b => `${b.id}:out`)].filter(k => checked.has(k)).length;
+    const all = total && nChecked === total;
+    const body = `<div class="ab2-station">
+        <div class="ab2-st-scene">${STATION_SCENE}</div>
+        <div class="ab2-board">
+          <div class="ab2-board-h">${pix('bus', 'ab2-bus')}<span>ARRIVALS &amp; DEPARTURES</span><b>도착 ${C.arrivals.length} / 출발 ${C.departures.length}</b></div>
+          <div class="ab-mission-hud ab2-hud${all ? ' ab-cleared' : ''}"><div><b>${all ? '★ MISSION CLEAR!' : '◎ TARGET CHECK'}</b><small>${total ? '예약을 확인하면 과녁을 누르세요' : '오늘은 확인할 입실·퇴실이 없습니다'}</small></div><strong id="ab-missionCount">${nChecked} / ${total}</strong></div>
+          <div class="ab-mission-meter ab2-meter"><i id="ab-missionFill" style="width:${total ? nChecked / total * 100 : 0}%"></i></div>
+          <div class="ab2-sub">↓ 도착 ARRIVALS</div>
+          ${C.arrivals.map(b => row(b, 'in')).join('') || '<div class="ab2-none">오늘 도착하는 손님이 없습니다</div>'}
+          <div class="ab2-sub">↑ 출발 DEPARTURES</div>
+          ${C.departures.map(b => row(b, 'out')).join('') || '<div class="ab2-none">오늘 출발하는 손님이 없습니다</div>'}
+        </div>
+      </div>
+      <div class="ab-note">상태는 기본 체크인 ${CHECKIN_TIME} · 체크아웃 ${CHECKOUT_TIME} 기준입니다. 과녁은 「확인했다」는 기록만 남기며 실제 예약·체크인·체크아웃 상태는 바꾸지 않습니다. 줄을 누르면 예약 상세가 열립니다.</div>`;
+    const title = `예약 확인 미션 <span class="ab2-tsub">/ TARGET CHECK</span>`;
+    return card2('station', pix('i_target'), title, '오늘의 입실·퇴실 예약을 확인하세요!', '', body);
+  }
+
+  // ── STAY CINEMA — 커튼 · 카메라 · 필름 릴 · 좌석표 ───────────────────
+  function cinema2(C) {
+    const first = ymd(C.days[0]), last = ymd(C.days[C.days.length - 1]);
+    const totalNights = C.rooms.length * C.days.length;
+    const sellPct = totalNights ? C.sold / totalNights * 100 : 0;
+    const body = `<div class="ab2-cinema">
+        <div class="ab2-stage">
+          <div class="ab2-curtain ab2-curtain-l"></div><div class="ab2-curtain ab2-curtain-r"></div>
+          <div class="ab2-lamp ab2-lamp-l"></div><div class="ab2-lamp ab2-lamp-r"></div>
+          <div class="ab2-screen">
+            ${pix('camera', 'ab2-camera')}
+            <div class="ab2-marquee"><span>STAY CINEMA</span><small>NOW SHOWING · ${md(first)} — ${md(last)}</small></div>
+            ${pix('reel', 'ab2-reel')}
+          </div>
+        </div>
+        <div class="ab2-seat-table">
+          <div class="ab-seat-grid ab-seat-grid-full" id="ab-seats" role="group" aria-label="${CINEMA_DAYS}일 객실 판매 현황"></div>
+          <div class="ab-mobile-seats" id="ab-mobileSeats"></div>
+        </div>
+        <div class="ab2-rowseats" aria-hidden="true"></div>
+      </div>
+      <div class="ab2-cine-foot">
+        <span>판매 <b>${C.sold}</b></span><span>빈 객실박 <b>${C.free}</b></span><span>금·토 공실 <b class="ab2-orange">${C.hot}</b></span><span>판매율 <b>${pct1(sellPct)}</b></span>
+        <span class="ab2-sep"></span>
+        <span><b class="ab-legend-x">×</b> 예약 완료</span><span><svg width="17" height="17" viewBox="0 0 24 24" style="color:var(--text);--fill:0"><use href="#ab-sym-seat"/></svg> 예약 가능</span><span><i class="ab-legend-band"><em>IN</em><em>OUT</em></i> 한 예약 (입실 → 퇴실)</span>
+      </div>
+      <div class="ab-seat-detail ab-seatDetail" id="ab-seatDetail" aria-live="polite">좌석을 선택하면 날짜, 객실 번호, 입실·퇴실 일정이 표시됩니다.</div>`;
+    return card2('theater', pix('i_popcorn'), '앞으로 2주 객실 좌석표', '', '향후 2주간 객실 예약 현황을 한눈에!', body, { wide: true });
+  }
+
+  // ── 청소 미션 — 오늘 목표 → 완료 · 진행률, 아래에 이번 주 게이지 ─────────
+  function cleaning2(D) {
+    const wk = `${md(ymd(D.wkS))}–${md(ymd(D.wkE))}`;
+    if (!D.cleaning) return card2('clean', pix('i_broom'), '청소 미션', '', '', '<div class="ab-empty ab-error">청소 정보를 불러오지 못했습니다</div>', { wide: true });
+    const rows = D.cleaning;
+    const isDone = (r) => r.status === 'completed' || r.status === 'done';
+    const today = rows.filter(r => r.scheduled_date === D.today);
+    const tDone = today.filter(isDone).length;
+    const tPct = today.length ? tDone / today.length * 100 : 0;
+    const clear = today.length && tDone === today.length;
+    const seg = Array.from({ length: 10 }, (_, i) => `<i class="${tPct >= (i + 1) * 10 - 0.001 ? 'ab2-on' : ''}"></i>`).join('');
+    const sparkle = (x, y, c) => `<i class="ab2-spark" style="left:${x}%;top:${y}%;--c:${c}"></i>`;
+    const top = `<div class="ab2-clean">
+        <div class="ab2-maid">${pix('maid', 'ab2-maid-svg')}${sparkle(6, 14, '#ffd23f')}${sparkle(78, 6, '#5cd9ff')}${sparkle(86, 46, '#ffd23f')}</div>
+        <div class="ab2-cbox"><span>오늘 청소 목표</span><b>${today.length}개 객실</b></div>
+        <div class="ab2-carrow" aria-hidden="true">›</div>
+        <div class="ab2-cbox ab2-cbox-done"><span>완료</span><b>${tDone}개 객실</b></div>
+        <div class="ab2-cprog"><span>진행률</span><b>${Math.round(tPct)}%</b><div class="ab2-seg">${seg}</div></div>
+      </div>`;
+    // 이번 주 (월~일) — 실장님별
+    const fee = (r) => Number(r.payout_amount != null ? r.payout_amount : (typeof roomCleaningFee === 'function' ? roomCleaningFee(r.rooms && r.rooms.room_number) : 0) || 0) + Number(r.extra_pay || 0);
+    const done = rows.filter(isDone).length, total = rows.length;
+    const amt = rows.reduce((a, r) => a + fee(r), 0);
+    const staff = {};
+    rows.forEach(r => {
+      const nm = (r.staff && r.staff.name) || '미배정';
+      (staff[nm] = staff[nm] || { n: 0, done: 0, amt: 0 }); staff[nm].n++; staff[nm].amt += fee(r); if (isDone(r)) staff[nm].done++;
+    });
+    const staffHtml = Object.entries(staff)
+      .sort((a, b) => (a[0] === '미배정' ? 1 : b[0] === '미배정' ? -1 : b[1].n - a[1].n))
+      .map(([nm, v]) => `<div class="ab-task${nm === '미배정' ? ' ab-unassigned' : ''}"><div><strong>${esc(nm === '미배정' ? '담당 미정' : (/실장님$/.test(nm) ? nm : nm + ' 실장님'))}</strong><small>완료 ${v.done} / ${v.n}건</small><div class="ab-task-meter" style="--p:${v.n ? v.done / v.n * 100 : 0}%"><i></i></div></div><b>${money(v.amt)}</b></div>`).join('');
+    const sorted = rows.slice().sort((a, b) => (isDone(b) - isDone(a)) || String(a.scheduled_date).localeCompare(String(b.scheduled_date)));
+    const blocks = sorted.map(r => `<i class="${isDone(r) ? 'ab-done' : ''}" title="${esc(md(String(r.scheduled_date)))} · ${esc(roomNo(r.rooms))}호 · ${isDone(r) ? '완료' : '예정'}"></i>`).join('');
+    const week = total ? `<div class="ab2-week"><div class="ab2-week-h"><b>이번 주 미션</b><span>${wk} · 예정 ${total - done}건 · 완료 ${done}건 · 정산 예정 ${money(amt)}</span></div>
+        <div class="ab-quest-gauge"><div class="ab-quest-cap"><span>MISSION GAUGE</span><b>${done} / ${total}</b></div><div class="ab-quest-blocks" style="--n:${Math.min(total, 14)}">${blocks}</div></div>
+        <div class="ab-tasks ab2-tasks">${staffHtml}</div></div>`
+      : `<div class="ab2-none">이번 주(${wk})에 잡힌 청소가 없습니다</div>`;
+    const right = clear ? '<span class="ab2-clear">★★ MISSION CLEAR! ★★</span>' : (today.length ? `<span class="ab2-going">MISSION ${tDone} / ${today.length}</span>` : '');
+    return card2('clean', pix('i_broom'), '청소 미션', '오늘의 청소를 완료하고 숙소 컨디션을 유지하세요!', right, top + week + '<div class="ab-note">한 칸이 청소 한 건입니다. 완료 전 금액은 객실 기본 단가로 잡은 예정 금액입니다.</div>', { wide: true });
+  }
+
+  // ── 월 목표 챌린지 — 보스 + 레벨 (25 · 50 · 75 · 90 · 100%, 목표 관리 산길과 같은 구간) ──
+  const LEVELS = [25, 50, 75, 90, 100];
+  // 레벨 점은 같은 간격으로 놓고, 선은 실제 달성률이 두 점 사이 어디쯤인지에 맞춰 채웁니다
+  function lvPos(p) {
+    if (p <= LEVELS[0]) return 0;
+    for (let i = 0; i < LEVELS.length - 1; i++) {
+      if (p <= LEVELS[i + 1]) return (i + (p - LEVELS[i]) / (LEVELS[i + 1] - LEVELS[i])) / (LEVELS.length - 1) * 100;
+    }
+    return 100;
+  }
+  function goal2(g) {
+    const T = Number(g.target || 0), has = T > 0;
+    const rev = Number(g.secured || 0), fc = Number(g.forecast || rev);
+    const pct = has ? rev / T * 100 : 0;
+    const M = Number(g.M) || (new Date().getMonth() + 1);
+    const left = Math.max(0, T - rev);
+    const daysLeft = Number(g.daysLeft || 0);
+    const need = daysLeft > 0 ? left / daysLeft : left;
+    const short = T - fc;
+    const cleared = has && pct >= 100;
+    const curIdx = LEVELS.findIndex(t => pct < t);           // 지금 도전 중인 레벨 (0부터)
+    const lvChip = cleared ? 'CLEAR' : `Lv.${curIdx + 1}`;
+    const nodes = LEVELS.map((t, i) => {
+      const pos = i / (LEVELS.length - 1) * 100;
+      const st = pct >= t ? 'ab2-lv-done' : (i === curIdx ? 'ab2-lv-cur' : '');
+      const mark = i === LEVELS.length - 1 ? pix('crown', 'ab2-crown') : '<i></i>';
+      const lab = i === curIdx ? `<b>Lv.${i + 1}</b><small>(현재)</small><em>${pct1(pct)}</em>` : `<b>Lv.${i + 1}</b><em>${t}%</em>`;
+      return `<div class="ab2-lv ${st}" style="left:${pos}%">${mark}<div class="ab2-lv-l">${lab}</div></div>`;
+    }).join('');
+    const boss = `<div class="ab2-boss${cleared ? ' ab2-ko' : ''}"><div class="ab2-boss-city" aria-hidden="true"></div>${pix('boss', 'ab2-boss-svg')}<span class="ab2-boss-sign">STAY BUT</span>${cleared ? '<span class="ab2-ko-t">K.O.</span>' : ''}</div>`;
+    const body = has ? `<div class="ab2-goal">${boss}
+        <div class="ab2-chal">
+          <div class="ab2-chal-top"><span class="ab2-lvchip">${lvChip}</span><b>${M}월 매출 챌린지</b><em class="ab2-pct">${pct1(pct)}</em></div>
+          <div class="ab2-chal-val"><strong>${Math.round(rev).toLocaleString('ko-KR')}</strong> / ${Math.round(T).toLocaleString('ko-KR')}</div>
+          <div class="ab2-chal-bar" role="progressbar" aria-label="월 매출 목표" aria-valuenow="${pct.toFixed(1)}" aria-valuemin="0" aria-valuemax="100"><i style="width:${clamp(pct, 0, 100)}%"></i><u style="left:${clamp(pct, 0, 100)}%;width:${Math.max(0, clamp(fc / T * 100, 0, 100) - clamp(pct, 0, 100))}%"></u></div>
+          <div class="ab2-levels"><div class="ab2-lv-line"><i style="width:${lvPos(pct)}%"></i></div>${nodes}</div>
+        </div>
+      </div>
+      <div class="ab2-plan"><div>목표까지 남은 금액<b>${money(left)}</b></div><div>남은 기간<b>${g.isPast ? '마감' : daysLeft + '일'}</b></div><div>하루 필요 매출<b>${money(need)}</b></div><div>월말 예상 <small>(빗금)</small><b>${money(fc)}</b></div>${short > 0 ? `<div>예상 부족액<b class="ab-warn">${money(short)}</b></div>` : `<div>예상 초과<b class="ab-good">${money(-short)}</b></div>`}</div>`
+      : `<div class="ab2-none">${M}월 매출 목표가 아직 없습니다. 목표를 정하면 보스 스테이지가 열립니다.<button type="button" class="ab-link" data-go="goals">목표 설정</button></div>`;
+    return `<div class="ab-grid ab-grid-one">${card2('goal', pix('i_trophy'), '월 목표 챌린지', '월 매출 목표를 달성하고 보스를 물리치세요!', '<span class="ab2-bossbadge">BOSS STAGE</span>', body, { wide: true })}</div>`;
+  }
+
   function renderBoard(D, C) {
     const T = C.target;
     const has = T > 0;
@@ -275,10 +507,10 @@
        <div class="ab-seat-detail ab-seatDetail" id="ab-seatDetail" aria-live="polite">좌석을 선택하면 날짜, 객실 번호, 입실·퇴실 일정이 표시됩니다.</div>`);
 
     return {
-      dashboard: `${banner}${kpis}<div class="ab-grid ab-grid-ops">${hotel}${station}</div>`,
+      dashboard: `${banner}${kpis}<div class="ab-grid ab-grid-ops">${hotel2(C)}${station2(D, C)}</div>`,
       analysis: `<div class="ab-grid ab-grid-one">${ocean}</div>`,
-      bookings: `<div class="ab-grid ab-grid-one">${cinema}</div>`,
-      cleaning: `<div class="ab-grid ab-grid-one">${renderCleaning(D)}</div>`,
+      bookings: `<div class="ab-grid ab-grid-one">${cinema2(C)}</div>`,
+      cleaning: `<div class="ab-grid ab-grid-one">${cleaning2(D)}</div>`,
     };
   }
 
@@ -346,7 +578,7 @@
     const chOf = (bk) => CH_STYLE[chKey(bk.channels && bk.channels.name)] || CH_STYLE.other;
     const chName = (bk) => (bk.channels && bk.channels.name) ? chOf(bk).label : '채널 미상';
     const stayTxt = (bk) => `${chName(bk)} · ${md(bk.checkin_date)} 입실 → ${md(bk.checkout_date)} 퇴실 · ${bk.nights || Math.round((new Date(bk.checkout_date) - new Date(bk.checkin_date)) / 864e5)}박`;
-    grid.innerHTML = '<div></div>' + C.days.slice(from, to).map(d => `<div class="ab-date${hot(d) ? ' ab-weekend' : ''}"><b>${d.getDate()}</b>${DW[d.getDay()]}</div>`).join('');
+    grid.innerHTML = '<div class="ab-room-head">객실</div>' + C.days.slice(from, to).map(d => `<div class="ab-date${hot(d) ? ' ab-weekend' : ''}"><b>${d.getMonth() + 1}/${d.getDate()}</b>(${DW[d.getDay()]})</div>`).join('');
     room.forEach(r => {
       grid.insertAdjacentHTML('beforeend', `<div class="ab-room-label">${esc(roomNo(r))}</div>`);
       for (let i = from; i < to; i++) {
@@ -531,7 +763,7 @@
     try {
       const g = await goalCompute_(ym, 'rev');
       g.M = Number(ym.slice(5, 7));
-      box.innerHTML = renderGoal(g);
+      box.innerHTML = goal2(g);
       wireCommon(box);
       if (g.target > 0 && g.secured >= g.target) celebrate($('#ab-goal', box));
     } catch (e) {
