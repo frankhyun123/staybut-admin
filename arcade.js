@@ -11,8 +11,12 @@
    쓰는 곳     딱 하나 — TARGET CHECK 과녁 기록(app_settings: arcade_target_checks).
                예약 표(bookings)의 상태·체크인·체크아웃은 절대 바꾸지 않습니다.
 
-   보드 구성   01 OCEAN RUN · 02 STAY BUT HOTEL · 03 TARGET CHECK + STATION
-               04 STAY CINEMA · 05 CLEANING QUEST · 06 FINAL STAGE
+   보드 위치   운영 현황  배너·핵심 지표 · 02 STAY BUT HOTEL · 03 TARGET CHECK + STATION
+               매출 분석  01 OCEAN RUN
+               예약 관리  04 STAY CINEMA (2박 이상은 띠로 이어지고 IN·OUT 표시)
+               청소 관리  05 CLEANING QUEST
+               목표 관리  06 FINAL STAGE (위에서 고른 달 기준)
+               각 탭 제목 바로 아래에 arcade.js 가 자리(.arcade-board)를 만들어 넣습니다.
    ══════════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
@@ -211,7 +215,7 @@
       return `<div class="ab-lane"><div class="ab-name">${esc(l.label)}<small>${l.n}건</small></div><div class="ab-course" style="--p:${p}%;--boat:${l.color}" aria-label="${esc(l.label)} 월 목표 대비 ${p.toFixed(1)}%"><div class="ab-trail"></div><svg class="ab-boat" viewBox="0 0 48 32" aria-hidden="true"><use href="#ab-sym-boat"/></svg></div><div class="ab-value">${money(l.val)}</div></div>`;
     }).join('') + `<div class="ab-race-scale"><span></span><div class="ab-scale">${[0, .25, .5, .75, 1].map(f => `<span>${f ? man(scaleBase * f) : 0}</span>`).join('')}</div><span></span></div>`
       : '<div class="ab-empty">이번 달 예약이 아직 없습니다</div>';
-    const ocean = section('race', false, '01 / OCEAN RUN', '채널별 매출 항해', `${M}월 · 게스트 결제액 · 체크인 기준`, has ? `PORT ₩${man(T)}` : 'PORT 미설정',
+    const ocean = section('race', true, '01 / OCEAN RUN', '채널별 매출 항해', `${M}월 · 게스트 결제액 · 체크인 기준`, has ? `PORT ₩${man(T)}` : 'PORT 미설정',
       `<div class="ab-game-scene"><div class="ab-race-top"><span>${C.lanes.length}개 채널 · ${D.month.length}건</span><b>${has ? 'GOAL / ' + money(T) : 'GOAL / 목표 미설정'}</b></div>${OCEAN}<div class="ab-race-table">${lanesHtml}</div><div class="ab-race-grandstand" aria-hidden="true"><span>OCEAN RUN</span><span>✦ 항해 중 · VOYAGE ✦</span><span>목표 항구 →</span></div></div>
        <div class="ab-overall"><span>전체 매출 합산 · 목표 달성률</span><strong>${has ? pct1(pct) : '—'}</strong>${noGoal}</div>
        <div class="ab-bar" role="progressbar" aria-label="전체 매출 달성률" aria-valuenow="${pct.toFixed(1)}" aria-valuemin="0" aria-valuemax="100" style="--p:${clamp(pct, 0, 100)}%"><span></span></div>
@@ -248,7 +252,7 @@
     const total = C.arrivals.length + C.departures.length;
     const nChecked = [...C.arrivals.map(b => `${b.id}:in`), ...C.departures.map(b => `${b.id}:out`)].filter(k => checked.has(k)).length;
     const dLabel = `${p2(D.t0.getMonth() + 1)}.${p2(D.t0.getDate())} ${D.t0.toLocaleString('en-US', { weekday: 'short' }).toUpperCase()}`;
-    const station = section('station', true, '03 / TARGET CHECK · STATION', '예약 확인 미션 · 입실·퇴실', '', dLabel,
+    const station = section('station', false, '03 / TARGET CHECK · STATION', '예약 확인 미션 · 입실·퇴실', '', dLabel,
       `${RAIL}<div class="ab-station">
         <div class="ab-mission-hud${total && nChecked === total ? ' ab-cleared' : ''}"><div><b>${total && nChecked === total ? '★ MISSION CLEAR!' : '◎ TARGET CHECK'}</b><small>${total ? '예약 확인 후 과녁을 누르세요' : '오늘은 확인할 입실·퇴실이 없습니다'}</small></div><strong id="ab-missionCount">${nChecked} / ${total}</strong></div>
         <div class="ab-mission-meter"><i id="ab-missionFill" style="width:${total ? nChecked / total * 100 : 0}%"></i></div>
@@ -265,15 +269,29 @@
     const cinema = section('theater', true, '04 / STAY CINEMA', `앞으로 2주 객실 좌석표`, '좌석 하나 = 객실 1박 · 좌석을 누르면 상세 상태 표시', `${md(first)}–${md(last)}`,
       `<div class="ab-seat-summary"><div>판매 객실박<b>${C.sold}</b></div><div>빈 객실박<b>${C.free}</b></div><div class="ab-weekend">금·토 빈 객실박<b>${C.hot}</b></div><div>판매율<b>${pct1(sellPct)}</b></div></div>
        <div class="ab-cinema-stage"><div class="ab-screenline"><span>STAY CINEMA</span><small>NOW SHOWING · ${md(first)} — ${md(last)}</small></div></div>
-       <div class="ab-seat-grid" id="ab-seats" role="group" aria-label="${CINEMA_DAYS}일 객실 판매 현황"></div>
+       <div class="ab-seat-grid ab-seat-grid-full" id="ab-seats" role="group" aria-label="${CINEMA_DAYS}일 객실 판매 현황"></div>
        <div class="ab-mobile-seats" id="ab-mobileSeats"></div>
-       <div class="ab-legend"><span><b class="ab-legend-x">×</b> 예약 완료</span><span><svg width="19" height="19" viewBox="0 0 24 24" style="color:var(--text);--fill:0"><use href="#ab-sym-seat"/></svg> 예약 가능</span><span>금·토는 날짜만 강조</span></div>
-       <div class="ab-seat-detail" id="ab-seatDetail" aria-live="polite">좌석을 선택하면 날짜, 객실 번호, 판매 상태가 표시됩니다.</div>`);
+       <div class="ab-legend"><span><b class="ab-legend-x">×</b> 예약 완료</span><span><svg width="19" height="19" viewBox="0 0 24 24" style="color:var(--text);--fill:0"><use href="#ab-sym-seat"/></svg> 예약 가능</span><span><i class="ab-legend-band"><em>IN</em><em>OUT</em></i> 한 예약 (입실 → 퇴실)</span><span>금·토는 날짜만 강조</span></div>
+       <div class="ab-seat-detail ab-seatDetail" id="ab-seatDetail" aria-live="polite">좌석을 선택하면 날짜, 객실 번호, 입실·퇴실 일정이 표시됩니다.</div>`);
 
-    // 05 CLEANING QUEST
-    const cleaning = renderCleaning(D);
+    return {
+      dashboard: `${banner}${kpis}<div class="ab-grid ab-grid-ops">${hotel}${station}</div>`,
+      analysis: `<div class="ab-grid ab-grid-one">${ocean}</div>`,
+      bookings: `<div class="ab-grid ab-grid-one">${cinema}</div>`,
+      cleaning: `<div class="ab-grid ab-grid-one">${renderCleaning(D)}</div>`,
+    };
+  }
 
-    // 06 FINAL STAGE
+
+
+  // 06 FINAL STAGE — 목표 관리 탭에서 고른 달 기준 (목표 관리와 같은 계산 goalCompute_)
+  function renderGoal(g) {
+    const T = Number(g.target || 0), has = T > 0;
+    const rev = Number(g.secured || 0), fc = Number(g.forecast || rev);
+    const pct = has ? rev / T * 100 : 0;
+    const left = Math.max(0, T - rev);
+    const M = Number(g.M) || (new Date().getMonth() + 1);
+    const C = { revenue: rev, forecast: fc, daysLeft: Number(g.daysLeft || 0) };
     const fcPct = has ? C.forecast / T * 100 : 0;
     const need = C.daysLeft > 0 ? left / C.daysLeft : left;
     const short = T - C.forecast;
@@ -283,11 +301,10 @@
         <div class="ab-stage-path" aria-hidden="true"><div class="ab-stage-points">${cps.slice(1).map((f, i) => `<i class="${pct >= f * 100 ? 'ab-on' : 'ab-off'}${i === 3 ? ' ab-star' : ''}">${i === 3 ? '★' : (pct >= f * 100 ? '✓' : i + 1)}</i>`).join('').replace(/^/, `<i class="ab-on">▶</i>`)}</div>${PLAYER.replace('class="ab-stage-player"', `class="ab-stage-player" style="--p:${clamp(pct, 0, 100)}%;left:${clamp(pct, 0, 100)}%"`)}</div>
         <div class="ab-checkpoints">${cps.map(f => `<span><b>${f === 0 ? 'START' : Math.round(f * 100) + '%'}</b>${f === 0 ? 0 : man(T * f)}</span>`).join('')}</div>
         <div class="ab-legend"><span><i class="ab-dot" style="--c:var(--accent)"></i>현재 매출</span><span><i class="ab-dot" style="--c:var(--blue)"></i>예상 추가 매출 (목표 관리와 같은 계산)</span></div></div>
-      <div class="ab-plan"><div>목표까지 남은 금액 <b>${money(left)}</b></div><div>남은 기간 <b>${C.daysLeft}일</b></div><div>하루 필요 매출 <b>${money(need)}</b></div><div>월말 예상 <b>${money(C.forecast)}</b></div>${short > 0 ? `<div>예상 부족액 <b class="ab-warn">${money(short)}</b></div>` : `<div>예상 초과 <b class="ab-good">${money(-short)}</b></div>`}</div>`
+      <div class="ab-plan"><div>목표까지 남은 금액 <b>${money(left)}</b></div><div>남은 기간 <b>${g.isPast ? '마감' : C.daysLeft + '일'}</b></div><div>하루 필요 매출 <b>${money(need)}</b></div><div>월말 예상 <b>${money(C.forecast)}</b></div>${short > 0 ? `<div>예상 부족액 <b class="ab-warn">${money(short)}</b></div>` : `<div>예상 초과 <b class="ab-good">${money(-short)}</b></div>`}</div>`
       : `<div class="ab-empty" style="grid-column:1/-1">${M}월 매출 목표가 아직 없습니다. 목표를 정하면 단계별 진행률이 표시됩니다.<button type="button" class="ab-link" data-go="goals">목표 설정</button></div>`;
-    const goal = section('goal', true, '06 / FINAL STAGE', `${M}월 매출 목표 챌린지`, '', has ? `LEVEL ${M} · ${money(T)}` : `LEVEL ${M}`, goalBody, 'ab-challenge');
+    return `<div class="ab-grid ab-grid-one">${section('goal', true, '06 / FINAL STAGE', `${M}월 매출 목표 챌린지`, '', has ? `LEVEL ${M} · ${money(T)}` : `LEVEL ${M}`, goalBody, 'ab-challenge')}</div>`;
 
-    return `${SYMBOLS}${banner}${kpis}<div class="ab-grid">${ocean}${hotel}${station}${cinema}${cleaning}${goal}</div>`;
   }
 
   function renderCleaning(D) {
@@ -321,24 +338,39 @@
   }
 
   // 좌석표 — 시안의 renderSeats 와 같은 방식 (PC 14일 한 줄 / 폰은 7일씩 두 묶음)
+  // [2026-12-10] 2박 이상은 칸 아래 띠로 이어 붙입니다. 띠는 입실일 칸 가운데(IN)에서 시작해
+  //              퇴실일 칸 가운데(OUT)에서 끝납니다 — 타임라인과 같은 「밤」 기준입니다.
   function renderSeats(grid, D, C, from, to) {
     const room = C.rooms;
     const hot = (d) => d.getDay() === 5 || d.getDay() === 6;
+    const chOf = (bk) => CH_STYLE[chKey(bk.channels && bk.channels.name)] || CH_STYLE.other;
+    const chName = (bk) => (bk.channels && bk.channels.name) ? chOf(bk).label : '채널 미상';
+    const stayTxt = (bk) => `${chName(bk)} · ${md(bk.checkin_date)} 입실 → ${md(bk.checkout_date)} 퇴실 · ${bk.nights || Math.round((new Date(bk.checkout_date) - new Date(bk.checkin_date)) / 864e5)}박`;
     grid.innerHTML = '<div></div>' + C.days.slice(from, to).map(d => `<div class="ab-date${hot(d) ? ' ab-weekend' : ''}"><b>${d.getDate()}</b>${DW[d.getDay()]}</div>`).join('');
     room.forEach(r => {
       grid.insertAdjacentHTML('beforeend', `<div class="ab-room-label">${esc(roomNo(r))}</div>`);
       for (let i = from; i < to; i++) {
-        const d = C.days[i]; const bk = C.seat[r.id][i]; const sold = !!bk;
-        const ch = bk ? ((CH_STYLE[chKey(bk.channels && bk.channels.name)] || {}).label || '') : '';
-        const label = `${d.getMonth() + 1}/${d.getDate()}(${DW[d.getDay()]}) · ${roomNo(r)}호 · ${sold ? '예약 완료' : '예약 가능'}`;
+        const d = C.days[i]; const ds = ymd(d);
+        const bk = C.seat[r.id][i]; const sold = !!bk;
+        const out = D.win.find(b => b.room_id === r.id && b.checkout_date === ds && b.checkin_date < ds) || null;
+        const isIn = sold && bk.checkin_date === ds;
+        // 띠 조각: 퇴실(왼쪽 절반) · 숙박(가득) · 입실(오른쪽 절반)
+        let bands = '';
+        if (out) bands += `<i class="ab-band ab-b-out" style="--bc:${chOf(out).color}"><em>OUT</em></i>`;
+        if (sold) bands += `<i class="ab-band ${isIn ? 'ab-b-in' : 'ab-b-mid'}${!isIn && i === from ? ' ab-b-cut' : ''}" style="--bc:${chOf(bk).color}">${isIn ? '<em>IN</em>' : ''}</i>`;
+        const parts = [`${d.getMonth() + 1}/${d.getDate()}(${DW[d.getDay()]}) · ${roomNo(r)}호`];
+        if (out) parts.push(`퇴실 ${chName(out)}`);
+        if (sold) parts.push(`${isIn ? '입실' : '숙박중'} ${stayTxt(bk)}`);
+        else parts.push('예약 가능' + (hot(d) ? ' · 금·토 공실' : ''));
+        const label = parts.join(' · ');
         const b = document.createElement('button');
         b.type = 'button';
-        b.className = 'ab-seat ' + (sold ? 'ab-sold' : 'ab-free');
+        b.className = 'ab-seat ' + (sold ? 'ab-sold' : 'ab-free') + (isIn ? ' ab-in' : '') + (out ? ' ab-out' : '');
         b.setAttribute('aria-label', label); b.title = label;
-        b.innerHTML = sold ? SOLD_SVG : FREE_SVG;
+        b.innerHTML = bands + (sold ? SOLD_SVG : FREE_SVG);
         b.addEventListener('click', () => {
-          $('#ab-seatDetail').textContent = label + (sold && ch ? ' · ' + ch : '') + (!sold && hot(d) ? ' · 금·토 공실' : '');
-          document.querySelectorAll('#arcade-board .ab-seat.ab-selected').forEach(x => x.classList.remove('ab-selected'));
+          document.querySelectorAll('.arcade-board .ab-seatDetail').forEach(x => { x.textContent = label; });
+          document.querySelectorAll('.arcade-board .ab-seat.ab-selected').forEach(x => x.classList.remove('ab-selected'));
           b.classList.add('ab-selected');
         });
         grid.append(b);
@@ -346,9 +378,20 @@
     });
   }
 
-  function wire(box, D, C) {
-    renderSeats($('#ab-seats', box), D, C, 0, CINEMA_DAYS);
-    const mob = $('#ab-mobileSeats', box);
+  function wireCommon(box) {
+    box.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
+      const v = b.dataset.go;
+      const sec = document.getElementById('view-' + v);
+      if (sec && sec.style.display !== 'none') { const inp = document.getElementById('goal-target-input'); if (inp) inp.focus(); return; }
+      if (typeof navigateToView === 'function') navigateToView(v);
+    }));
+  }
+
+  function wireCinema(box, D, C) {
+    const g = box.querySelector('.ab-seat-grid-full');
+    if (!g) return;
+    renderSeats(g, D, C, 0, CINEMA_DAYS);
+    const mob = box.querySelector('.ab-mobile-seats');
     for (let w = 0; w < CINEMA_DAYS / 7; w++) {
       const a = C.days[w * 7], z = C.days[w * 7 + 6];
       const block = document.createElement('div');
@@ -356,17 +399,14 @@
       mob.append(block);
       renderSeats($('.ab-week-grid', block), D, C, w * 7, w * 7 + 7);
     }
+  }
 
-    box.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => {
-      if (typeof navigateToView === 'function') navigateToView(b.dataset.go);
-    }));
-
+  function wireStation(box, D) {
     // 줄을 누르면 기존 예약 상세(editBooking)를 엽니다 — 수정·체크인 처리는 거기서 합니다
     box.querySelectorAll('.ab-station-row[data-bid]').forEach(r => r.addEventListener('click', (e) => {
       if (e.target.closest('.ab-target-btn')) return;
       if (typeof editBooking === 'function') editBooking(r.dataset.bid);
     }));
-
     // TARGET CHECK — 확인 기록만 저장
     const btns = [...box.querySelectorAll('.ab-target-btn')];
     const hud = () => {
@@ -401,9 +441,6 @@
         alert('확인 기록을 저장하지 못했습니다: ' + (err.message || err));
       } finally { b.disabled = false; }
     }));
-
-    // FINAL STAGE 100% 달성 → 축하 애니메이션
-    if (C.target > 0 && C.revenue >= C.target) celebrate($('#ab-goal', box));
   }
 
   function burst(btn) {
@@ -432,49 +469,97 @@
   }
 
   // ── 진입점 ───────────────────────────────────────────────────────
+  // 각 탭 제목 바로 아래에 아케이드 자리를 만듭니다 (아케이드가 아니면 CSS 로 숨겨져 있습니다)
+  const SLOTS = {
+    dashboard: { view: 'view-dashboard', after: '#needs-attention' },
+    analysis: { view: 'view-analysis', before: '#m-insight' },
+    bookings: { view: 'view-bookings', after: '.page-header' },
+    cleaning: { view: 'view-cleaning', after: '.page-header' },
+    goals: { view: 'view-goals', after: '.goal-head' },
+  };
+  function slot(name) {
+    const id = 'arcade-' + name;
+    let el = document.getElementById(id);
+    if (el) return el;
+    const cfg = SLOTS[name]; const sec = document.getElementById(cfg.view);
+    if (!sec) return null;
+    el = document.createElement('div'); el.id = id; el.className = 'arcade-board arcade-' + name;
+    const ref = sec.querySelector(cfg.after || cfg.before);
+    if (ref && cfg.after) ref.after(el); else if (ref) ref.before(el); else sec.prepend(el);
+    return el;
+  }
+  function ensureSymbols() {
+    if (document.getElementById('ab-symbols')) return;
+    const w = document.createElement('div'); w.id = 'ab-symbols'; w.innerHTML = SYMBOLS; document.body.append(w);
+  }
+
   let busy = false, again = false;
   async function render() {
-    const box = document.getElementById('arcade-board');
-    if (!box || !isActive()) return;
+    if (!isActive()) return;
     if (typeof db === 'undefined' || !seongsuRooms().length) return;   // 로그인·객실 로드 전
     if (busy) { again = true; return; }
     busy = true;
-    if (!box.innerHTML.trim()) box.innerHTML = '<div class="ab-loading">LOADING STAGE…</div>';
+    ensureSymbols();
+    const boxes = {}; Object.keys(SLOTS).forEach(k => { boxes[k] = slot(k); });
+    Object.values(boxes).forEach(b => { if (b && !b.innerHTML.trim()) b.innerHTML = '<div class="ab-loading">LOADING STAGE…</div>'; });
     try {
       const D = await fetchAll();
       const C = compute(D);
-      box.innerHTML = renderBoard(D, C);
-      wire(box, D, C);
+      const html = renderBoard(D, C);
+      ['dashboard', 'analysis', 'bookings', 'cleaning'].forEach(k => {
+        const b = boxes[k]; if (!b) return;
+        b.innerHTML = html[k]; wireCommon(b);
+      });
+      if (boxes.dashboard) wireStation(boxes.dashboard, D);
+      if (boxes.bookings) wireCinema(boxes.bookings, D, C);
+      await renderGoals();
     } catch (e) {
       console.error('[arcade]', e);
-      box.innerHTML = `<div class="ab-empty ab-error">아케이드 보드를 불러오지 못했습니다 — ${esc(e.message || e)}</div>`;
+      Object.values(boxes).forEach(b => { if (b) b.innerHTML = `<div class="ab-empty ab-error">아케이드 보드를 불러오지 못했습니다 — ${esc(e.message || e)}</div>`; });
     } finally {
       busy = false;
       if (again) { again = false; render(); }
     }
   }
+  // 목표 관리 탭 — 위 「목표 월」에서 고른 달로 그립니다
+  async function renderGoals() {
+    if (!isActive()) return;
+    const box = slot('goals'); if (!box || typeof goalCompute_ !== 'function') return;
+    const sel = document.getElementById('goal-month');
+    const t = new Date();
+    const ym = (sel && sel.value) || `${t.getFullYear()}-${p2(t.getMonth() + 1)}`;
+    try {
+      const g = await goalCompute_(ym, 'rev');
+      g.M = Number(ym.slice(5, 7));
+      box.innerHTML = renderGoal(g);
+      wireCommon(box);
+      if (g.target > 0 && g.secured >= g.target) celebrate($('#ab-goal', box));
+    } catch (e) {
+      box.innerHTML = `<div class="ab-empty ab-error">목표 정보를 불러오지 못했습니다 — ${esc(e.message || e)}</div>`;
+    }
+  }
   window.renderArcadeBoard = render;
 
-  // 기존 대시보드가 새로 그려질 때마다 같이 그립니다 (첫 로드·새로고침 버튼 포함)
-  if (typeof window.loadDashboard === 'function') {
-    const orig = window.loadDashboard;
-    window.loadDashboard = function () {
+  // 기존 화면이 새로 그려질 때 같이 그립니다
+  function after(name, fn) {
+    if (typeof window[name] !== 'function') return;
+    const orig = window[name];
+    window[name] = function () {
       const r = orig.apply(this, arguments);
-      Promise.resolve(r).finally(() => { if (isActive()) render(); });
+      Promise.resolve(r).finally(() => { if (isActive()) fn(); });
       return r;
     };
   }
+  after('loadDashboard', render);          // 첫 로드 · 운영 현황 새로고침
+  after('loadGoals', renderGoals);         // 목표 월을 바꾸거나 저장했을 때
   window.addEventListener('staybut:theme', () => { if (isActive()) render(); });
   // 입실·퇴실 상태는 시각에 따라 바뀌므로, 보이는 동안 5분마다 다시 그립니다
-  setInterval(() => {
-    const sec = document.getElementById('view-dashboard');
-    if (isActive() && !document.hidden && sec && sec.style.display !== 'none') render();
-  }, 5 * 60 * 1000);
+  setInterval(() => { if (isActive() && !document.hidden) render(); }, 5 * 60 * 1000);
   // 첫 화면: 로그인·객실 목록이 준비될 때까지 잠깐 기다렸다가 그립니다
   let tries = 0;
   const boot = setInterval(() => {
     tries++;
-    const box = document.getElementById('arcade-board');
+    const box = document.getElementById('arcade-dashboard');
     if (box && box.querySelector('.ab-grid')) { clearInterval(boot); return; }
     if (isActive() && seongsuRooms().length) { clearInterval(boot); render(); }
     if (tries > 60) clearInterval(boot);
