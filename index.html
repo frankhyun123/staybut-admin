@@ -21,11 +21,13 @@
       var KEY = 'staybut.theme';
       var v;
       try { v = localStorage.getItem(KEY); } catch (e) {}
-      if (v !== 'light' && v !== 'dark' && v !== 'system') v = 'light';
+      if (v !== 'light' && v !== 'dark' && v !== 'system' && v !== 'arcade') v = 'light';
       var real = v;
       if (v === 'system') {
         real = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
       }
+      /* [2026-12-10] 아케이드 — 바탕은 다크 처리를 그대로 받고(data-theme=dark), · 아케이드 전용 모양은 data-skin=arcade 로만 겁니다 (arcade.css). */
+      if (v === 'arcade') { real = 'dark'; document.documentElement.setAttribute('data-skin', 'arcade'); }
       document.documentElement.setAttribute('data-theme', real);
       window.__themeMode = v;
     })();
@@ -202,6 +204,8 @@
       html, body { overscroll-behavior: auto !important; }
     }
   </style>
+  <!-- [2026-12-10] 아케이드 모드 전용 스타일 — html[data-skin="arcade"] 일 때만 적용됩니다 -->
+  <link rel="stylesheet" href="/arcade.css">
 </head>
 <body>
   <!-- 로그인 화면                                                      -->
@@ -325,6 +329,10 @@
             <button type="button" data-th="dark" title="다크" aria-label="다크">
               <svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg><span>다크</span>
             </button>
+            <!-- [2026-12-10] 아케이드 모드 — 검정 바탕 16비트 게임 화면 (arcade.css · arcade.js) -->
+            <button type="button" data-th="arcade" title="아케이드" aria-label="아케이드">
+              <svg viewBox="0 0 24 24" shape-rendering="crispEdges" style="fill:currentColor;stroke:none"><path fill-rule="evenodd" d="M5 7h14v2h2v8h-2v2h-4v-2H9v2H5v-2H3V9h2zM6 11h2v-2h2v2h2v2h-2v2H8v-2H6zM15 10h2v2h-2zM17 12h2v2h-2z"/></svg><span>아케이드</span>
+            </button>
             <!-- [2026-09-18] 「시스템」 버튼 제거 — 쓰지 않기로 했습니다. · 라이트 / 다크 둘 중에 직접 고르는 방식만 남깁니다. -->
           </div>
           <button type="button" id="topbar-logout" onclick="document.getElementById('logout-btn')?.click();">로그아웃</button>
@@ -349,6 +357,8 @@
           </div>
           <!-- 객실이 안 정해진 채로 들어온 예약 — 확인할 게 없으면 통째로 사라집니다. -->
           <div id="needs-attention"></div>
+          <!-- [2026-12-10] 아케이드 보드 — 아케이드 모드에서만 보입니다. 내용은 arcade.js 가 채웁니다. -->
+          <div id="arcade-board" aria-label="아케이드 운영 보드"></div>
           <!-- ② 핵심 지표 -->
           <div class="stat-grid" id="kpi-grid"></div>
           <!-- ③ 2단 -->
@@ -374,7 +384,7 @@
               <div class="ceo-cb"><div class="ops-room-mini-grid" id="ops-room-mini-grid"></div></div>
             </div>
           </div>
-          <div class="ceo-card" style="margin-bottom:14px;">
+          <div class="ceo-card" id="dash-cleaning-card" style="margin-bottom:14px;">
             <div class="ceo-ch"><b>이번 주 청소</b><span class="ceo-tag" id="dash-cleaning-range"></span></div>
             <div class="ceo-cb"><div id="dash-cleaning-week"></div></div>
           </div>
@@ -11368,15 +11378,18 @@ checkAuth();
   }
   function save(v) { try { localStorage.setItem(KEY, v); } catch (e) {} }
   function paint() {
-    var real = mode;
+    /* [2026-12-10] 아케이드는 data-theme=dark + data-skin=arcade 입니다. · JS 로 색을 고르는 타임라인·차트가 'dark' 를 보고 어두운 팔레트를 쓰게 하려는 것입니다. */
+    var real = mode === 'arcade' ? 'dark' : mode;
     root.setAttribute('data-theme', real);
+    if (mode === 'arcade') root.setAttribute('data-skin', 'arcade'); else root.removeAttribute('data-skin');
     var bs = document.querySelectorAll('#theme-seg button');
     for (var i = 0; i < bs.length; i++) {
       bs[i].classList.toggle('on', bs[i].getAttribute('data-th') === mode);
     }
     /* 폰 주소창 색도 같이 맞춥니다 */
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', real === 'dark' ? '#16161b' : '#ffffff');
+    if (m) m.setAttribute('content', mode === 'arcade' ? '#030610' : (real === 'dark' ? '#16161b' : '#ffffff'));
+    try { window.dispatchEvent(new CustomEvent('staybut:theme', { detail: { mode: mode } })); } catch (e) {}
     /* [2026-09-18] 타임라인 색은 JS 상수라 CSS 로 안 바뀝니다. · 테마에 맞는 팔레트를 다시 채우고, 열려 있으면 다시 그립니다. */
     try {
       if (typeof tlApplyPalette_ === 'function') tlApplyPalette_();
@@ -11771,5 +11784,7 @@ async function renderDashChannelRevenue() {
   });
 })();
 </script>
+<!-- [2026-12-10] 아케이드 보드 — 아케이드 모드에서만 그립니다. 예약 데이터는 읽기만 합니다. -->
+<script src="/arcade.js"></script>
 </body>
 </html>

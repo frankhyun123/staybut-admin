@@ -41,6 +41,7 @@
     if (v === 'system') {
       v = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
     }
+    if (v === 'arcade') v = 'dark';   /* [2026-12-10] 어드민 아케이드 모드 → 여기서는 다크로 */
     if (v !== 'dark') v = 'light';
     document.documentElement.setAttribute('data-theme', v);
     var m = document.querySelector('meta[name="theme-color"]');

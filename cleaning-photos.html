@@ -13,6 +13,7 @@
 <script>
 (function(){ var v; try{ v=localStorage.getItem('staybut.theme'); }catch(e){}
   if(v==='system'){ v=(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light'; }
+  if(v==='arcade') v='dark'; /* [2026-12-10] 어드민 아케이드 모드 → 다크 */
   if(v!=='dark') v='light'; document.documentElement.setAttribute('data-theme',v); })();
 </script>
 <style>
