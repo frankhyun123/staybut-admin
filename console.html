@@ -2237,6 +2237,7 @@ start();
   var w=document.createTreeWalker(a,NodeFilter.SHOW_TEXT),n,f=true;
   while((n=w.nextNode())){var t=n.nodeValue.trim(); if(!t)continue; n.nodeValue=n.nodeValue.replace(t,f?'캘린더':'일정'); f=false;}
   b.parentNode.insertBefore(a,b.nextSibling);
+  ['cleanphotos','console','goals'].forEach(function(v){ document.querySelectorAll('.sidebar .nav-item[data-view="'+v+'"]').forEach(function(e){ e.style.setProperty('display','none','important'); }); });
 })();
 </script>
 </body>
