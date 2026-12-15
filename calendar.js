@@ -36,7 +36,7 @@
       '#view-calendar .cl-chip{border:1px solid var(--cl-line);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:transparent;color:inherit}',
       '#view-calendar .cl-chip.on{background:var(--cl-soft);font-weight:600}',
       '#view-calendar .cl-dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:0 0 7px}',
-      '#view-calendar .cl-wrap{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:14px;align-items:start}',
+      '#view-calendar .cl-wrap{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:12px;align-items:start}',
       '@media (max-width:1100px){#view-calendar .cl-wrap{grid-template-columns:1fr}}',
       '#view-calendar .cl-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--cl-line);border-radius:12px;overflow:hidden}',
       '#view-calendar .cl-dow{font-size:12px;color:var(--cl-mute);padding:5px 8px;border-bottom:1px solid var(--cl-line);font-weight:600}',
@@ -50,13 +50,13 @@
       '#view-calendar .cl-ev b{font-weight:600}',
       '#view-calendar .cl-ev.cancel{text-decoration:line-through;opacity:.55}',
       '#view-calendar .cl-more{font-size:11px;color:var(--cl-mute)}',
-      '#view-calendar .cl-card{border:1px solid var(--cl-line);border-radius:10px;padding:12px;margin-bottom:12px}',
-      '#view-calendar .cl-card h3{margin:0 0 6px;font-size:14px}',
-      '#view-calendar .cl-item{padding:7px 0;border-top:1px solid var(--cl-line)}',
-      '#view-calendar .cl-grp+.cl-item{border-top:0}',
-      '#view-calendar .cl-meta{font-size:12px;color:var(--cl-mute);margin-top:3px}',
-      '#view-calendar .cl-tag{font-size:11px;border:1px solid var(--cl-line);border-radius:6px;padding:1px 6px;margin-left:6px;font-weight:500}',
-      '#view-calendar .cl-items{margin:6px 0 0;padding:0;list-style:none;font-size:12.5px}',
+      '#view-calendar .cl-card{border:1px solid var(--cl-line);border-radius:10px;padding:10px;margin-bottom:10px}',
+      '#view-calendar .cl-card h3{margin:0 0 4px;font-size:13px}',
+      '#view-calendar .cl-item{padding:6px 0;border-top:1px solid var(--cl-line)}',
+      '#view-calendar .cl-grp+.cl-item,#view-calendar h3+.cl-item{border-top:0}',
+      '#view-calendar .cl-meta{font-size:11px;color:var(--cl-mute);margin-top:3px}',
+      '#view-calendar .cl-tag{font-size:10px;border:1px solid var(--cl-line);border-radius:5px;padding:0 5px;margin-left:4px;white-space:nowrap;font-weight:500}',
+      '#view-calendar .cl-items{margin:4px 0 0;padding:0;list-style:none;font-size:11.5px}',
       '#view-calendar .cl-items li{display:flex;justify-content:space-between;padding:2px 0}',
       '#view-calendar .cl-tabs{display:flex;gap:4px;border:1px solid var(--cl-line);border-radius:10px;padding:3px;margin-bottom:12px}',
       '#view-calendar .cl-tabs button{flex:1;border:0;background:transparent;color:inherit;padding:7px;border-radius:8px;font-size:13px;cursor:pointer}',
@@ -66,8 +66,8 @@
       '#view-calendar .cl-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
       '#view-calendar .cl-it{display:grid;grid-template-columns:1fr 64px 28px;gap:6px;margin-bottom:6px}',
       '#view-calendar .cl-msg{font-size:12px;margin-top:8px;color:var(--cl-mute)}',
-      '#view-calendar .cl-empty{font-size:13px;color:var(--cl-mute);padding:8px 0}',
-      '#view-calendar .cl-grp{font-size:11px;font-weight:700;color:var(--cl-mute);margin:12px 0 2px;letter-spacing:.02em}'
+      '#view-calendar .cl-empty{font-size:12px;color:var(--cl-mute);padding:8px 0}',
+      '#view-calendar .cl-grp{font-size:10.5px;font-weight:700;color:var(--cl-mute);margin:8px 0 0;letter-spacing:.02em}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -133,13 +133,13 @@
     var cnt = { plan: 0, buy: 0, log: 0 };
     monthRows.forEach(function (r) { if (r.kind === 'plan') cnt.plan++; else if (r.category === '비품 구매') cnt.buy++; else cnt.log++; });
 
-    var h = '<div class="cl-head"><div><h1>캘린더</h1><div class="cl-sub">약속·일정 중심 · 이력은 필터로 · 슬랙 1시간마다 연동</div></div>' +
-      '<div class="cl-nav"><button class="cl-btn pri" data-a="form">' + (S.form ? '닫기' : '+ 일정 등록') + '</button><button class="cl-btn" data-a="prev">‹</button><div class="cl-ym">' + y + '년 ' + m + '월</div><button class="cl-btn" data-a="next">›</button><button class="cl-btn" data-a="today">오늘</button></div></div>';
-    h += '<div class="cl-chips">' + [['plan', '일정·약속 ' + cnt.plan, '#151B26'], ['buy', '비품 구매 이력 ' + cnt.buy, '#2563EB'], ['log', '수리·기타 이력 ' + cnt.log, '#C4C8CE'], ['all', '전체', null]].map(function (c) {
+    var h = '<div class="cl-head"><div><h1>캘린더</h1></div>' +
+      '<div class="cl-nav"><button class="cl-btn pri" data-a="form">' + (S.form ? '닫기' : '일정 추가') + '</button><button class="cl-btn" data-a="prev">‹</button><div class="cl-ym">' + y + '년 ' + m + '월</div><button class="cl-btn" data-a="next">›</button><button class="cl-btn" data-a="today">오늘</button></div></div>';
+    h += '<div class="cl-chips">' + [['plan', '일정', '#151B26'], ['buy', '구매', '#2563EB'], ['log', '수리·기타', '#C4C8CE'], ['all', '전체', null]].map(function (c) {
       return '<button class="cl-chip' + (S.cat === c[0] ? ' on' : '') + '" data-cat="' + c[0] + '">' + (c[2] ? '<i class="cl-dot" style="background:' + c[2] + '"></i>' : '') + c[1] + '</button>';
     }).join('') + (loading ? '<span class="cl-msg">불러오는 중…</span>' : '') + (S.err ? '<span class="cl-msg">불러오기 실패: ' + esc(S.err) + '</span>' : '') + '</div>';
 
-    h += '<div class="cl-wrap"><div><div class="cl-grid">' + ['일', '월', '화', '수', '목', '금', '토'].map(function (d) { return '<div class="cl-dow">' + d + '</div>'; }).join('');
+    h += '<div class="cl-wrap"' + (S.form ? ' style="grid-template-columns:minmax(0,1fr) 280px"' : '') + '><div><div class="cl-grid">' + ['일', '월', '화', '수', '목', '금', '토'].map(function (d) { return '<div class="cl-dow">' + d + '</div>'; }).join('');
     for (var i = 0; i < 42; i++) {
       var d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i), k = ds(d);
       if (i >= 35 && d.getMonth() !== m - 1) break;
@@ -159,13 +159,13 @@
   function dayPanel(list) {
     var d = new Date(S.sel + 'T00:00:00');
     var h = '<div class="cl-card"><h3>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + '일월화수목금토'[d.getDay()] + ')</h3>';
-    if (!list.length) h += '<div class="cl-empty">' + (S.cat === 'plan' ? '잡힌 일정이 없습니다.' : '이 날 기록이 없습니다.') + '</div>';
+    if (!list.length) h += '<div class="cl-empty">' + '없음' + '</div>';
     [['일정', function (r) { return r.kind === 'plan'; }], ['비품 구매', function (r) { return r.kind === 'log' && r.category === '비품 구매'; }], ['기타 이력', function (r) { return r.kind === 'log' && r.category !== '비품 구매'; }]].forEach(function (g) {
       var sub = list.filter(g[1]); if (!sub.length) return;
-      h += '<div class="cl-grp">' + g[0] + ' ' + sub.length + '</div>';
+      if (S.cat === 'all') h += '<div class="cl-grp">' + g[0] + '</div>';
       sub.forEach(function (r) {
         var st = { tentative: '미확정', cancelled: '취소', done: '완료' }[r.status];
-        h += '<div class="cl-item"><div style="display:flex;align-items:flex-start;gap:7px;font-size:13.5px;font-weight:600;line-height:1.4"><i class="cl-dot" style="margin-top:6px;background:' + color(r.category) + '"></i><span>' + esc(clean(r.title)) + (st ? '<span class="cl-tag">' + st + '</span>' : '') + '</span></div>';
+        h += '<div class="cl-item"><div style="display:flex;align-items:flex-start;gap:6px;font-size:12.5px;font-weight:600;line-height:1.35"><i class="cl-dot" style="margin-top:5px;background:' + color(r.category) + '"></i><span>' + esc(clean(r.title)) + (st ? '<span class="cl-tag">' + st + '</span>' : '') + '</span></div>';
         h += '<div class="cl-meta">' + [r.time_text, r.kind === 'log' && r.category !== '비품 구매' ? r.category : '', r.room ? r.room + '호' : '', r.author].filter(Boolean).map(esc).join(' · ') + '</div>';
         if (r.items && r.items.length) h += '<ul class="cl-items">' + r.items.map(function (it) { return '<li><span>' + esc(it.name) + '</span><b>' + esc(it.qty) + esc(it.unit || '개') + '</b></li>'; }).join('') + '</ul>';
         if (r.note && !/미인식/.test(r.note)) h += '<div class="cl-meta">' + esc(r.note) + '</div>';
