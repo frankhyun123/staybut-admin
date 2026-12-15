@@ -36,21 +36,21 @@
       '#view-calendar .cl-chip{border:1px solid var(--cl-line);border-radius:999px;padding:5px 11px;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:transparent;color:inherit}',
       '#view-calendar .cl-chip.on{background:var(--cl-soft);font-weight:600}',
       '#view-calendar .cl-dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex:0 0 7px}',
-      '#view-calendar .cl-wrap{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:12px;align-items:start}',
+      '#view-calendar .cl-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}',
       '@media (max-width:1100px){#view-calendar .cl-wrap{grid-template-columns:1fr}}',
       '#view-calendar .cl-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border:1px solid var(--cl-line);border-radius:12px;overflow:hidden}',
       '#view-calendar .cl-dow{font-size:12px;color:var(--cl-mute);padding:5px 8px;border-bottom:1px solid var(--cl-line);font-weight:600}',
-      '#view-calendar .cl-cell{min-height:82px;padding:5px 6px;border-right:1px solid var(--cl-line);border-bottom:1px solid var(--cl-line);cursor:pointer;box-sizing:border-box;min-width:0}',
+      '#view-calendar .cl-cell{min-height:96px;padding:5px 6px;border-right:1px solid var(--cl-line);border-bottom:1px solid var(--cl-line);cursor:pointer;box-sizing:border-box;min-width:0}',
       '#view-calendar .cl-cell:nth-child(7n){border-right:0}',
       '#view-calendar .cl-cell.out{opacity:.38}',
       '#view-calendar .cl-cell.sel{background:var(--cl-soft);box-shadow:inset 0 0 0 2px #151B26}',
       '#view-calendar .cl-num{font-size:12px;font-weight:600;margin-bottom:3px;display:inline-block;min-width:22px;height:22px;line-height:22px;text-align:center;border-radius:50%}',
       '#view-calendar .cl-cell.today .cl-num{background:#151B26;color:#fff}',
-      '#view-calendar .cl-ev{font-size:11.5px;line-height:1.3;margin-bottom:2px;padding:1px 5px;border-radius:3px;border-left:3px solid;background:var(--cl-soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '#view-calendar .cl-ev{font-size:13px;line-height:1.35;margin-bottom:3px;padding:3px 6px;border-radius:4px;border-left:3px solid;background:var(--cl-soft);word-break:keep-all;overflow-wrap:anywhere}',
       '#view-calendar .cl-ev b{font-weight:600}',
       '#view-calendar .cl-ev.cancel{text-decoration:line-through;opacity:.55}',
       '#view-calendar .cl-more{font-size:11px;color:var(--cl-mute)}',
-      '#view-calendar .cl-card{border:1px solid var(--cl-line);border-radius:10px;padding:10px;margin-bottom:10px}',
+      '#view-calendar .cl-card{border:1px solid var(--cl-line);border-radius:10px;padding:10px 12px;margin:10px 0}',
       '#view-calendar .cl-card h3{margin:0 0 4px;font-size:13px}',
       '#view-calendar .cl-item{padding:6px 0;border-top:1px solid var(--cl-line)}',
       '#view-calendar .cl-grp+.cl-item,#view-calendar h3+.cl-item{border-top:0}',
@@ -151,7 +151,7 @@
       if (ev.length > 3) h += '<div class="cl-more">+' + (ev.length - 3) + '건</div>';
       h += '</div>';
     }
-    h += '</div></div><div>' + (S.form ? formPanel() : '') + dayPanel(by[S.sel] || []) + '</div></div>';
+    h += '</div>' + (S.form ? '' : dayPanel(by[S.sel] || [])) + '</div>' + (S.form ? '<div>' + formPanel() + '</div>' : '') + '</div>';
     sec.innerHTML = h;
     bind(sec);
   }
