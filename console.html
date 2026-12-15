@@ -71,7 +71,11 @@
      「동기화·점검」은 어드민에서 「확인 필요」로 바뀌었고 확인할 게 있을 때만 나옵니다.
      상담 화면에서는 굳이 안 띄웁니다. */
   .sidebar .nav-item[data-view="audit"],
-  .sidebar .nav-item[data-view="import"] { display: none !important; }
+  .sidebar .nav-item[data-view="import"],
+  /* [2026-12-15] 상담·청소 사진·목표 관리 탭은 당분간 숨깁니다. 캘린더는 아래 스크립트로 추가 */
+  .sidebar .nav-item[data-view="cleanphotos"],
+  .sidebar .nav-item[data-view="console"],
+  .sidebar .nav-item[data-view="goals"] { display: none !important; }
   *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
   html,body{ margin:0; height:100%; background:var(--soft); font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Segoe UI',Roboto,sans-serif; color:var(--text); }
   /* 로그인 */
@@ -2222,6 +2226,17 @@ start();
   if(!m||!n) return;
   m.addEventListener('click',()=>n.classList.toggle('open'));
   n.addEventListener('click',e=>{ if(e.target.closest('a')) n.classList.remove('open'); });
+})();
+</script>
+<!-- [2026-12-15] 메뉴에 캘린더 추가 (어드민 캘린더 탭으로 이동) -->
+<script>
+(function(){
+  var b=document.querySelector('.sidebar .nav-item[data-view="bookings"]');
+  if(!b||document.querySelector('.sidebar .nav-item[data-view="calendar"]'))return;
+  var a=b.cloneNode(true); a.classList.remove('active'); a.dataset.view='calendar'; a.setAttribute('href','/index.html#calendar');
+  var w=document.createTreeWalker(a,NodeFilter.SHOW_TEXT),n,f=true;
+  while((n=w.nextNode())){var t=n.nodeValue.trim(); if(!t)continue; n.nodeValue=n.nodeValue.replace(t,f?'캘린더':'일정'); f=false;}
+  b.parentNode.insertBefore(a,b.nextSibling);
 })();
 </script>
 </body>
