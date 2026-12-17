@@ -1423,7 +1423,7 @@ function RH(x){x=(x==null?'':String(x)).trim();return /^\d+$/.test(x)?x+'호':x;
 //   숫자는 여기 한 곳만 고치면 안내 문구까지 따라갑니다 (아래 checkSessionExpiry).
 const SESSION_DAY = 24 * 60 * 60 * 1000;
 const SESSION_CONFIG = {
-  manager: { inactiveMs: 30 * SESSION_DAY, forceMs: 180 * SESSION_DAY },   // [2026-12-17] 30일 · 180일
+  manager: { inactiveMs: 7 * SESSION_DAY, forceMs: 90 * SESSION_DAY },
   cleaner: { inactiveMs: 7 * SESSION_DAY, forceMs: 90 * SESSION_DAY },
 };
 const SESSION_KEYS = { loginTime: 'staybut_login_time', lastActive: 'staybut_last_active', role: 'staybut_role' };
