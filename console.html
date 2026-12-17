@@ -1155,7 +1155,7 @@
 <script>
 const SB_URL='https://ijvfwajtotbqfxpdlcal.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqdmZ3YWp0b3RicWZ4cGRsY2FsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0ODE1NDYsImV4cCI6MjA5NDA1NzU0Nn0.39TLrxZyfYthQggvef_RIQQ0YtR2DCu79KmEfEZwGZM';
-const db = supabase.createClient(SB_URL, SB_KEY);
+const db = supabase.createClient(SB_URL, SB_KEY, { auth: { experimental: { passkey: true } } });   // [2026-12-17] 얼굴·지문 로그인
 try{ document.querySelectorAll('#l-logo,#t-logo').forEach(i=>{ i.src='https://admin.staybut.kr/logo.jpg'; }); }catch(e){}
 const ADMIN_URL='https://admin.staybut.kr';
 const VAPID_PUBLIC='BOzFkEreG4snJMYuMHlrz-SB0TJ1WiS0kPh2I7k3WZAkigfA7iO9aef9G-uC02gudKx5WGt2-p75xy9j3ybKrMI';
@@ -2240,5 +2240,7 @@ start();
   ['cleanphotos','console','goals'].forEach(function(v){ document.querySelectorAll('.sidebar .nav-item[data-view="'+v+'"]').forEach(function(e){ e.style.setProperty('display','none','important'); }); });
 })();
 </script>
+<style>body:not(.ready-app) #app{display:none!important}</style>
+<script src="/passkey-login.js?v=20261217"></script>
 </body>
 </html>

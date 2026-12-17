@@ -365,7 +365,7 @@
 const SUPABASE_URL='https://ijvfwajtotbqfxpdlcal.supabase.co';
 const SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlqdmZ3YWp0b3RicWZ4cGRsY2FsIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg0ODE1NDYsImV4cCI6MjA5NDA1NzU0Nn0.39TLrxZyfYthQggvef_RIQQ0YtR2DCu79KmEfEZwGZM';
 const CLEANER_URL='https://admin.staybut.kr/cleaner.html#t=';
-const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);   // 어드민과 같은 주소라 어드민 로그인 상태를 그대로 씁니다
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{experimental:{passkey:true}}});   // 어드민과 같은 주소라 어드민 로그인 상태를 그대로 씁니다
 
 const SLOT={before:'청소 전',towel:'수건',water:'생수',tissue:'화장지',fridge:'냉장고',bed:'침대',bath:'욕실',laundry:'세탁실',trash:'쓰레기장',extra:'추가',supply:'비품'};
 const ITEM={towel:'수건',water:'생수',bedding:'차렵이불',bed:'침구',bath:'욕실',laundry:'건조기',trash:'쓰레기장'};
@@ -459,5 +459,6 @@ async function revoke(id){
 start();
 const lo=document.getElementById('logoutBtn'); if(lo) lo.onclick=async()=>{ await db.auth.signOut(); location.href='/'; };
 </script>
+<script src="/passkey-login.js?v=20261217"></script>
 </body>
 </html>
