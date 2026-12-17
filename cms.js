@@ -31,10 +31,22 @@
     if (r.error) { $('lock-m').textContent = '확인되지 않았습니다. 다시 눌러주세요. 얼굴이나 지문이 안 되면 기기 잠금번호로 할 수 있습니다.'; return; }
     lock('여는 중입니다', '잠시만 기다려 주세요.', false); enter();
   });
-  /* 가격·설정·기기를 바꿀 때마다 얼굴이나 지문을 새로 확인한다. 서버도 5분 안의 확인만 받는다 */
+  /* 설정·기기·간편비밀번호를 바꿀 때는 얼굴이나 지문을 새로 확인한다. 가격은 간편비밀번호로 바꾼다. 서버도 5분 안의 확인만 받는다 */
   async function face() {
     var r; try { r = await db.auth.signInWithPasskey(); } catch (e) { r = { error: e }; } if (r.error) return '확인되지 않아 바꾸지 않았습니다. 다시 눌러주세요.';
     try { r = await db.rpc('cms_fresh'); } catch (e) { r = { error: e }; } return r.data === true ? '' : '승인된 기기가 아니어서 바꾸지 않았습니다.';
+  }
+  /* 간편비밀번호 6자리. 맞는지는 서버(cms_pin_use)만 안다. 5번 틀리면 잠기고 얼굴 확인 뒤 다시 정한다 */
+  function pinIn(t) { var l = el('label', 'pf', t), i = el('input', 'pin'); i.inputMode = 'numeric'; i.autocomplete = 'off'; i.maxLength = 6; i.addEventListener('input', function () { i.value = i.value.replace(/[^\d]/g, ''); }); l.append(i); l.i = i; return l; }
+  function pinForm(done) {
+    var w = el('div', 'pinf'), a = pinIn('새 간편비밀번호 6자리'), c = pinIn('한 번 더 입력'), m = el('p', 'msg'), b = el('button', 'btn main wide', '얼굴 확인하고 정하기'); b.type = 'button'; m.setAttribute('role', 'status');
+    b.addEventListener('click', async function () {
+      var v = a.i.value, e = v.length !== 6 ? '숫자 6자리를 적어주세요.' : /^(\d)\1{5}$/.test(v) || '01234567890'.indexOf(v) >= 0 || '09876543210'.indexOf(v) >= 0 ? '111111이나 123456처럼 쉬운 번호는 쓸 수 없습니다.' : v !== c.i.value ? '두 번호가 다릅니다. 다시 적어주세요.' : '';
+      m.className = e ? 'msg up' : 'msg'; m.textContent = e || '얼굴이나 지문을 확인해 주세요.'; if (e) return;
+      b.disabled = true; var f = await face(), z = null; if (!f) { try { z = await db.rpc('cms_pin_set', { p_pin: v }); } catch (x) { z = { error: x }; } if (z.error) f = '정하지 못했습니다. 다시 눌러주세요.'; }
+      b.disabled = false; if (f) { m.className = 'msg up'; m.textContent = f; return; } a.i.value = c.i.value = ''; done();
+    });
+    return add(w, a, c, m, b);
   }
   async function load() {
     var r; try { r = await db.rpc('cms_board'); } catch (e) { r = { error: e }; }
@@ -244,8 +256,9 @@
       if (!r.error) { D.floors = o; D.skip = skip.slice(); var q = await db.rpc('cms_board'); if (!q.error) D = q.data; }
     });
     var ul = el('ul', 'rules'); ['평소보다 20%p 넘게 느리면 5%, 30%p 넘으면 10%, 45%p 넘으면 15% 내리기를 추천합니다.', '내리기는 숙박 7일 전부터 추천합니다. 금·토는 2일 전부터만 추천합니다.', '평소보다 15%p 이상 빨리 차면 5% 올리기를 추천합니다.', '어제나 오늘 내린 가격은 하루 지켜봅니다.'].forEach(function (x) { ul.append(el('li', '', x)); });
-    var dv = el('div', 'rows');
-    add(main, f, el('h2', '', '추천하지 않을 날'), el('p', 'hint', '연휴처럼 직접 정할 날짜입니다.'), c, add(el('div', 'save'), b, m), el('h2', '', '추천 규칙'), ul, el('h2', '', '들어올 수 있는 기기'), el('p', 'hint', '승인한 기기에서만 CMS가 열립니다. 새 기기는 어드민에서 먼저 등록한 뒤 여기서 승인합니다.'), dv); devs(dv);
+    var dv = el('div', 'rows'), pb = el('div'), pg = el('button', 'btn', '간편비밀번호 정하기'); pg.type = 'button'; pb.append(pg);
+    pg.addEventListener('click', function () { pb.textContent = ''; pb.append(pinForm(function () { pb.textContent = ''; pb.append(pg, el('p', 'note', '간편비밀번호를 정했습니다.')); })); });
+    add(main, f, el('h2', '', '추천하지 않을 날'), el('p', 'hint', '연휴처럼 직접 정할 날짜입니다.'), c, add(el('div', 'save'), b, m), el('h2', '', '추천 규칙'), ul, el('h2', '', '간편비밀번호'), el('p', 'hint', '가격을 바꿀 때 누르는 숫자 6자리입니다. 5번 틀리면 잠기고, 여기서 새로 정하면 풀립니다.'), pb, el('h2', '', '들어올 수 있는 기기'), el('p', 'hint', '승인한 기기에서만 CMS가 열립니다. 새 기기는 어드민에서 먼저 등록한 뒤 여기서 승인합니다.'), dv); devs(dv);
   }
   async function devs(box, note) {
     var r; try { r = await db.rpc('cms_devices'); } catch (e) { r = { error: e }; } if (!box.isConnected) return; box.textContent = '';
@@ -267,12 +280,12 @@
     var mv = r.action === 'down' || r.action === 'up', fl = +D.floors[r.room_number], now = r.guest_now, sure = false, busy = false;
     head(day(r.stay_date) + ' · ' + r.room_number + '호');
     add(sheet, el('p', 'why', r.reason + '. ' + r.total + '실 중 ' + r.sold + '실 판매, 평소 이맘때 ' + Math.round(r.usual) + '%.'), add(el('p', 'big'), el('span', '', won(now)), el('small', '', '지금 손님이 내는 금액')));
-    var lb = el('label', 'pf', '바꿀 금액'), i = el('input'), m = el('p', 'msg'), b = el('button', 'btn main wide', '호스택스에 반영'), t = el('table'), no = el('button', 'btn wide', '취소');
-    i.inputMode = 'numeric'; i.autocomplete = 'off'; i.value = (mv ? r.guest_new : now).toLocaleString('ko-KR'); lb.append(i); b.type = no.type = 'button'; no.hidden = true; m.setAttribute('role', 'status');
+    var pw = pinIn('간편비밀번호 6자리'), pf = null, lb = el('label', 'pf', '바꿀 금액'), i = el('input'), m = el('p', 'msg'), b = el('button', 'btn main wide', '호스택스에 반영'), t = el('table'), no = el('button', 'btn wide', '취소');
+    i.inputMode = 'numeric'; i.autocomplete = 'off'; i.value = (mv ? r.guest_new : now).toLocaleString('ko-KR'); lb.append(i); b.type = no.type = 'button'; no.hidden = pw.hidden = true; m.setAttribute('role', 'status');
     var ch = el('div', 'chips'); [-10, -5, 5, 10].forEach(function (p) { var c = el('button', '', (p > 0 ? '+' : '') + p + '%'); c.type = 'button'; c.addEventListener('click', function () { if (busy) return; i.value = Math.max(fl, Math.round(now * (1 + p / 100) / 100) * 100).toLocaleString('ko-KR'); calc(); }); ch.append(c); });
     function val() { return +i.value.replace(/[^\d]/g, ''); }
     function calc() {
-      sure = false; no.hidden = true; b.textContent = '호스택스에 반영'; var v = val(), e = v < fl ? '최저가 ' + won(fl) + '보다 낮습니다.' : Math.abs(v / now - 1) > 0.3 ? ERR.step : '';
+      sure = false; no.hidden = pw.hidden = true; pw.i.value = ''; b.hidden = false; if (pf) { pf.remove(); pf = null; } b.textContent = '호스택스에 반영'; var v = val(), e = v < fl ? '최저가 ' + won(fl) + '보다 낮습니다.' : Math.abs(v / now - 1) > 0.3 ? ERR.step : '';
       m.className = e ? 'msg up' : 'msg'; m.textContent = e; b.disabled = !!e || v === now; t.textContent = '';
       var h = el('tr'); ['채널에 넣는 값', '지금', '바뀐 뒤'].forEach(function (n) { h.append(el('th', '', n)); }); t.append(h);
       (r.prices || []).forEach(function (p) { var n = v === now || e ? p.now : Math.ceil(p.now * v / now / 100 - 1e-6) * 100; t.append(add(el('tr'), el('td', '', CH[p.ch] || p.ch), el('td', '', won(p.now)), el('td', n < p.now ? 'down' : n > p.now ? 'up' : '', won(n)))); });
@@ -280,19 +293,35 @@
     i.addEventListener('input', calc); i.addEventListener('blur', function () { if (val()) i.value = val().toLocaleString('ko-KR'); }); no.addEventListener('click', calc);
     b.addEventListener('click', async function () {
       if (busy) return; var v = val();
-      if (!sure) { sure = true; no.hidden = false; b.textContent = '얼굴 확인하고 바꾸기'; m.className = 'msg'; m.textContent = won(now) + '에서 ' + won(v) + '으로 바꿉니다. 얼굴이나 지문을 확인하면 네 채널에 바로 반영됩니다.'; return; }
-      busy = true; b.disabled = i.disabled = true; no.hidden = true; b.textContent = '확인 중입니다'; var f = await face();
-      if (f) { busy = false; b.disabled = i.disabled = false; no.hidden = false; b.textContent = '얼굴 확인하고 바꾸기'; m.className = 'msg up'; m.textContent = f; return; }
+      if (!sure) {
+        b.disabled = i.disabled = true; var q0; try { q0 = await db.rpc('cms_pin_state'); } catch (e) { q0 = { error: e }; } b.disabled = i.disabled = false;
+        if (q0.error) { m.className = 'msg up'; m.textContent = /cms_locked|JWT/.test(q0.error.message || '') ? ERR.locked : '인터넷 연결을 확인하고 다시 눌러주세요.'; return; }
+        if (q0.data !== 'ok') return setPin(q0.data === 'locked');
+        return confirm();
+      }
+      if (pw.i.value.length !== 6) { m.className = 'msg up'; m.textContent = '숫자 6자리를 적어주세요.'; pw.i.focus(); return; }
+      var pin = pw.i.value; pw.i.value = ''; busy = true; b.disabled = i.disabled = pw.i.disabled = true; no.hidden = true;
       b.textContent = '보내는 중입니다'; m.textContent = '채널에 들어갔는지 확인까지 20초쯤 걸립니다.';
-      var q, x; try { q = await db.functions.invoke('cms-apply', { body: { date: r.stay_date, room: r.room_number, guest: v, guest_now: now } }); x = q.data; if (q.error) x = q.error.context && q.error.context.json ? await q.error.context.json() : null; } catch (e) { x = null; }
+      var q, x; try { q = await db.functions.invoke('cms-apply', { body: { date: r.stay_date, room: r.room_number, guest: v, guest_now: now, pin: pin } }); x = q.data; if (q.error) x = q.error.context && q.error.context.json ? await q.error.context.json() : null; } catch (e) { x = null; }
       if (x && x.sent && !x.sent.length) x = { error: 'refused' };
-      busy = false; b.hidden = true; ch.hidden = true; H = {};
+      if (x && /^pin_/.test(x.error || '')) {   // 번호가 틀리면 아무것도 보내지 않았다
+        busy = false; b.disabled = i.disabled = pw.i.disabled = false; no.hidden = false; b.textContent = '바꾸기';
+        if (x.error !== 'pin_wrong') return setPin(x.error === 'pin_locked');
+        m.className = 'msg up'; m.textContent = '간편비밀번호가 다릅니다. ' + x.left + '번 더 틀리면 잠깁니다. 가격은 그대로입니다.'; pw.i.focus(); return;
+      }
+      busy = false; b.hidden = pw.hidden = true; ch.hidden = true; H = {};
       if (x && x.ok) { m.className = 'msg good'; m.textContent = ''; m.append(tick(), '바꿨습니다. 호스택스에서 새 가격을 확인했습니다.'); }
       else { m.className = 'msg up'; m.textContent = !x ? '결과를 받지 못했습니다. 호스택스에서 가격을 확인해 주세요.' : x.error ? ERR[x.error] || '바꾸지 못했습니다. 호스택스에서 가격을 확인해 주세요.' : x.failed && x.failed.length ? x.failed.map(function (c) { return CH[c] || c; }).join(', ') + '에는 들어가지 않았습니다. 호스택스에서 확인해 주세요.' : '호스택스가 접수했지만 아직 새 가격이 보이지 않습니다. 몇 분 뒤 다시 확인해 주세요.'; }
       if (x && x.logged === false) m.append(' 이력 저장은 되지 않았습니다.');
       if (x && !x.error) { var z = await db.rpc('cms_board'); if (!z.error) { D = z.data; draw(); } }
     });
-    calc(); add(sheet, lb, ch, t, m, b, no); sheet.showModal(); if (document.activeElement === i) i.blur();
+    function confirm() { sure = true; no.hidden = pw.hidden = b.hidden = false; b.textContent = '바꾸기'; m.className = 'msg'; m.textContent = won(now) + '에서 ' + won(val()) + '으로 바꿉니다. 네 채널에 바로 반영됩니다.'; pw.i.focus(); }
+    function setPin(lk) {
+      sure = false; b.hidden = pw.hidden = true; no.hidden = false; m.className = lk ? 'msg up' : 'msg'; m.textContent = lk ? '5번 틀려 잠겼습니다. 새 번호를 정하면 풀립니다. 가격은 그대로입니다.' : '처음 한 번만 정하면 다음부터는 번호만 누르면 됩니다.';
+      if (pf) pf.remove(); pf = pinForm(function () { pf.remove(); pf = null; confirm(); }); no.before(pf);
+    }
+    pw.i.addEventListener('keydown', function (e) { if (e.key === 'Enter') b.click(); });
+    calc(); add(sheet, lb, ch, t, m, pw, b, no); sheet.showModal(); if (document.activeElement === i) i.blur();
   }
   sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
   var V = { '#price': price, '#pace': pace, '#log': log, '#set': set };

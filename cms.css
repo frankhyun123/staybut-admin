@@ -63,3 +63,6 @@ dialog h3{margin:32px 0 0;font-size:16px}.big{display:flex;align-items:baseline;
   .f{grid-template-columns:1fr 1fr}dialog h3{margin-top:26px}.g small .w{display:none}.g .down small,.g .up small{text-decoration:line-through}dialog{height:fit-content;max-height:88dvh;width:100vw;margin:auto 0 0;border-radius:16px 16px 0 0}
 }
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:in .18s ease-out}@keyframes in{from{opacity:0;transform:translateY(10px)}}}
+
+/* 간편비밀번호 */
+.pf .pin{-webkit-text-security:disc;letter-spacing:.35em;font-variant-numeric:tabular-nums}.pinf{max-width:460px}.pinf .pf{margin-top:14px}.pinf .msg{margin-top:12px}label.pf[hidden]{display:none}dialog .pf:has(.pin){margin-bottom:14px}
