@@ -18,7 +18,8 @@
     '.rck-b{padding:18px;overflow-y:auto;font-size:14.5px;line-height:1.6}.rck-s{font-size:19px;font-weight:700;line-height:1.4}.rck-s.ok{color:#15803D}.rck-s.bad{color:#B42318}html[data-theme="dark"] .rck-s.ok{color:#7fc06c}html[data-theme="dark"] .rck-s.bad{color:#ff9a8d}' +
     '.rck-m{margin-top:2px;color:var(--text-soft);font-size:13.5px}.rck-g{margin-top:18px}.rck-g b{font-size:15px}.rck-r{padding:10px 0;border-bottom:1px solid var(--border)}.rck-r div{color:var(--text-soft);font-size:13.5px}' +
     '.rck summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}.rck details{margin-top:18px;border-top:1px solid var(--border)}' +
-    '#rck-btn{flex:none;min-height:36px;padding:6px 14px;border:0;border-radius:8px;background:#2563EB;color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}#rck-btn:disabled{opacity:.6}';
+    '#rck-btn{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-8px -8px -8px 0;padding:0;border:0;border-radius:50%;background:none;color:var(--text);cursor:pointer}#rck-btn:hover{background:rgba(127,127,127,.14)}#rck-btn:focus-visible{outline:2px solid #2563EB;outline-offset:-4px}' +
+    '#rck-btn svg{width:22px;height:22px}#rck-btn:disabled svg{animation:rck-spin .9s linear infinite}@keyframes rck-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#rck-btn:disabled svg{animation:none;opacity:.4}}';
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function won(n) { return n == null ? '없음' : Math.round(n).toLocaleString('ko-KR') + '원'; }
   function md(d) { return d ? d.slice(5).replace('-', '/') : '?'; }
@@ -27,11 +28,13 @@
   var card = document.querySelector('#new-arrivals-card .data-card-header');
   if (!card || typeof db === 'undefined') return;
   var st = el('style'); st.textContent = css; document.head.append(st);
-  var btn = el('button', '', '예약 점검'); btn.id = 'rck-btn'; btn.type = 'button'; card.append(btn);
+  var btn = el('button'); btn.title = '예약 점검'; btn.setAttribute('aria-label', '예약 점검');
+  btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L4 9"/><path d="M4 4.5V9h4.5"/><path d="M4 13a8 8 0 0 0 14.3 4l1.7-2"/><path d="M20 19.5V15h-4.5"/></svg>';
+  btn.id = 'rck-btn'; btn.type = 'button'; card.append(btn);
   btn.addEventListener('click', async function () {
-    btn.disabled = true; btn.textContent = '점검 중…';
+    btn.disabled = true;
     var r; try { r = await db.rpc('hostex_check'); } catch (e) { r = { error: e }; }
-    btn.disabled = false; btn.textContent = '예약 점검';
+    btn.disabled = false;
     show(r.error ? null : r.data);
   });
 
