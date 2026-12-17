@@ -49,12 +49,13 @@
     var t = D.run && D.run.at ? Date.parse(D.run.at) : 0, h = (Date.now() - t) / 3600000;
     return h > 3 ? el('p', 'warn', t ? '호스택스 가격을 ' + Math.floor(h) + '시간째 읽지 못했습니다. 아래 가격은 그때 기준입니다.' : '아직 호스택스 가격을 읽지 못했습니다.') : null;
   }
+  function fixed(r) { return (D.done || []).some(function (x) { return x.ok && x.stay_date === r.stay_date && x.room_number === r.room_number; }); }
   function cell(r) {
     if (r.state === 'sold') return el('td', 's', '판매됨');
     if (r.state === 'closed') return el('td', 's', '닫힘');
     if (r.state === 'noprice') return el('td', 's', '?');
     var td = el('td', 'e'), mv = r.action === 'down' || r.action === 'up', b = el('button', mv ? r.action : '', mv ? man(r.guest_new) : man(r.guest_now));
-    b.type = 'button'; if (mv) b.append(add(el('small'), el('span', 'w', '지금 '), el('span', '', man(r.guest_now)))); else if (r.action === 'floor') b.append(el('small', '', '최저가'));
+    b.type = 'button'; if (mv) b.append(add(el('small'), el('span', 'w', '지금 '), el('span', '', man(r.guest_now)))); else if (fixed(r)) b.append(el('small', 'ok', '수정됨')); else if (r.action === 'floor') b.append(el('small', '', '최저가'));
     b.setAttribute('aria-label', day(r.stay_date) + ' ' + r.room_number + '호 ' + b.textContent + ' 자세히'); b.addEventListener('click', function () { open(r); }); td.append(b); return td;
   }
   function table(ds) {
@@ -71,12 +72,20 @@
   }
   function price() {
     var ds = days(), mv = D.rows.filter(function (r) { return r.action === 'down' || r.action === 'up'; }), free = D.rows.filter(function (r) { return r.state === 'open'; });
-    add(main, el('h1', '', mv.length ? '오늘 바꿀 가격 ' + mv.length + '건' : '오늘은 바꿀 가격이 없습니다'),
-      el('p', 'lead', '앞으로 14일 빈방 ' + free.length + '개. 금액은 손님이 1박에 내는 값이고, 채널 중 가장 싼 곳 기준입니다.'), stale());
+    var done = D.done || [], ok = done.filter(function (r) { return r.ok; }), wait = done.length - ok.length;
+    add(main, el('h1', '', ok.length ? '가격 수정 ' + ok.length + '건 완료' : mv.length ? '수정할 가격 ' + mv.length + '건' : '오늘 가격 수정 0건'),
+      el('p', 'lead', (mv.length ? (ok.length ? '추가로 수정할 가격이 ' + mv.length + '건 있습니다.' : '아래 표에서 색이 있는 칸입니다.') : (ok.length ? '오늘 더 수정할 가격은 없습니다.' : '수정할 가격이 없습니다.')) + (wait ? ' ' + wait + '건은 호스택스 반영을 확인하고 있습니다.' : '')), stale());
+    if (ok.length) {
+      var dl = el('div', 'done'), lim = phone.matches ? 4 : 6;
+      ok.forEach(function (r, i) { var q = el('div'); q.hidden = i >= lim; add(q, el('b', '', day(r.stay_date) + ' · ' + r.room_number + '호'), el('s', '', man(r.guest_before)), el('span', '', '→'), el('strong', '', man(r.guest_now))); dl.append(q); });
+      main.append(dl);
+      if (ok.length > lim) { var mb = el('button', 'more', '전체 ' + ok.length + '건 보기'); mb.type = 'button'; mb.addEventListener('click', function () { [].forEach.call(dl.children, function (x) { x.hidden = false; }); mb.remove(); }); main.append(mb); }
+    }
+    add(main, el('h2', 't', '앞으로 14일 · 빈방 ' + free.length + '개'), el('p', 'note', '손님이 1박에 내는 금액이고, 네 채널 중 가장 싼 곳 기준입니다.'));
     var w = el('div', 'wrap'); w.append(table(ds)); main.append(w);
     var k = el('div', 'key'); [['k1', '판매됨'], ['k2', '빈방 · 그대로 두기'], ['k3', '내리기 추천'], ['k4', '올리기 추천']].forEach(function (x) { var s = el('span'); s.append(el('i', x[0]), x[1]); k.append(s); }); main.append(k);
     if (mv.length) {
-      main.append(el('h2', '', '바꿀 가격')); var l = el('div', 'rows');
+      main.append(el('h2', '', '수정할 가격')); var l = el('div', 'rows');
       mv.forEach(function (r) { var b = el('button', 'row'); b.type = 'button'; add(b, el('b', '', day(r.stay_date) + ' · ' + r.room_number), el('span', '', r.reason), el('em', r.action, man(r.guest_now) + ' → ' + man(r.guest_new))); b.addEventListener('click', function () { open(r); }); l.append(b); });
       main.append(l);
     }
@@ -99,13 +108,13 @@
     main.append(w);
   }
   function log() {
-    add(main, el('h1', '', '추천 기록'), el('p', 'lead', '매일 오전 9시에 그날 추천을 저장하고, 실제로 팔렸는지 맞춰 봅니다. 지금까지 ' + D.log_days + '일 쌓였습니다.'));
-    if (!D.log.length) { main.append(el('p', 'empty', '아직 가격을 바꾸라고 추천한 날이 없습니다. 추천이 나오면 여기에 결과와 함께 쌓입니다.')); return; }
+    add(main, el('h1', '', '추천 기록'), el('p', 'lead', '하루 두 번, 오전 9시와 오후 5시에 추천을 저장하고 실제로 팔렸는지 맞춰 봅니다. 지금까지 ' + D.log_days + '일 쌓였습니다.'));
+    if (!D.log.length) { main.append(el('p', 'empty', '아직 수정 추천이 나온 적이 없습니다. 추천이 나오면 여기에 결과와 함께 쌓입니다.')); return; }
     var w = el('div', 'rows wrap');
     D.log.forEach(function (r) {
       var res = r.result === 'sold' ? '판매됨' + (r.amt ? ' ' + man(r.amt) : '') : r.result === 'empty' ? '안 팔림' : '판매 중';
       add(w, add(el('div', 'row'), el('b', '', day(r.stay_date) + ' · ' + r.room_number),
-        el('span', '', md(r.reco_date) + ' 추천 ' + man(r.guest_now) + ' → ' + man(r.guest_new) + (r.guest_last ? ' · 마지막 가격 ' + man(r.guest_last) : '')), el('em', '', res)));
+        el('span', '', md(r.reco_date) + (r.slot === 17 ? ' 오후' : ' 오전') + ' 추천 ' + man(r.guest_now) + ' → ' + man(r.guest_new) + (r.guest_last ? ' · 마지막 가격 ' + man(r.guest_last) : '')), el('em', '', res)));
     });
     main.append(w);
   }
