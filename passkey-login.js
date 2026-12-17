@@ -14,7 +14,13 @@
     try { r = await db.auth.signInWithPasskey(); } catch (e) { r = { error: e }; }
     if (!r.error) { location.reload(); return; }
     b.disabled = false;
-    m.textContent = /credential_not_found/.test(r.error.code || '') ? '등록되지 않은 기기입니다.' : '되지 않았습니다. 다시 눌러주세요.';
+    m.textContent = /credential_not_found/.test(r.error.code || '') ? '등록되지 않은 기기입니다. 처음이면 아래에서 비밀번호로 로그인한 뒤 등록해 주세요.' : '되지 않았습니다. 다시 눌러주세요. 얼굴이나 지문이 안 되면 기기 잠금번호로 확인할 수 있습니다.';
   });
+  var old = [].concat([].slice.call(box.querySelectorAll('input')), go), n = document.createElement('button');
   box.querySelector('input').before(b, m);
+  old.forEach(function (e) { e.style.display = 'none'; });
+  n.type = 'button'; n.textContent = '아직 등록 안 했어요 · 비밀번호로 로그인'; n.setAttribute('aria-expanded', 'false');
+  n.style.cssText = 'display:block;width:100%;min-height:44px;margin:4px 0;border:0;background:none;color:#6b7280;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer';
+  n.addEventListener('click', function () { var on = n.getAttribute('aria-expanded') !== 'true'; n.setAttribute('aria-expanded', String(on)); old.forEach(function (e) { e.style.display = on ? '' : 'none'; }); });
+  m.after(n);
 })();

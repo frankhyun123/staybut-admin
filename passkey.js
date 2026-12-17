@@ -1,5 +1,5 @@
 /* [2026-12-17] 얼굴·지문 로그인 (패스키)
-   - 로그인 화면: '얼굴·지문으로 로그인' 버튼. 비밀번호 로그인은 그대로 둔다.
+   - 로그인 화면: '얼굴·지문으로 로그인' 버튼. 비밀번호 칸은 숨기고, 등록 전인 새 계정만 펼쳐서 쓴다.
    - 로그인 후: '얼굴·지문 로그인' 메뉴에서 이 기기 등록, 등록된 기기 확인·삭제.
    얼굴·지문 정보는 기기 밖으로 나가지 않는다. 서버에는 공개 열쇠만 남는다.
    Supabase 에서 패스키를 켜지 않았으면 아무것도 보이지 않는다.
@@ -16,7 +16,7 @@
     '.pk-msg{min-height:22px;margin-top:8px;font-size:14px;color:var(--text-soft,#4a5262)}.pk-msg.bad{color:#c0322b}' +
     '.pk-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border,#e3e6ec)}.pk-row>div{flex:1;min-width:0}.pk-row small{display:block;color:var(--text-soft,#4a5262)}' +
     '.pk-del{min-height:44px;padding:0 12px;border:1px solid var(--border,#c5cad4);border-radius:9px;background:none;color:#c0322b;font:inherit;font-size:14px;cursor:pointer}' +
-    '.pk-or{margin:16px 0 4px;text-align:center;font-size:13px;color:#6b7280}' +
+    '.pk-first{display:block;margin:14px auto 6px;min-height:44px;padding:0 12px;border:0;background:none;color:#6b7280;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}#login-form[hidden]{display:none!important}' +
     '#pk-top{display:none;margin-left:auto;border:1px solid var(--border);background:var(--surface);color:var(--text-muted);border-radius:9px;padding:6px 8px;align-items:center}#pk-top+#topbar-logout{margin-left:6px}' +
     '@media(max-width:768px){#pk-top{display:inline-flex}#pk-menu{display:none!important}}body.cleaner-mode #pk-top,body.cleaner-mode #pk-menu{display:none!important}';
   var FACE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2M9 10v1M15 10v1M9 15c1.8 1.4 4.2 1.4 6 0"/></svg>';
@@ -25,14 +25,14 @@
   function btn(text, cls, fn) { var b = el('button', cls, text); b.type = 'button'; b.addEventListener('click', fn); return b; }
   function why(e) {
     var m = String((e && e.code) || '') + ' ' + String((e && e.name) || '') + ' ' + String((e && e.message) || '') + ' ' + String((e && e.cause && e.cause.name) || '');
-    if (/NotAllowed|AbortError|CEREMONY_ABORTED|timed out|not allowed/i.test(m)) return '취소되었거나 시간이 지났습니다. 다시 눌러주세요.';
+    if (/NotAllowed|AbortError|CEREMONY_ABORTED|timed out|not allowed/i.test(m)) return '취소되었거나 시간이 지났습니다. 다시 눌러주세요. 얼굴이나 지문이 안 되면 기기 잠금번호로 확인할 수 있습니다.';
     if (/credential_exists|PREVIOUSLY_REGISTERED|InvalidState/i.test(m)) return '이 기기는 이미 등록되어 있습니다.';
-    if (/credential_not_found/i.test(m)) return '등록되지 않은 기기입니다. 비밀번호로 로그인한 뒤 등록해 주세요.';
+    if (/credential_not_found/i.test(m)) return '등록되지 않은 기기입니다. 처음이면 아래에서 비밀번호로 로그인한 뒤 등록해 주세요.';
     if (/too_many/i.test(m)) return '등록할 수 있는 기기 수를 넘었습니다. 안 쓰는 기기를 먼저 삭제해 주세요.';
     if (/banned/i.test(m)) return '사용이 중지된 계정입니다.';
     if (/rate|429/i.test(m)) return '여러 번 시도했습니다. 잠시 뒤 다시 해주세요.';
     if (/fetch|network/i.test(m)) return '인터넷 연결을 확인해 주세요.';
-    return '되지 않았습니다. 비밀번호로 로그인해 주세요.';
+    return '되지 않았습니다. 잠시 뒤 다시 눌러주세요.';
   }
   async function call(fn) { try { return await fn(); } catch (e) { return { data: null, error: e }; } }
   function day(s) { var d = new Date(s); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일'; }
@@ -113,7 +113,11 @@
       showApp(u);
     });
     b.id = 'pk-login'; b.innerHTML = FACE + '<span>얼굴·지문으로 로그인</span>';
-    form.before(b, msg, el('div', 'pk-or', '또는 비밀번호로 로그인'));
+    /* 비밀번호 칸은 숨긴다. 얼굴·지문을 아직 등록하지 않은 새 계정만 처음 한 번 쓴다 */
+    var first = btn('아직 등록 안 했어요 · 비밀번호로 로그인', 'pk-first', function () { form.hidden = !form.hidden; first.setAttribute('aria-expanded', String(!form.hidden)); if (!form.hidden) document.getElementById('login-email').focus(); });
+    first.setAttribute('aria-expanded', 'false'); form.hidden = true;
+    var hint = document.querySelector('.login-form-hint'); if (hint) hint.textContent = '등록한 기기에서 얼굴이나 지문으로 로그인합니다';
+    form.before(b, msg, first);
   }
   function menus() {
     var out = document.getElementById('logout-btn'), top = document.getElementById('topbar-logout');
