@@ -1,16 +1,10 @@
-/* [2026-12-17] 4개 탭 구조: 오늘 · 예약 · 청소 · 매출. 캘린더는 '오늘'의 '일정 보기'로 엽니다.
+/* [2026-12-17] 4개 탭 구조: 오늘 · 예약 · 청소 · 매출. 캘린더는 '오늘'의 '일정' 버튼으로 엽니다.
    기존 화면 위에 덧씌우는 파일입니다. 이 파일과 shell.css 를 빼면 예전 화면으로 돌아갑니다. */
 (function () {
   'use strict';
-  var TEN = '00000000-0000-0000-0000-000000000001', DOW = '일월화수목금토';
   var side = document.querySelector('.sidebar'), dash = document.getElementById('view-dashboard'), bk = document.getElementById('view-bookings');
-  if (!side || !dash || !bk || typeof renderTodaySummary !== 'function' || typeof renderBookingList !== 'function') return;
+  if (!side || !dash || !bk || typeof renderBookingList !== 'function') return;
   function nav(v) { return side.querySelector('.nav-item[data-view="' + v + '"]'); }
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function add(ds, n) { var d = new Date(ds + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd_(d); }
-  function md(ds) { var d = new Date(ds + 'T00:00:00'); return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 (' + DOW[d.getDay()] + ')'; }
-  function until(ds) { var d = new Date(ds + 'T00:00:00'); return (d.getMonth() === new Date().getMonth() ? '' : (d.getMonth() + 1) + '월 ') + d.getDate() + '일까지'; }
-  function boss(n) { n = String(n || '').replace(/\s*실장님?$/, '').trim(); return n ? n + ' 실장님' : ''; }
 
   /* ── 메뉴 ── */
   [['dashboard', '오늘'], ['bookings', '예약'], ['cleaning', '청소'], ['analysis', '매출']].forEach(function (x) {
@@ -33,64 +27,12 @@
     if (location.hash === '#calendar') nav('calendar').click();
   })(0);
   document.addEventListener('click', function (e) {
-    var g = e.target.closest('[data-td-go]'), b = e.target.closest('[data-td-bk]');
-    if (g) go(g.getAttribute('data-td-go')); else if (b) editBooking(b.getAttribute('data-td-bk'));
+    var g = e.target.closest('[data-td-go]');
+    if (g) go(g.getAttribute('data-td-go'));
   });
 
-  /* ── 오늘 ── */
-  var det = document.createElement('details'); det.className = 'td-c td-d'; det.innerHTML = '<summary>앞으로 2주, 방이 얼마나 찼는지</summary>';
-  var board = document.getElementById('pricing-board'); board.before(det); det.append(board);
-  det.addEventListener('toggle', function () { if (det.open && window.__pbChart) window.__pbChart.resize(); });
-  function line(k, b) {
-    var p = [(b.num_guests || '?') + '명']; if (k === '입실') p.push((b.nights || '?') + '박');
-    if (k === '숙박 중') p.push(until(b.checkout_date)); if (b.channels && b.channels.name) p.push(b.channels.name);
-    return '<button type="button" class="td-g" data-td-bk="' + esc(b.id) + '"><em>' + k + '</em> ' + esc(p.join(' · ')) + '</button>';
-  }
-  var run = 0;
-  window.renderTodaySummary = async function () {
-    var box = document.getElementById('today-summary'), me = ++run; if (!box) return;
-    var now = new Date(), t = ymd_(now), hr = now.getHours(), end = add(t, 7);
-    dash.querySelector('.page-title').textContent = md(t);
-    if (!box.firstChild) box.innerHTML = '<div class="td-c"><div class="td-e" style="border:0">불러오는 중…</div></div>';
-    var r;
-    try {
-      r = await Promise.all([
-        db.from('bookings').select('id, room_id, checkin_date, checkout_date, num_guests, nights, source, channels(name)').eq('tenant_id', TEN).neq('booking_status', 'cancelled').lte('checkin_date', end).gte('checkout_date', t),
-        db.from('cleaning_tasks').select('id, status, assigned_to, scheduled_date, room_id').eq('tenant_id', TEN).gte('scheduled_date', t).lte('scheduled_date', end).neq('status', 'not_needed'),
-        db.from('staff').select('id, name'),
-        db.from('ops_logs').select('log_date, time_text, title, status').eq('kind', 'plan').gte('log_date', t).lte('log_date', end).order('log_date'),
-        (cachedRooms || []).length ? { data: cachedRooms } : db.from('rooms').select('id, room_number, is_active')
-      ]);
-    } catch (e) { r = null; }
-    if (me !== run) return;
-    var bad = !r || r.slice(0, 2).concat(r[4]).some(function (x) { return x.error; });
-    if (bad) { box.innerHTML = '<div class="td-c"><div class="td-e" style="border:0">오늘 내용을 불러오지 못했습니다. 새로고침해 주세요.</div></div>'; return; }
-    var all = r[0].data || [], cl = r[1].data || [], who = {}, rooms = (r[4].data || []).filter(function (x) { return x.is_active !== false; }).sort(function (a, b) { return String(a.room_number).localeCompare(String(b.room_number), 'en', { numeric: true }); });
-    (r[2].data || []).forEach(function (s) { who[s.id] = s.name; });
-    var cnt = { o: 0, i: 0, c: 0 };
-    var rows = rooms.map(function (rm) {
-      var b = all.filter(function (x) { return x.room_id === rm.id; });
-      var o = b.filter(function (x) { return x.checkout_date === t && x.checkin_date < t; })[0], i = b.filter(function (x) { return x.checkin_date === t; })[0], s = b.filter(function (x) { return x.checkin_date < t && x.checkout_date > t; })[0];
-      var c = cl.filter(function (x) { return x.room_id === rm.id && x.scheduled_date === t; })[0], done = c && c.status === 'completed', fix = s && s.source === 'maintenance';
-      if (o) cnt.o++; if (i) cnt.i++; if (c) cnt.c++;
-      var tag = fix ? ['수리 중', ''] : s ? ['숙박 중', ''] : c && !c.assigned_to ? ['담당 없음', 'w'] : o && hr < 11 ? ['퇴실 전', ''] : c && !done ? ['청소 전', 'w'] : i ? (hr >= 16 ? ['입실 시간', 'i'] : ['준비 끝', 'g']) : ['빈 방', ''];
-      var h = (o ? line('퇴실', o) : '') + (i ? line('입실', i) : '') + (s ? (fix ? '<div class="td-s">' + esc(until(s.checkout_date)) + ' 막아둔 방</div>' : line('숙박 중', s)) : '');
-      if (c) h += '<div class="td-s">청소 ' + esc(c.assigned_to ? boss(who[c.assigned_to]) || '담당 있음' : '담당을 정해주세요') + '</div>';
-      return '<div class="td-r"><b>' + esc(rm.room_number) + '</b><div>' + (h || '<div class="td-s">오늘 예약 없음</div>') + '</div><span class="td-t ' + tag[1] + '">' + tag[0] + '</span></div>';
-    }).join('');
-    /* 챙길 일: 담당 없는 청소, 평소보다 2실 이상 덜 찬 날, 일정 */
-    var todo = [], none = cl.filter(function (c) { return !c.assigned_to && c.status !== 'completed'; });
-    if (none.length) todo.push(['담당 없는 청소 ' + none.length + '건', none.map(function (c) { return c.scheduled_date; }).filter(function (x, k, a) { return a.indexOf(x) === k; }).sort().map(md).join(', '), 'cleaning', '담당 정하기']);
-    for (var d = 0; d < 7; d++) {
-      var ds = add(t, d), free = rooms.filter(function (rm) { return !all.some(function (x) { return x.room_id === rm.id && x.checkin_date <= ds && x.checkout_date > ds; }); });
-      var gap = typeof pbExpect_ === 'function' ? pbExpect_(d) / 100 * rooms.length - (rooms.length - free.length) : 0;
-      if (gap >= 2) todo.push([md(ds) + ' 빈 방 ' + free.length + '개', free.map(function (x) { return x.room_number; }).join(' · ') + ' · 평소보다 덜 찼습니다', 'bookings', '예약 보기']);
-    }
-    (r[3].data || []).filter(function (x) { return x.status !== 'cancelled' && x.status !== 'done'; }).forEach(function (x) { todo.push([x.title, md(x.log_date) + (x.time_text ? ' ' + x.time_text : ''), 'calendar', '일정 보기']); });
-    box.innerHTML = '<div class="td-c"><div class="td-h">객실 <span>퇴실 ' + cnt.o + ' · 청소 ' + cnt.c + ' · 입실 ' + cnt.i + '</span></div>' + rows + '</div>' +
-      '<div class="td-c"><div class="td-h">챙길 일 <span>앞으로 7일</span><button type="button" class="td-b" data-td-go="calendar">일정 전체</button></div>' +
-      (todo.length ? todo.map(function (x) { return '<div class="td-r td-k"><div>' + esc(x[0]) + '<small>' + esc(x[1]) + '</small></div><button type="button" class="td-b" data-td-go="' + x[2] + '">' + x[3] + '</button></div>'; }).join('') : '<div class="td-e">지금 챙길 일이 없습니다.</div>') + '</div>';
-  };
+  /* ── 오늘: 예전 화면 그대로. 일정으로 가는 버튼만 둡니다 ── */
+  document.getElementById('ops-refresh-btn').insertAdjacentHTML('beforebegin', '<button type="button" class="btn btn-secondary" data-td-go="calendar">일정</button>');
 
   /* ── 예약: 목록은 찾을 때만, 20건씩 ── */
   var idle = true, lim = 20, orig = renderBookingList;
@@ -123,5 +65,36 @@
     updateBookingSelCount();
   });
   var ct = document.querySelector('#view-cleaning .page-title'); if (ct) ct.textContent = '청소';
-  if (dash.style.display !== 'none' && typeof db !== 'undefined' && db && document.getElementById('today-summary').firstChild) renderTodaySummary();
+
+  /* ── 자동 갱신: 새로고침 버튼 대신 화면을 조용히 다시 읽습니다 ──
+     오늘 30초(기존), 청소 1분, 예약 5분. 다른 앱에 갔다 돌아오면 바로. 창을 열었거나 입력·선택 중이면 쉽니다. */
+  var today0 = window.renderTodaySummary;
+  window.renderTodaySummary = async function () {   // 뒤에서 그린 뒤 바꿔 끼워, 깜빡임과 필터 초기화가 없게
+    var box = document.getElementById('today-summary'); if (!box || !box.querySelector('#today-guest-segs')) return today0();
+    var on = [].slice.call(box.querySelectorAll('#today-guest-segs button')).filter(function (b) { return b.style.fontWeight === '650'; })[0], f = on && on.dataset.f;
+    var tmp = document.createElement('div'); tmp.id = 'today-summary'; tmp.style.display = 'none'; box.before(tmp);
+    try { var p = today0(); tmp.removeAttribute('id'); await p; box.innerHTML = tmp.innerHTML; } finally { tmp.remove(); }
+    if (f && box.querySelector('#today-guest-segs')) todayGuestFilter(f);
+  };
+  function shown(id) { var e = document.getElementById(id); return e && e.offsetParent !== null; }
+  function busy() {
+    var a = document.activeElement;
+    return document.hidden || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && a.offsetParent) || document.querySelector('.cp-bg, .bk-row-check:checked') ||
+      [].some.call(document.querySelectorAll('.modal-backdrop'), function (m) { return getComputedStyle(m).display !== 'none'; });
+  }
+  async function keep(sel, fn) {   // 옆으로 밀어둔 위치 유지
+    var e = document.querySelector(sel), x = e && e.scrollLeft; window.__quiet = true;
+    try { await fn(); } finally { window.__quiet = false; }
+    e = document.querySelector(sel); if (e && x) e.scrollLeft = x;
+  }
+  var last = { c: Date.now(), b: Date.now() };
+  function tick(back) {
+    if (busy() || typeof db === 'undefined' || !db) return;
+    var n = Date.now();
+    if (shown('view-cleaning') && n - last.c > (back ? 5000 : 58000)) { last.c = n; keep('.cg-w', loadCleaning); }
+    if (shown('view-bookings') && n - last.b > (back ? 30000 : 298000)) { last.b = n; keep('#timeline-wrap-bk', loadBookings); }
+    if (back && shown('view-dashboard')) loadDashboard();
+  }
+  setInterval(tick, 15000, false);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(true); });
 })();

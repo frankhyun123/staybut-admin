@@ -292,7 +292,7 @@
   <!-- [2026-12-10] 아케이드 모드 전용 스타일 — html[data-skin="arcade"] 일 때만 적용됩니다 · ?v= 는 고칠 때마다 올려 주세요 (브라우저가 예전 파일을 붙잡고 있지 않게) -->
   <link rel="stylesheet" href="/arcade.css?v=20261210-3">
   <link rel="stylesheet" href="/tabs.css?v=20261217">
-  <link rel="stylesheet" href="/shell.css?v=20261217b">
+  <link rel="stylesheet" href="/shell.css?v=20261217c">
 </head>
 <body>
   <!-- 로그인 화면                                                      -->
@@ -427,7 +427,7 @@
           <!-- [2026-10-15] 대시보드를 CEO 시안 배치로 재구성했습니다. · ① 상단: 제목 + 기간 토글 + 새로고침 · ② 핵심 지표 4칸 · ③ 2단: 오늘 처리할 일 | 이번 주 청소 · ④ 3단: 채널 비중 | 요일별 체크인 | 객실별 성과 · 요소 id는 전부 그대로라 기존 렌더러가 그대로 동작합니다. · 이전 버전은 _index_백업_대시보드재구성전_1015.html 에 있습니다. -->
           <div class="page-header ceo-top">
             <div>
-              <div class="page-title">운영 현황</div>
+              <div class="page-title">오늘</div>
               <div class="page-subtitle" id="dashboard-period">이번 달 운영 데이터를 한눈에</div>
             </div>
             <div class="ops-control-right">
@@ -9014,7 +9014,7 @@ function ymd_(d) {
 }
 async function loadCleaning() {
   const board = $('#cleaning-week-board');
-  if (board) board.innerHTML = '<div class="empty-state" style="padding:48px 0;"><span class="sb-spinner"></span><div class="empty-hint">불러오는 중…</div></div>';
+  if (board && !window.__quiet) board.innerHTML = '<div class="empty-state" style="padding:48px 0;"><span class="sb-spinner"></span><div class="empty-hint">불러오는 중…</div></div>';
   await loadStaffData();
   await autoCompletePastCleanings();
   const wkStart = weekStartMon_(cleaningCalDate);
@@ -12151,6 +12151,6 @@ async function renderDashChannelRevenue() {
 <script src="/check.js?v=20261217b"></script>
 <script src="/clean.js?v=20261217d"></script>
 <script src="/settle.js?v=20261217b"></script>
-<script src="/shell.js?v=20261217c"></script>
+<script src="/shell.js?v=20261217d"></script>
 </body>
 </html>
