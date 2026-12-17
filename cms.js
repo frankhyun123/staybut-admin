@@ -15,7 +15,7 @@
 
   /* ── 잠금 ── */
   function lock(t, m, b) { document.body.classList.add('locked'); if (sheet.open) sheet.close(); main.textContent = ''; D = null; $('lock-t').textContent = t; $('lock-m').textContent = m; $('lock-b').hidden = !b; $('lock-b').disabled = false; }
-  function ask() { lock('얼굴이나 지문으로 열어주세요', '가격을 다루는 화면이라 들어올 때 한 번 더 확인합니다.', true); }
+  function ask() { lock('얼굴이나 지문으로 열어주세요', '가격을 다루는 화면이라 들어올 때 한 번 더 확인합니다. 한 번 확인하면 12시간 동안 열려 있습니다.', true); }
   async function enter() {
     var a; try { a = await db.rpc('cms_access'); } catch (e) { a = { error: e }; }
     if (a.error || !a.data) return ask();
@@ -28,7 +28,7 @@
     this.disabled = true; var r; try { r = await db.auth.signInWithPasskey(); } catch (e) { r = { error: e }; }
     this.disabled = false;
     if (r.error) { $('lock-m').textContent = '확인되지 않았습니다. 다시 눌러주세요. 얼굴이나 지문이 안 되면 기기 잠금번호로 할 수 있습니다.'; return; }
-    enter();
+    lock('여는 중입니다', '잠시만 기다려 주세요.', false); enter();
   });
   async function load() {
     var r; try { r = await db.rpc('cms_board'); } catch (e) { r = { error: e }; }
