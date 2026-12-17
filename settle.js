@@ -1,5 +1,5 @@
-/* [2026-12-17] 정산 탭 — 청소비를 주 단위(월~일)로, 실장님별로 봅니다. 읽기만 합니다.
-   금액 = 청소비(payout_amount, 없으면 객실 기본값) + 추가보수. 이 파일을 빼면 탭이 사라집니다. */
+/* [2026-12-17] 청소 화면의 '정산' 버튼 — 청소비를 주 단위(월~일)로, 실장님별로 봅니다. 읽기만 합니다.
+   금액 = 청소비(payout_amount, 없으면 객실 기본값) + 추가보수. 이 파일을 빼면 버튼이 사라집니다. */
 (function () {
   'use strict';
   var TEN = '00000000-0000-0000-0000-000000000001', DOW = '일월화수목금토', WEEKS = 8;
@@ -29,11 +29,8 @@
     '@media(max-width:768px){.st-p ul{padding-left:18px}.st-p li{grid-template-columns:96px 46px minmax(0,1fr) auto}.st-n{justify-content:center}.st-w{grid-template-columns:minmax(0,1fr) 44px 96px;padding:6px 14px}}';
   var st = document.createElement('style'); st.textContent = css; document.head.append(st);
 
-  var nav = ref.cloneNode(true); nav.classList.remove('active'); nav.setAttribute('data-view', 'settle'); nav.removeAttribute('id');
-  nav.querySelectorAll('[id]').forEach(function (e) { e.remove(); });
-  nav.querySelectorAll('.nl-full,.nl-short').forEach(function (e) { e.textContent = '정산'; });
-  nav.querySelector('svg').innerHTML = '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6.5 12h.01M17.5 12h.01"/>';
-  ref.after(nav);
+  var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn btn-secondary'; btn.id = 'cleaning-settle-btn'; btn.textContent = '정산';
+  var first = document.getElementById('cleaning-week-card-btn'); if (!first) return; first.before(btn);
   var sec = document.createElement('section'); sec.id = 'view-settle'; sec.style.display = 'none'; base.after(sec);
 
   var wk = null, run = 0;
@@ -48,7 +45,7 @@
     return '<li><div>' + md(t.scheduled_date) + ' (' + DOW[d.getDay()] + ')</div><div>' + esc((t.rooms && t.rooms.room_number) || '') + '호</div><span>' + esc(note.join(' · ')) + '</span><div>' + won(fee(t) + Number(t.extra_pay || 0)) + '</div></li>';
   }
   function head() {
-    return '<div class="page-header"><div><h1 class="page-title">정산</h1></div></div><div class="st-n"><button type="button" class="td-b" data-st="' + add(wk, -7) + '" aria-label="이전 주">‹</button><b>' + range(wk) + '</b><button type="button" class="td-b" data-st="' + add(wk, 7) + '" aria-label="다음 주">›</button>' +
+    return '<button type="button" class="td-b" data-td-go="cleaning" style="margin:8px 0">‹ 청소</button><div class="page-header"><div><h1 class="page-title">정산</h1></div></div><div class="st-n"><button type="button" class="td-b" data-st="' + add(wk, -7) + '" aria-label="이전 주">‹</button><b>' + range(wk) + '</b><button type="button" class="td-b" data-st="' + add(wk, 7) + '" aria-label="다음 주">›</button>' +
       (wk === monday() ? '' : '<button type="button" class="td-b" data-st="' + monday() + '">이번 주</button>') + '</div>';
   }
   async function load() {
@@ -69,12 +66,9 @@
     for (var i = 0; i < WEEKS; i++) { var k = add(now, -7 * i), l = by[k] || []; h += '<button type="button" class="st-w' + (k === wk ? ' on' : '') + '" data-st="' + k + '"><div>' + range(k) + (i ? '' : ' · 이번 주') + '</div><span>' + l.length + '건</span><b>' + won(sum(l)) + '</b></button>'; }
     sec.innerHTML = h + '</div>';
   }
-  nav.addEventListener('click', function () {
-    document.querySelectorAll('section[id^="view-"]').forEach(function (s) { s.style.display = s === sec ? 'block' : 'none'; });
-    side.querySelectorAll('.nav-item').forEach(function (i) { i.classList.toggle('active', i === nav); });
-    try { history.replaceState(null, '', '#settle'); } catch (e) {}
-    wk = null; scrollTo(0, 0); load();
+  btn.addEventListener('click', function () {   // 청소 화면에서 보던 주를 그대로 엽니다
+    wk = ymd_(weekStartMon_(cleaningCalDate)); sec.innerHTML = ''; base.style.display = 'none'; sec.style.display = 'block'; scrollTo(0, 0); load();
   });
-  side.addEventListener('click', function (e) { var i = e.target.closest('.nav-item'); if (i && i !== nav) { sec.style.display = 'none'; nav.classList.remove('active'); } });
+  side.addEventListener('click', function (e) { if (e.target.closest('.nav-item')) sec.style.display = 'none'; });
   sec.addEventListener('click', function (e) { var b = e.target.closest('[data-st]'); if (b) { wk = b.getAttribute('data-st'); load(); scrollTo(0, 0); } });
 })();

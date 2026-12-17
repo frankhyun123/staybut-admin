@@ -88,7 +88,7 @@
   }
   window.renderWeekBoard = paint;
   window.renderCleaningMobile_ = function () {};
-  window.updateWeekSummary = function () {};   // 금액은 정산 탭(settle.js)에서 봅니다
+  window.updateWeekSummary = function () {};   // 금액은 '정산' 버튼(settle.js)에서 봅니다
   window.cgColor_ = function (id) { return (colors()[id] || PAL[PAL.length - 1])[dark() ? 3 : 1]; };
 
   /* 칸을 누르면 뜨는 담당 고르기. 저장하는 값은 기존 상세 창과 같습니다. */
