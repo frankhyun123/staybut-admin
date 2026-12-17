@@ -1,0 +1,46 @@
+/* [2026-12-17] 4개 탭(오늘 · 예약 · 청소 · 매출) 구조. shell.js 와 함께 빼면 예전 화면으로 돌아갑니다. */
+.sidebar .nav-item[data-view="calendar"], .theme-seg [data-th="arcade"] { display:none !important; }
+/* 굵은 검은 테두리 → 옅은 선 하나로 */
+html:not([data-theme="dark"]) main [class*="card"], html:not([data-theme="dark"]) main [class*="metric"], html:not([data-theme="dark"]) main [class*="kpi"],
+html:not([data-theme="dark"]) main [class*="panel"], html:not([data-theme="dark"]) main [class*="-box"], html:not([data-theme="dark"]) main [class*="stat"],
+html:not([data-theme="dark"]) main .as-c, html:not([data-theme="dark"]) main .data-card-header { border-color:var(--border) !important; }
+main .page-title { font-size:22px; font-weight:700; letter-spacing:-.02em; }
+/* 오늘 */
+#view-dashboard .page-subtitle, #view-dashboard #ops-period-toggle, #view-dashboard #dash-cleaning-card, #view-dashboard #dash-goal-line, #view-bookings .page-subtitle { display:none !important; }
+.td-c { border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--text); margin-bottom:16px; word-break:keep-all; overflow:hidden; }
+.td-h { display:flex; align-items:center; gap:10px; min-height:52px; padding:0 18px; font-size:15px; font-weight:700; }
+.td-h span { font-size:13px; font-weight:500; color:var(--text-soft); }
+.td-b { min-height:38px; padding:0 14px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--text); font:inherit; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; }
+.td-b:hover, .td-g:hover { background:var(--surface-soft); }
+.td-h .td-b, .td-r > .td-b { margin-left:auto; }
+.td-r { display:grid; grid-template-columns:52px minmax(0,1fr) auto; gap:14px; align-items:center; min-height:64px; padding:9px 18px; border-top:1px solid var(--border); }
+.td-r > b { font-size:18px; font-weight:700; }
+.td-g { display:block; width:fit-content; max-width:100%; padding:2px 6px; margin:0 -6px; border:0; border-radius:6px; background:none; color:var(--text); font:inherit; font-size:14px; line-height:1.55; text-align:left; cursor:pointer; }
+.td-g em { font-style:normal; font-weight:700; } .td-s { font-size:13px; line-height:1.5; color:var(--text-soft); }
+.td-t { font-size:12.5px; font-weight:700; padding:5px 10px; border-radius:7px; white-space:nowrap; background:var(--surface-soft); color:var(--text-soft); }
+.td-t.w { background:#FBE6D4; color:#84400F; } .td-t.g { background:#D8EFE2; color:#17593A; } .td-t.i { background:#DCE9FB; color:#174A8C; }
+html[data-theme="dark"] .td-t.w { background:#5e3a1f; color:#fbdcc0; } html[data-theme="dark"] .td-t.g { background:#1f4a35; color:#c6efd8; } html[data-theme="dark"] .td-t.i { background:#23426b; color:#cfe2fb; }
+.td-k { grid-template-columns:minmax(0,1fr) auto; } .td-k div { font-size:14px; font-weight:600; } .td-k div small { display:block; font-size:13px; font-weight:400; color:var(--text-soft); }
+.td-e { padding:16px 18px; border-top:1px solid var(--border); font-size:14px; color:var(--text-soft); }
+.td-d > summary, .as-more > summary { cursor:pointer; min-height:46px; display:flex; align-items:center; gap:8px; padding:0 18px; font-size:14px; font-weight:600; list-style:none; color:var(--text); }
+.td-d > summary::-webkit-details-marker, .as-more > summary::-webkit-details-marker { display:none; }
+.td-d > summary::after, .as-more > summary::after { content:''; width:7px; height:7px; border-right:2px solid; border-bottom:2px solid; transform:rotate(45deg) translate(-2px,-2px); margin-left:auto; } .td-d[open] > summary::after, .as-more[open] > summary::after { transform:rotate(225deg) translate(-2px,-2px); }
+.td-d #pricing-board { margin:0 !important; } .td-d .ceo-card { border:0 !important; border-top:1px solid var(--border) !important; border-radius:0 !important; box-shadow:none !important; margin:0 !important; } .td-d .ceo-ch { display:none !important; }
+/* 예약 찾기 */
+.bf { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:0 18px 16px; }
+.bf #bk-search { flex:1 1 200px; min-width:160px; min-height:38px; font-size:14px !important; } .bf .bk-preset, .bf .btn { min-height:38px; font-size:13px !important; }
+#view-bookings.bk-idle #bk-list-card, #view-bookings:not(.bk-cond) #bk-query-card, #view-bookings:not(.bk-cond) #bk-summary, #bk-bulk-delete:disabled { display:none !important; }
+#view-bookings.bk-idle .bf .bk-preset.active { background:var(--surface) !important; color:var(--text) !important; border-color:var(--border) !important; }
+#bk-more { display:block; width:100%; min-height:46px; border:0; border-top:1px solid var(--border); background:none; color:var(--text); font:inherit; font-size:14px; font-weight:600; cursor:pointer; }
+/* 매출 */
+.rv { grid-column:1/-1; padding:22px 24px; border:1px solid var(--border); border-radius:12px; background:var(--surface); color:var(--text); word-break:keep-all; font-variant-numeric:tabular-nums; }
+.rv .s { font-size:13.5px; color:var(--text-soft); } .rv .big { font-size:34px; font-weight:800; letter-spacing:-.03em; line-height:1.25; margin:2px 0; }
+.rv-n { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin:20px 0 22px; padding-top:18px; border-top:1px solid var(--border); } .rv-n b { display:block; font-size:20px; font-weight:700; color:var(--text); margin-top:2px; }
+.rv h3 { font-size:15px; font-weight:700; margin:0 0 8px; } .rv-r { display:grid; grid-template-columns:110px minmax(0,1fr) 190px; gap:14px; align-items:center; min-height:38px; font-size:14px; } .rv-r i { display:block; height:10px; border-radius:3px; background:#2563EB; } .rv-r span:last-child { text-align:right; } .rv-r small { color:var(--text-soft); font-size:13px; }
+.as-more { grid-column:1/-1; border:1px solid var(--border); border-radius:12px; background:var(--surface); } .as-more[open] { border:0; background:none; } .as-more[open] > summary { padding:0 4px; } 
+@media (max-width:768px) {
+  #bk-find { display:none; } #view-dashboard .page-header { display:flex !important; flex-direction:row !important; align-items:center !important; justify-content:space-between; } .td-r { grid-template-columns:42px minmax(0,1fr) auto; gap:10px; padding:9px 14px; } .td-k { grid-template-columns:minmax(0,1fr) auto; } .td-h { padding:0 14px; } .td-b { min-height:44px; }
+  .rv { padding:18px 16px; } .rv .big { font-size:28px; } .rv-n { grid-template-columns:repeat(2,minmax(0,1fr)); } .rv-r { grid-template-columns:88px minmax(0,1fr); gap:2px 10px; padding:7px 0; } .rv-r i { grid-column:1/-1; grid-row:2; }
+}
+#view-bookings #bk-table th, #view-bookings #bk-table td { white-space:nowrap; padding:9px 10px !important; }
+#view-dashboard .page-header, #view-bookings .page-header, #view-cleaning .page-header { margin-bottom:16px; padding-top:8px; }

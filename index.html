@@ -292,6 +292,7 @@
   <!-- [2026-12-10] 아케이드 모드 전용 스타일 — html[data-skin="arcade"] 일 때만 적용됩니다 · ?v= 는 고칠 때마다 올려 주세요 (브라우저가 예전 파일을 붙잡고 있지 않게) -->
   <link rel="stylesheet" href="/arcade.css?v=20261210-3">
   <link rel="stylesheet" href="/tabs.css?v=20261217">
+  <link rel="stylesheet" href="/shell.css?v=20261217">
 </head>
 <body>
   <!-- 로그인 화면                                                      -->
@@ -7097,7 +7098,7 @@ window.setRevBasis = function (v) {
 };
   </script>
   <!-- 매출 분석 코드는 /analysis.js 로 옮겼습니다 (2026-10-23) -->
-  <script src="/analysis.js?v=20261217"></script>
+  <script src="/analysis.js?v=20261217b"></script>
   <script>
 // 분석 버튼 · 닫기 · 뷰 토글
 document.addEventListener('click', (e) => {
@@ -12095,13 +12096,13 @@ async function renderDashChannelRevenue() {
     const minWd = Math.min(...rms.filter(r => r.wd).map(r => r.wd));
     const f1 = (v) => v == null ? '—' : (v / 10000).toFixed(1);
     host.innerHTML = `
-      <div class="m-hello">매출 인사이트</div>
-      <div class="m-sub" style="font-size:13px;margin-top:4px">${cur.label} · 수수료 차감 전 · 전월 대비</div>
+      <div class="m-hello">매출</div>
+      <div class="m-sub" style="font-size:13px;margin-top:4px">${cur.label} · 체크인 기준 · 전월 대비</div>
       <div class="m-grid2">
-        <div class="m-card m-kpi"><div class="m-k">거래액 · 체크인 기준</div><div class="m-v">${man(cur.gmv)}<small>만</small></div>${delta(cur.gmv, prev.gmv)}</div>
-        <div class="m-card m-kpi"><div class="m-k">정산 예상 · 수수료 후</div><div class="m-v">${man(cur.gmv - cur.cfee)}<small>만</small></div><div class="m-sub">수수료 ${man(cur.cfee)}만 · ${cur.gmv ? (cur.cfee / cur.gmv * 100).toFixed(1) : 0}%</div></div>
-        <div class="m-card m-kpi"><div class="m-k">OCC</div><div class="m-v">${cur.occ.toFixed(1)}<small>%</small></div>${delta(cur.occ, prev.occ, true)}</div>
-        <div class="m-card m-kpi"><div class="m-k">ADR</div><div class="m-v">${(cur.adr / 10000).toFixed(1)}<small>만</small></div>${delta(cur.adr, prev.adr)}</div>
+        <div class="m-card m-kpi"><div class="m-k">실수령</div><div class="m-v">${man(cur.gmv - cur.cfee)}<small>만</small></div><div class="m-sub">수수료 ${man(cur.cfee)}만 · ${cur.gmv ? (cur.cfee / cur.gmv * 100).toFixed(1) : 0}%</div></div>
+        <div class="m-card m-kpi"><div class="m-k">거래액</div><div class="m-v">${man(cur.gmv)}<small>만</small></div>${delta(cur.gmv, prev.gmv)}</div>
+        <div class="m-card m-kpi"><div class="m-k">점유율</div><div class="m-v">${cur.occ.toFixed(1)}<small>%</small></div>${delta(cur.occ, prev.occ, true)}</div>
+        <div class="m-card m-kpi"><div class="m-k">1박 평균</div><div class="m-v">${(cur.adr / 10000).toFixed(1)}<small>만</small></div>${delta(cur.adr, prev.adr)}</div>
       </div>
       <div class="m-card">
         <div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:14px">월별 추이</b><span class="m-sub">숙박일 기준 · ${M[3].label}은 확정분</span></div>
@@ -12148,6 +12149,7 @@ async function renderDashChannelRevenue() {
 <script src="/arcade.js?v=20261210-3"></script>
 <script src="/calendar.js?v=20261215b"></script>
 <script src="/check.js?v=20261217b"></script>
-<script src="/clean.js?v=20261217"></script>
+<script src="/clean.js?v=20261217b"></script>
+<script src="/shell.js?v=20261217"></script>
 </body>
 </html>

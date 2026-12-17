@@ -808,15 +808,20 @@ function renderSheet() {
       </table>
       </div>
       <div class="as-note">· <b>매출</b>은 예약 전액을 <b>${REV_BASIS_LABEL}</b> 날짜에 계상 → <b>합계 ${KRW(dlTot.rev)} = 상단 거래액</b>${Math.abs(dlTot.rev - gross) < 1 ? ' ✓' : ` (차이 ${KRW(Math.abs(dlTot.rev - gross))} — 확인 필요)`} · 연박은 기준일에 전액 잡히므로 사이 날짜는 비어 있을 수 있어요.<br>· <b>판매·가동률</b>은 그날 실제로 묵은 객실 수 · 금·토 음영, 만실 초록, 오늘 파란 줄.</div>`;
-  const cardsHtml = AS_CARDS.filter(c => CARD[c.k]).map(c =>
+  const _rvMax = Math.max(1, ...chArr.map(c => c.net));
+  const _rvSum = `<div class="rv"><div class="s">${scopeLabel} 실수령 · 수수료를 뺀 금액</div><div class="big">${KRW(netTot)}</div><div class="s">거래액 ${KRW(gross)} − 수수료 ${KRW(feeTot)} (${feeRate.toFixed(1)}%)</div>
+    <div class="rv-n"><div class="s">점유율<b>${occR.toFixed(0)}%</b></div><div class="s">1박 평균<b>${KRW(adrR)}</b></div><div class="s">예약<b>${bookingsN}건</b></div><div class="s">빈 방<b>${vacantN}박</b></div></div>
+    <h3>채널별 실수령</h3>${chArr.slice().sort((a, b) => b.net - a.net).map(c => `<div class="rv-r"><span>${channelLogo_(c.n)}</span><span><i style="width:${Math.max(1, c.net / _rvMax * 100).toFixed(1)}%"></i></span><span>${KRW(c.net)} <small>${c.cnt}건</small></span></div>`).join('')}</div>`;
+  const _cardsIn = AS_CARDS.filter(c => CARD[c.k]).map(c =>
     `<div class="as-c ${c.w === 3 ? 'w3' : (c.w === 2 ? 'w2' : '')}">
        <div class="as-ch"><span class="as-ct">${c.t}</span><span class="as-csub">${scopeLabel}</span></div>
        ${CARD[c.k]}
      </div>`).join('');
+  const cardsHtml = _rvSum + `<details class="as-more"${window.__asMore ? ' open' : ''} ontoggle="window.__asMore=this.open;if(this.open)__sheetCharts.forEach(c=>c.resize())"><summary>자세히 보기</summary><div class="as-cards">${_cardsIn}</div></details>`;
   host.innerHTML = `
     <div class="as-noexport" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;">
-        <h1 class="as-title" style="margin:0;font-size:16px;">매출 인사이트</h1>
+        <h1 class="as-title page-title" style="margin:0;">매출</h1>
         <span class="as-pill" style="background:var(--surface-soft);color:var(--text-soft);">성수점 · ${roomCount}실</span>
         <span class="as-pill" style="background:var(--info-50);color:var(--info-600);">${REV_BASIS_LABEL}</span>
         <span class="as-pill" style="background:var(--surface-soft);color:var(--text-muted);">취소 제외</span>
