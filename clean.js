@@ -10,21 +10,20 @@
     '.cg>div{box-sizing:border-box;min-width:0;border-bottom:1px solid var(--border);border-left:1px solid var(--border);padding:5px}.cg>.l{border-bottom:0}' +
     '.cg>.rm{position:sticky;left:0;z-index:2;border-left:0;border-right:1px solid var(--border);margin-right:-1px;background:var(--surface);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:var(--text)}.cg>.rm:not(:first-child){min-height:65px}' +
     '.cg>.td{background:rgba(37,99,235,.07)}' +
-    '.cg .hd{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;font-size:13px;color:var(--text-soft)}.cg .hd b{font-size:16px;font-weight:700;color:var(--text)}.cg .hd b span{margin-left:1px;font-size:14px;font-weight:600}.cg .hd.we b{color:var(--danger-500)}.cg .hd.td b{color:#2563EB}html[data-theme="dark"] .cg .hd.td b{color:#8fbde8}.cg .hd em{flex:none;white-space:nowrap;font-style:normal;font-size:11px;font-weight:700;color:#fff;background:#2563EB;border-radius:5px;padding:2px 6px}' +
-    '.cg .sh{flex:none;width:32px;height:32px;padding:0;border:0;border-radius:7px;background:none;color:var(--text-soft);cursor:pointer;display:flex;align-items:center;justify-content:center}.cg .sh:hover{background:rgba(127,127,127,.16);color:var(--text)}.cg .sh svg{width:17px;height:17px}' +
+    '.cg .hd{position:relative;display:flex;align-items:center;justify-content:center;min-height:58px}.cg .hd b{font-size:17px;font-weight:700;line-height:1.25;text-align:center;color:var(--text)}.cg .hd b span{display:block;font-size:12.5px;font-weight:500;color:var(--text-soft)}.cg .hd.we b,.cg .hd.we b span{color:var(--danger-500)}.cg .hd.td b,.cg .hd.td b span{color:#2563EB}.cg .hd.td b span{font-weight:700}html[data-theme="dark"] .cg .hd.td b,html[data-theme="dark"] .cg .hd.td b span{color:#8fbde8}' +
+    '.cg .sh{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;padding:0;border:0;border-radius:7px;background:none;color:var(--text-soft);cursor:pointer;display:flex;align-items:center;justify-content:center}.cg .sh:hover{background:rgba(127,127,127,.16);color:var(--text)}.cg .sh svg{width:17px;height:17px}' +
     '.cg .tk{display:block;width:100%;min-height:54px;box-sizing:border-box;margin:0 0 4px;padding:7px 9px;border:0;border-radius:8px;text-align:left;font:inherit;line-height:1.4;cursor:pointer;background:var(--b);color:var(--f)}.cg .tk:last-child{margin-bottom:0}.cg .tk:hover{filter:brightness(.96)}.cg .tk:focus-visible,.cg .sh:focus-visible{outline:2px solid #2563EB;outline-offset:1px}' +
     '.cg .tk b{display:block;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cg .tk small{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}.cg .tk small span{overflow:hidden;text-overflow:ellipsis}.cg .tk small svg{flex:none;margin-left:auto;width:15px;height:15px}' +
     '.cg .tk.no{background:transparent;color:#B42318;box-shadow:inset 0 0 0 1.5px #D92D20}html[data-theme="dark"] .cg .tk.no{color:#ff9a8d;box-shadow:inset 0 0 0 1.5px #ff9a8d}' +
     '.cg .tk.off{background:var(--surface-soft);color:var(--text-soft)}' +
-    '.cg-s{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;margin:0 2px 12px;font-size:13.5px;color:var(--text)}.cg-s span{display:inline-flex;align-items:center;gap:7px}.cg-s span i{width:11px;height:11px;border-radius:3px}.cg-s b{font-weight:700}.cg-s .bad{color:#B42318;font-weight:700}html[data-theme="dark"] .cg-s .bad{color:#ff9a8d}' +
-    '.cg-n{margin:9px 2px 0;font-size:12.5px;color:var(--text-soft)}' +
+    '.cg-n .mv{display:none}.cg-n{margin:9px 2px 0;font-size:12.5px;color:var(--text-soft)}' +
     '.cp-bg{position:fixed;inset:0;z-index:9000}.cp{position:fixed;box-sizing:border-box;width:248px;max-height:calc(100vh - 24px);overflow:auto;padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);box-shadow:0 10px 32px rgba(0,0,0,.2);word-break:keep-all}' +
     '.cp h4{margin:4px 8px 8px;font-size:13px;font-weight:600;color:var(--text-soft)}.cp hr{border:0;border-top:1px solid var(--border);margin:7px 0}' +
     '.cp .i{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;padding:8px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-size:14.5px;text-align:left;cursor:pointer}.cp .i:hover,.cp .i.on{background:rgba(127,127,127,.13)}.cp .i.on{font-weight:700}.cp .i i{flex:none;width:12px;height:12px;border-radius:4px;box-sizing:border-box}.cp .i svg{width:17px;height:17px;margin-left:auto}.cp .i small{margin-left:auto;font-size:13px;color:var(--text-soft)}.cp button:focus-visible{outline:2px solid #2563EB;outline-offset:-1px}.cp button:disabled{opacity:.5}' +
     '.cp .am{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 4px 10px}.cp .am button{min-height:40px;border:1px solid var(--border);border-radius:8px;background:none;color:inherit;font:inherit;font-size:14px;cursor:pointer}.cp .am button.on{border-color:#2563EB;background:#2563EB;color:#fff;font-weight:700}' +
     '.cp label{display:block;margin:0 4px;font-size:13px;color:var(--text-soft)}.cp input{display:block;box-sizing:border-box;width:100%;height:42px;margin:5px 0 10px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-size:16px}.cp .ft{display:flex;gap:6px;margin:0 4px 4px}.cp .ft button{flex:1;min-height:42px;border:1px solid var(--border);border-radius:8px;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;cursor:pointer}.cp .ft .go{border-color:#2563EB;background:#2563EB;color:#fff}' +
     '@media(max-width:900px){.cp-bg{background:rgba(0,0,0,.4)}.cp{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-height:80vh;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom))}.cp .i{min-height:48px;font-size:16px}}' +
-    '#view-cleaning #cleaning-stats{display:none}@media(max-width:900px){.cg{grid-template-columns:50px repeat(7,112px);min-width:834px;width:834px}.cg .tk{padding:7px}.cg .sh{width:36px;height:40px}.cg .hd{gap:3px}.cg .hd em{display:none}}';
+    '#view-cleaning #cleaning-stats{display:none}@media(max-width:900px){.cg-w{scroll-snap-type:x mandatory;scroll-padding-left:46px;scrollbar-width:none}.cg-w::-webkit-scrollbar{display:none}.cg{--d:calc((var(--w,360px) - 46px)/3);grid-template-columns:46px repeat(7,var(--d));min-width:0;width:calc(46px + var(--d)*7)}.cg .hd{scroll-snap-align:start}.cg .tk{padding:7px 6px}.cg .tk b{font-size:12.5px;letter-spacing:-.02em}.cg .sh{right:0;width:34px;height:44px}.cg-n .mv{display:inline}}';
   var PAL = [['#DCE9FB', '#174A8C', '#23426b', '#cfe2fb'], ['#FBE6D4', '#84400F', '#5e3a1f', '#fbdcc0'], ['#E9E1FA', '#51319A', '#443468', '#e2d6fb'], ['#D5EFEC', '#0F5B55', '#1d4d49', '#c4eeea'], ['#F8DFEC', '#8A2459', '#5f2c47', '#fbd3e6'], ['#E8EAC9', '#55590F', '#464a1c', '#eaedc0']];
   var OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="완료"><path d="M20 6 9 17l-5-5"/></svg>';
   var SEND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 14v5h14v-5"/></svg>';
@@ -33,7 +32,6 @@
   function nm(s) { return String(s || '').replace(/\s*실장님?$/, '').trim(); }
   function boss(s) { s = nm(s); return s ? s + ' 실장님' : ''; }
   function extra(t) { return typeof t.notes === 'string' && t.notes.indexOf('[추가청소]') === 0; }
-  function feeOf(t) { return t.status === 'not_needed' ? 0 : Number(t.payout_amount != null ? t.payout_amount : roomCleaningFee(t.rooms && t.rooms.room_number)) || 0; }
   /* 담당자 색: 등록된 순서로 고정. 새 사람이 와도 기존 색은 바뀌지 않습니다. */
   function colors() {
     var o = {}, a = (cachedStaff || []).slice().sort(function (x, y) { return String(x.created_at).localeCompare(String(y.created_at)); });
@@ -63,7 +61,7 @@
     var h = '<div class="cg-w"><div class="cg"><div class="rm"></div>';
     days.forEach(function (d, i) {
       var k = ymd_(d), n = (cleaningTasksByDate[k] || []).length;
-      h += '<div class="hd' + (k === today ? ' td' : '') + (i > 4 ? ' we' : '') + '" data-cg-day="' + k + '"><b>' + d.getDate() + '<span>(' + DOW[i] + ')</span></b>' + (k === today ? '<em>오늘</em>' : '') +
+      h += '<div class="hd' + (k === today ? ' td' : '') + (i > 4 ? ' we' : '') + '" data-cg-day="' + k + '"><b>' + d.getDate() + '<span>' + (k === today ? '오늘' : DOW[i]) + '</span></b>' +
         (n ? '<button type="button" class="sh" data-cg-send="' + k + '" title="안내 카드 받기" aria-label="' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 안내 카드 받기">' + SEND + '</button>' : '') + '</div>';
     });
     rooms.forEach(function (r, ri) {
@@ -71,40 +69,27 @@
       h += '<div class="rm' + l + '">' + esc(r) + '</div>';
       days.forEach(function (d) { var k = ymd_(d); h += '<div class="' + (k === today ? 'td' : '') + l + '">' + (by[r + '|' + k] || []).map(function (t) { return cell(t, col); }).join('') + '</div>'; });
     });
-    return h + '</div></div><div class="cg-n">인원은 청소 뒤 들어올 손님 기준입니다. 칸을 누르면 담당을 고를 수 있습니다.</div>';
+    return h + '</div></div><div class="cg-n">인원은 청소 뒤 들어올 손님 기준입니다. 칸을 누르면 담당을 고를 수 있습니다.<span class="mv"> 옆으로 밀면 다른 날짜가 나옵니다.</span></div>';
   }
+  /* 휴대폰: 3일이 딱 맞게 들어가도록 표 폭을 알려줍니다 */
+  function fit(w) { if (w.clientWidth) w.style.setProperty('--w', w.clientWidth + 'px'); }
   function paint() {
     var ds = week(), k = ymd_(ds[0]), html = table(), lbl = document.getElementById('cal-month-label');
     if (lbl) lbl.textContent = (ds[0].getMonth() + 1) + '월 ' + ds[0].getDate() + '일 – ' + (ds[6].getMonth() + 1) + '월 ' + ds[6].getDate() + '일';
     ['cleaning-week-board', 'cl-mobile'].forEach(function (id) {
       var el = document.getElementById(id); if (!el) return;
       var w = el.querySelector('.cg-w'), x = w ? w.scrollLeft : 0; el.innerHTML = html; w = el.querySelector('.cg-w');
-      var t = w.querySelector('.hd.td');
+      fit(w); var t = w.querySelector('.hd.td');
       w.scrollLeft = shown[id] === k ? x : (t ? t.offsetLeft - w.querySelector('.rm').offsetWidth : 0);
       if (w.clientWidth) shown[id] = k;
     });
     if (window.markUpdated) markUpdated();
     if (!(cachedRooms || []).length && tries++ < 20) setTimeout(paint, 500);   // 객실 목록이 늦게 올 때
   }
-  function summary(tasks) {
-    var el = document.getElementById('cleaning-week-summary'); if (!el) return;
-    var a = (tasks || []).filter(function (t) { return t.status !== 'not_needed'; }), col = colors(), by = {}, none = 0, sum = 0;
-    a.forEach(function (t) {
-      var v = feeOf(t) + Number(t.extra_pay || 0); sum += v;
-      if (!t.assigned_to) { none++; return; }
-      var o = by[t.assigned_to] = by[t.assigned_to] || { n: boss(t.assigned_staff && t.assigned_staff.name) || '담당', c: 0, v: 0 }; o.c++; o.v += v;
-    });
-    var h = '<div class="cg-s"><span><b>청소 ' + a.length + '건</b>' + won(sum) + '원' + '</span>';
-    if (none) h += '<span class="bad">담당 미정 ' + none + '건</span>';
-    Object.keys(by).sort(function (x, y) { return by[y].c - by[x].c; }).forEach(function (id) {
-      var c = col[id] || PAL[PAL.length - 1];
-      h += '<span><i style="background:' + (dark() ? c[3] : c[1]) + '"></i>' + esc(by[id].n) + ' ' + by[id].c + '건' + ' · ' + won(by[id].v) + '원' + '</span>';
-    });
-    el.innerHTML = h + '</div>';
-  }
   window.renderWeekBoard = paint;
   window.renderCleaningMobile_ = function () {};
-  window.updateWeekSummary = summary;
+  window.updateWeekSummary = function () {};   // 금액은 정산 탭(settle.js)에서 봅니다
+  window.cgColor_ = function (id) { return (colors()[id] || PAL[PAL.length - 1])[dark() ? 3 : 1]; };
 
   /* 칸을 누르면 뜨는 담당 고르기. 저장하는 값은 기존 상세 창과 같습니다. */
   var pick = null;
@@ -167,7 +152,7 @@
       save(t, patch, function () { var s = (cachedStaff || []).find(function (x) { return x.id === sid; }); t.assigned_staff = s ? { name: s.name } : null; });
     });
   }
-  window.addEventListener('resize', function () { if (pick && !pick.el.contains(document.activeElement)) closePick(); });
+  window.addEventListener('resize', function () { document.querySelectorAll('.cg-w').forEach(fit); if (pick && !pick.el.contains(document.activeElement)) closePick(); });
 
   var sec = document.getElementById('view-cleaning');
   sec.addEventListener('click', function (e) {
@@ -178,5 +163,5 @@
   var st = document.createElement('style'); st.textContent = css; document.head.append(st);
   [['cleaning-week-card-btn', '주간 카드'], ['cleaning-week-excel-btn', '엑셀'], ['cleaning-add-btn', '청소 추가'], ['cleaning-refresh-btn', '새로고침']].forEach(function (x) { var b = document.getElementById(x[0]); if (b) b.textContent = x[1]; });
   var sub = sec.querySelector('.page-subtitle'); if (sub) sub.textContent = '예약이 들어오면 청소가 자동으로 잡힙니다.';
-  new MutationObserver(function () { if (document.querySelector('.cg-s')) cleaningRefreshLocal_(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  new MutationObserver(function () { if (document.querySelector('.cg-w')) cleaningRefreshLocal_(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 })();
