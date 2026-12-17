@@ -1,5 +1,5 @@
 /* [2026-12-17] 예약 점검 버튼 — 누르면 호스택스와 어드민 예약을 대조합니다. 읽기만 하고 아무것도 바꾸지 않습니다.
-   비교는 DB 함수 hostex_check() 가 합니다 (hostex_compare 뷰 + 마지막 확인 시각 + 직접 봐야 하는 부킹닷컴 예약). */
+   비교는 DB 함수 hostex_check() 가 합니다 (hostex_compare 뷰 + 마지막 확인 시각). */
 (function () {
   'use strict';
   var CH = { 'booking.com': '부킹닷컴', booking: '부킹닷컴', airbnb: '에어비앤비', agoda: '아고다', expedia: '익스피디아', hostex_direct: '호스택스 직접 입력' };
@@ -16,14 +16,13 @@
     '.rck{display:flex;flex-direction:column;width:100%;max-width:560px;max-height:88vh;border-radius:14px;background:var(--surface);color:var(--text);overflow:hidden;word-break:keep-all}' +
     '.rck-h{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--border);font-size:17px;font-weight:700}.rck-h button{margin-left:auto;min-width:44px;min-height:40px;border:0;background:none;color:var(--text-soft);font:inherit;font-size:14px;cursor:pointer}' +
     '.rck-b{padding:18px;overflow-y:auto;font-size:14.5px;line-height:1.6}.rck-s{font-size:19px;font-weight:700;line-height:1.4}.rck-s.ok{color:#15803D}.rck-s.bad{color:#B42318}html[data-theme="dark"] .rck-s.ok{color:#7fc06c}html[data-theme="dark"] .rck-s.bad{color:#ff9a8d}' +
-    '.rck-m{margin-top:2px;color:var(--text-soft);font-size:13.5px}.rck-g{margin-top:18px}.rck-g b{font-size:15px}.rck-r{padding:10px 0;border-bottom:1px solid var(--border)}.rck-r div{color:var(--text-soft);font-size:13.5px}' +
-    '.rck summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}.rck details{margin-top:18px;border-top:1px solid var(--border)}' +
+    '.rck-m{margin-top:2px;color:var(--text-soft);font-size:13.5px}.rck-i{border-top:1px solid var(--border);padding-bottom:2px}.rck-i:first-of-type{margin-top:14px}.rck-i[open]{padding-bottom:16px}.rck-l{flex:none}.rck-t{font-weight:700}.rck-k{margin-left:auto;color:#B42318;font-size:13.5px;font-weight:600}html[data-theme="dark"] .rck-k{color:#ff9a8d}.rck-x{flex:none;width:22px;height:22px;border-radius:50%;background:#B42318;color:#fff;font-size:14px;font-weight:800;line-height:22px;text-align:center}.rck-go{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:0 16px;border-radius:9px;background:#1D4ED8;color:#fff;font-weight:700;text-decoration:none}' +
+    '.rck summary{min-height:56px;padding:12px 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;cursor:pointer;list-style:none}.rck summary::-webkit-details-marker{display:none}' +
     '#rck-btn{flex:none;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-8px -8px -8px 0;padding:0;border:0;border-radius:50%;background:none;color:var(--text);cursor:pointer}#rck-btn:hover{background:rgba(127,127,127,.14)}#rck-btn:focus-visible{outline:2px solid #2563EB;outline-offset:-4px}' +
     '#rck-btn svg{width:22px;height:22px}#rck-btn:disabled svg{animation:rck-spin .9s linear infinite}@keyframes rck-spin{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#rck-btn:disabled svg{animation:none;opacity:.4}}';
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function won(n) { return n == null ? '없음' : Math.round(n).toLocaleString('ko-KR') + '원'; }
   function md(d) { return d ? d.slice(5).replace('-', '/') : '?'; }
-  function line(x) { return (CH[x.channel_type] || x.channel_type) + ' · ' + (x.room ? x.room + '호 · ' : '') + md(x.checkin_date) + ' ~ ' + md(x.checkout_date); }
 
   var card = document.querySelector('#new-arrivals-card .data-card-header');
   if (!card || typeof db === 'undefined') return;
@@ -39,7 +38,7 @@
   });
 
   function show(d) {
-    var bg = el('div', 'rck-bg'), box = el('div', 'rck'), h = el('div', 'rck-h', '예약 점검'), b = el('div', 'rck-b'), x = el('button', '', '닫기');
+    var bg = el('div', 'rck-bg'), box = el('div', 'rck'), h = el('div', 'rck-h', '예약 점검 결과'), b = el('div', 'rck-b'), x = el('button', '', '닫기');
     bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true'); bg.setAttribute('aria-label', '예약 점검');
     function close() { bg.remove(); document.removeEventListener('keydown', esc); btn.focus(); }
     function esc(e) { if (e.key === 'Escape') close(); }
@@ -49,27 +48,22 @@
     else {
       var min = Math.max(0, Math.floor((Date.now() - Date.parse(d.last_sync)) / 60000)), stale = min > 10, bad = d.issues.length;
       b.append(stale ? el('div', 'rck-s bad', '호스택스 연결이 ' + (min < 120 ? min + '분' : Math.floor(min / 60) + '시간') + '째 멈췄습니다')
-        : bad ? el('div', 'rck-s bad', '맞지 않는 예약이 ' + bad + '건 있습니다') : el('div', 'rck-s ok', '호스택스와 어드민이 모두 같습니다'));
-      b.append(el('div', 'rck-m', stale ? '아래 결과는 멈추기 전 기준입니다. 그 뒤 들어온 예약은 빠져 있을 수 있습니다.'
-        : '앞으로 묵을 예약 ' + d.checked + '건을 대조했습니다. 호스택스를 ' + (min < 1 ? '방금' : min + '분 전') + ' 확인했습니다.'));
-      var by = {}; d.issues.forEach(function (i) { (by[i.issue] = by[i.issue] || []).push(i); });
-      Object.keys(by).forEach(function (k) {
-        var g = el('div', 'rck-g'); g.append(el('b', '', k + ' ' + by[k].length + '건'), el('div', 'rck-m', HOW[k] || ''));
-        by[k].forEach(function (i) {
-          var r = el('div', 'rck-r', line(i)), t = '예약번호 ' + (i.channel_booking_code || '없음');
-          if (k === '객실 다름') t += ' · 호스택스 ' + (i.hostex_room || '미정') + ' / 어드민 ' + (i.admin_room || '미정');
-          if (k === '날짜 다름') t += ' · 위 날짜는 호스택스 기준';
-          if (k === '금액 다름') t += ' · 호스택스 ' + won(i.hostex_amount) + ' / 어드민 ' + won(i.admin_amount);
-          r.append(el('div', '', t)); g.append(r);
-        });
-        b.append(g);
+        : bad ? el('div', 'rck-s bad', bad + '건 확인이 필요합니다') : el('div', 'rck-s ok', '총 ' + d.checked + '건 일치'));
+      if (stale) b.append(el('div', 'rck-m', '아래 결과는 멈추기 전 기준입니다. 그 뒤 들어온 예약은 빠져 있을 수 있습니다.'));
+      /* 안 맞는 예약만: 채널 · 느낌표. 누르면 이유가 열리고 호스택스로 바로 간다 */
+      d.issues.forEach(function (i) {
+        var k = i.issue, code = i.channel_booking_code, g = el('details', 'rck-i'), u = el('summary'), w = el('span', 'rck-l'), q = el('span', 'rck-x', '!'), t = '';
+        if (typeof channelLogo_ === 'function') w.innerHTML = channelLogo_(CH[i.channel_type] || ''); else w.textContent = CH[i.channel_type] || '';
+        q.setAttribute('aria-hidden', 'true'); u.append(w, el('span', 'rck-t', (i.room ? i.room + '호 · ' : '') + md(i.checkin_date) + ' ~ ' + md(i.checkout_date)), el('span', 'rck-k', k), q);
+        if (k === '객실 다름') t = '호스택스 ' + (i.hostex_room || '미정') + ' / 어드민 ' + (i.admin_room || '미정');
+        if (k === '날짜 다름') t = '위 날짜는 호스택스 기준입니다.';
+        if (k === '금액 다름') t = '호스택스 ' + won(i.hostex_amount) + ' / 어드민 ' + won(i.admin_amount);
+        var go = el('a', 'rck-go', '호스택스에서 확인'); go.href = 'https://hostex.io/app/reservations'; go.target = '_blank'; go.rel = 'noopener noreferrer';
+        g.append(u, el('div', 'rck-m', HOW[k] || ''));
+        if (t) g.append(el('div', 'rck-m', t));
+        if (code) { g.append(el('div', 'rck-m', '예약번호 ' + code + ' (버튼을 누르면 복사됩니다)')); go.addEventListener('click', function () { try { navigator.clipboard.writeText(code); } catch (e) {} }); }
+        g.append(go); b.append(g);
       });
-      if (d.manual.length) {
-        var de = el('details'); de.append(el('summary', '', '부킹닷컴에서 직접 확인할 예약 ' + d.manual.length + '건'),
-          el('div', 'rck-m', '호스택스 연결 전에 들어온 예약이라 취소돼도 자동으로 넘어오지 않을 수 있습니다. 부킹닷컴에서 취소되지 않았는지 봐주세요.'));
-        d.manual.forEach(function (i) { var r = el('div', 'rck-r', line(i)); r.append(el('div', '', '예약번호 ' + i.channel_booking_code)); de.append(r); });
-        b.append(de);
-      }
     }
     document.body.append(bg); x.focus();
   }
