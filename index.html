@@ -1473,7 +1473,7 @@ async function checkSessionExpiry() {
       msg += '\n\n다시 로그인해주세요.';
     }
     clearSessionData();
-    await db.auth.signOut();
+    await db.auth.signOut({ scope: 'local' });
     document.body.classList.remove('cleaner-mode');
     alert(msg);
     showLogin();
@@ -3513,7 +3513,7 @@ $('#login-form').addEventListener('submit', async (e) => {
 $('#logout-btn').addEventListener('click', async () => {
   logEvent('logout', `로그아웃 (${cachedUserEmail || '?'})`, { actor: cachedUserEmail });
   clearSessionData();
-  await db.auth.signOut();
+  await db.auth.signOut({ scope: 'local' });
   document.body.classList.remove('cleaner-mode');
   showLogin();
 });
@@ -3523,7 +3523,7 @@ document.addEventListener('click', async (e) => {
     if (!(await showConfirm('로그아웃 하시겠습니까?'))) return;
     logEvent('logout', `청소사 로그아웃 (${cachedUserEmail || '?'})`, { actor: cachedUserEmail });
     clearSessionData();
-    await db.auth.signOut();
+    await db.auth.signOut({ scope: 'local' });
     document.body.classList.remove('cleaner-mode');
     showLogin();
   }

@@ -1208,7 +1208,7 @@ async function doLogin(){
 }
 $('#loginBtn').addEventListener('click',doLogin);
 $('#pw').addEventListener('keydown',e=>{ if(e.key==='Enter') doLogin(); });
-$('#logoutBtn').addEventListener('click',async()=>{ await db.auth.signOut(); location.reload(); });
+$('#logoutBtn').addEventListener('click',async()=>{ await db.auth.signOut({ scope: 'local' }); location.reload(); });
 const _bb=$('#backBtn'); if(_bb) _bb.addEventListener('click',()=>{
   // 모바일에서 채팅을 연 상태면 목록으로, 그 외엔 어드민으로
   if(document.body.classList.contains('chat') && window.matchMedia('(max-width:640px)').matches){
@@ -1465,7 +1465,7 @@ async function start(){
   // 상담 허용 목록 확인 — 미허용 계정은 접근 차단
   const {data:allowed}=await db.rpc('is_console_staff');
   if(!allowed){
-    await db.auth.signOut();
+    await db.auth.signOut({ scope: 'local' });
     if(listTimer) clearInterval(listTimer);
     document.body.classList.remove('ready-app'); document.body.classList.add('ready-login'); $('#app').style.display='none'; $('#login').style.display='flex';
     $('#loginErr').textContent='이 계정은 상담 콘솔 접근 권한이 없습니다. 관리자에게 문의하세요.';
@@ -1844,7 +1844,7 @@ async function refreshList(first){
   { const lo=list.querySelector('#topbar-logout');
     if(lo) lo.addEventListener('click', async e=>{
       e.stopPropagation();
-      await db.auth.signOut(); location.reload();
+      await db.auth.signOut({ scope: 'local' }); location.reload();
     }); }
   /* [2026-09-09] 알림 버튼 — 로그아웃과 같은 이유로 매번 다시 붙입니다. */
   { const nb=list.querySelector('#topbar-notif');

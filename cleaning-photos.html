@@ -457,7 +457,7 @@ async function revoke(id){
   if(error) return alert('실패: '+error.message); renderLinks();
 }
 start();
-const lo=document.getElementById('logoutBtn'); if(lo) lo.onclick=async()=>{ await db.auth.signOut(); location.href='/'; };
+const lo=document.getElementById('logoutBtn'); if(lo) lo.onclick=async()=>{ await db.auth.signOut({ scope: 'local' }); location.href='/'; };
 </script>
 <script src="/passkey-login.js?v=20261217b"></script>
 </body>
