@@ -31,9 +31,9 @@
 
   var sec = document.createElement('section');
   sec.id = 'view-guide'; sec.style.display = 'none';
-  sec.innerHTML = '<div class="gb-top"><h1>매뉴얼북</h1><div class="gb-btns"><button type="button" class="btn btn-secondary" id="gb-pdf">PDF 받기</button><button type="button" class="btn btn-secondary" id="gb-close">닫기</button></div></div><div id="gb-msg"></div><iframe id="gb-frame" title="StayBUT 매뉴얼북" hidden></iframe>';
+  sec.innerHTML = '<div class="gb-top"><h1>매뉴얼북</h1><div class="gb-btns"><button type="button" class="btn btn-secondary" id="gb-close">닫기</button></div></div><div id="gb-msg"></div><iframe id="gb-frame" title="StayBUT 매뉴얼북" hidden></iframe>';
   main.append(sec);
-  var msg = sec.querySelector('#gb-msg'), frame = sec.querySelector('#gb-frame'), pdf = sec.querySelector('#gb-pdf');
+  var msg = sec.querySelector('#gb-msg'), frame = sec.querySelector('#gb-frame');
 
   // 틀 높이를 화면에 남은 만큼으로 맞춥니다 (휴대폰은 아래 메뉴만큼 뺌)
   function fit() {
@@ -81,18 +81,6 @@
     }
     busy = false; fit();
   }
-  pdf.onclick = async function () {
-    if (pdf.disabled) return;
-    pdf.disabled = true; pdf.textContent = '받는 중';
-    var label = 'PDF 받기';
-    try {
-      var u = URL.createObjectURL(new Blob([await get('guidebook.pdf')], { type: 'application/pdf' }));
-      var a = document.createElement('a'); a.href = u; a.download = 'StayBUT_매뉴얼북.pdf';
-      document.body.append(a); a.click(); a.remove();
-      setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
-    } catch (e) { label = '다시 받기'; }
-    pdf.disabled = false; pdf.textContent = label;
-  };
 
   var back = 'dashboard';
   function show() {
