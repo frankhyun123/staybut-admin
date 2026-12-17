@@ -21,7 +21,7 @@
     if (a.error || !a.data) return ask();
     if (a.data.open) return load();
     var s = await db.auth.getSession();
-    if (s.data && s.data.session && !a.data.owner) return lock('이 계정으로는 들어올 수 없습니다', '요금 관리는 대표 계정만 쓸 수 있습니다.', false);
+    if (s.data && s.data.session && !a.data.owner) return lock('이 계정으로는 들어올 수 없습니다', 'StayBUT CMS는 성수 계정만 쓸 수 있습니다.', false);
     ask();
   }
   $('lock-b').addEventListener('click', async function () {
