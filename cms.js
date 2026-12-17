@@ -15,11 +15,12 @@
 
   /* ── 잠금 ── */
   function lock(t, m, b) { document.body.classList.add('locked'); if (sheet.open) sheet.close(); main.textContent = ''; D = null; $('lock-t').textContent = t; $('lock-m').textContent = m; $('lock-b').hidden = !b; $('lock-b').disabled = false; }
-  function ask() { lock('얼굴이나 지문으로 열어주세요', '가격을 다루는 화면이라 들어올 때 한 번 더 확인합니다. 한 번 확인하면 12시간 동안 열려 있습니다.', true); }
+  function ask() { lock('얼굴이나 지문으로 열어주세요', '가격을 다루는 화면이라 들어올 때 한 번 더 확인합니다. 1시간이 지나면 다시 확인합니다.', true); }
   async function enter() {
     var a; try { a = await db.rpc('cms_access'); } catch (e) { a = { error: e }; }
     if (a.error || !a.data) return ask();
     if (a.data.open) return load();
+    if (a.data.wait) return lock('승인이 필요한 기기입니다', '새로 등록한 기기는 바로 쓸 수 없습니다. 이미 쓰던 기기로 CMS에 들어가 설정 맨 아래에서 이 기기를 승인해 주세요. 승인한 뒤 아래 버튼을 눌러 다시 확인하면 열립니다.', true);
     var s = await db.auth.getSession();
     if (s.data && s.data.session && !a.data.owner) return lock('이 계정으로는 들어올 수 없습니다', 'StayBUT CMS는 성수 계정만 쓸 수 있습니다.', false);
     ask();
@@ -30,6 +31,11 @@
     if (r.error) { $('lock-m').textContent = '확인되지 않았습니다. 다시 눌러주세요. 얼굴이나 지문이 안 되면 기기 잠금번호로 할 수 있습니다.'; return; }
     lock('여는 중입니다', '잠시만 기다려 주세요.', false); enter();
   });
+  /* 가격·설정·기기를 바꿀 때마다 얼굴이나 지문을 새로 확인한다. 서버도 5분 안의 확인만 받는다 */
+  async function face() {
+    var r; try { r = await db.auth.signInWithPasskey(); } catch (e) { r = { error: e }; } if (r.error) return '확인되지 않아 바꾸지 않았습니다. 다시 눌러주세요.';
+    try { r = await db.rpc('cms_fresh'); } catch (e) { r = { error: e }; } return r.data === true ? '' : '승인된 기기가 아니어서 바꾸지 않았습니다.';
+  }
   async function load() {
     var r; try { r = await db.rpc('cms_board'); } catch (e) { r = { error: e }; }
     if (r.error) {
@@ -231,15 +237,32 @@
     b.addEventListener('click', async function () {
       var o = {}, bad = false; Object.keys(inp).forEach(function (n) { var v = inp[n].value.replace(/[^\d]/g, ''); o[n] = +v; if (+v < 80000 || +v > 2000000) bad = true; });
       if (bad) { m.className = 'up'; m.textContent = '최저가는 8만 원 이상으로 적어주세요.'; return; }
-      b.disabled = true; var r; try { r = await db.rpc('cms_save', { p_floors: o, p_skip: skip }); } catch (e) { r = { error: e }; } b.disabled = false;
+      b.disabled = true; m.className = ''; m.textContent = '얼굴이나 지문을 확인해 주세요.'; var f = await face(); if (f) { b.disabled = false; m.className = 'up'; m.textContent = f; return; }
+      var r; try { r = await db.rpc('cms_save', { p_floors: o, p_skip: skip }); } catch (e) { r = { error: e }; } b.disabled = false;
       if (r.error && /cms_locked/.test(r.error.message || '')) return ask();
       m.className = r.error ? 'up' : ''; m.textContent = r.error ? '저장하지 못했습니다. 다시 눌러주세요.' : '저장했습니다.';
       if (!r.error) { D.floors = o; D.skip = skip.slice(); var q = await db.rpc('cms_board'); if (!q.error) D = q.data; }
     });
     var ul = el('ul', 'rules'); ['평소보다 20%p 넘게 느리면 5%, 30%p 넘으면 10%, 45%p 넘으면 15% 내리기를 추천합니다.', '내리기는 숙박 7일 전부터 추천합니다. 금·토는 2일 전부터만 추천합니다.', '평소보다 15%p 이상 빨리 차면 5% 올리기를 추천합니다.', '어제나 오늘 내린 가격은 하루 지켜봅니다.'].forEach(function (x) { ul.append(el('li', '', x)); });
-    add(main, f, el('h2', '', '추천하지 않을 날'), el('p', 'hint', '연휴처럼 직접 정할 날짜입니다.'), c, add(el('div', 'save'), b, m), el('h2', '', '추천 규칙'), ul);
+    var dv = el('div', 'rows');
+    add(main, f, el('h2', '', '추천하지 않을 날'), el('p', 'hint', '연휴처럼 직접 정할 날짜입니다.'), c, add(el('div', 'save'), b, m), el('h2', '', '추천 규칙'), ul, el('h2', '', '들어올 수 있는 기기'), el('p', 'hint', '승인한 기기에서만 CMS가 열립니다. 새 기기는 어드민에서 먼저 등록한 뒤 여기서 승인합니다.'), dv); devs(dv);
   }
-  var ERR = { locked: '확인 시간이 지났습니다. 화면을 새로고침하고 다시 열어주세요.', refused: '호스택스가 가격 수정을 받지 않았습니다. 호스택스 오픈 API 설정에서 쓰기가 켜져 있는지 확인해 주세요. 가격은 그대로입니다.', changed: '그 사이 호스택스 가격이 바뀌었습니다. 닫았다가 다시 열어주세요.', floor: '최저가보다 낮습니다.', step: '한 번에 30%까지만 바꿀 수 있습니다.', same: '지금과 같은 가격입니다.', no_price: '호스택스 가격을 읽지 못했습니다. 잠시 뒤 다시 해주세요.', not_open: '호스택스에서 판매가 닫힌 날입니다.' };
+  async function devs(box, note) {
+    var r; try { r = await db.rpc('cms_devices'); } catch (e) { r = { error: e }; } if (!box.isConnected) return; box.textContent = '';
+    if (r.error) { box.append(el('p', 'note', '기기를 불러오지 못했습니다. 새로고침해 주세요.')); return; }
+    var n = r.data.filter(function (x) { return x.ok; }).length, m = el('p', 'note', note || ''); m.setAttribute('role', 'status');
+    r.data.forEach(function (x) {
+      var at = new Date(x.at), q = el('div', 'row dev'), b = el('button', 'btn' + (x.ok ? '' : ' main'), x.ok ? '승인 취소' : '승인'), sure = false; b.type = 'button'; b.hidden = x.ok && n < 2;
+      b.addEventListener('click', async function () {
+        if (!sure) { sure = true; b.textContent = x.ok ? '정말 취소' : '내 기기 맞음'; m.textContent = x.ok ? '취소하면 이 기기로는 CMS에 들어올 수 없습니다.' : '본인이나 팀장님이 등록한 기기인지 확인하고 한 번 더 눌러주세요.'; return; }
+        b.disabled = true; var f = await face(), z = f ? null : await db.rpc('cms_device_set', { p_id: x.id, p_ok: !x.ok });
+        devs(box, f || (z.error ? '바꾸지 못했습니다. 다시 눌러주세요.' : x.ok ? '승인을 취소했습니다.' : '승인했습니다.'));
+      });
+      box.append(add(q, el('b', '', x.name || '이름 없는 기기'), el('span', '', (at.getMonth() + 1) + '/' + at.getDate() + ' 등록 · ' + (x.ok ? '승인됨' : '승인 대기')), b));
+    });
+    box.append(m);
+  }
+  var ERR = { locked: '확인 시간이 지났습니다. 닫고 다시 해주세요. 가격은 그대로입니다.', refused: '호스택스가 가격 수정을 받지 않았습니다. 호스택스 오픈 API 설정에서 쓰기가 켜져 있는지 확인해 주세요. 가격은 그대로입니다.', changed: '그 사이 호스택스 가격이 바뀌었습니다. 닫았다가 다시 열어주세요.', floor: '최저가보다 낮습니다.', step: '한 번에 30%까지만 바꿀 수 있습니다.', same: '지금과 같은 가격입니다.', no_price: '호스택스 가격을 읽지 못했습니다. 잠시 뒤 다시 해주세요.', not_open: '호스택스에서 판매가 닫힌 날입니다.' };
   function open(r) {
     var mv = r.action === 'down' || r.action === 'up', fl = +D.floors[r.room_number], now = r.guest_now, sure = false, busy = false;
     head(day(r.stay_date) + ' · ' + r.room_number + '호');
@@ -257,8 +280,10 @@
     i.addEventListener('input', calc); i.addEventListener('blur', function () { if (val()) i.value = val().toLocaleString('ko-KR'); }); no.addEventListener('click', calc);
     b.addEventListener('click', async function () {
       if (busy) return; var v = val();
-      if (!sure) { sure = true; no.hidden = false; b.textContent = '네, 바꿉니다'; m.className = 'msg'; m.textContent = won(now) + '에서 ' + won(v) + '으로 바꿉니다. 네 채널에 바로 반영됩니다.'; return; }
-      busy = true; b.disabled = i.disabled = true; no.hidden = true; b.textContent = '보내는 중입니다'; m.textContent = '채널에 들어갔는지 확인까지 20초쯤 걸립니다.';
+      if (!sure) { sure = true; no.hidden = false; b.textContent = '얼굴 확인하고 바꾸기'; m.className = 'msg'; m.textContent = won(now) + '에서 ' + won(v) + '으로 바꿉니다. 얼굴이나 지문을 확인하면 네 채널에 바로 반영됩니다.'; return; }
+      busy = true; b.disabled = i.disabled = true; no.hidden = true; b.textContent = '확인 중입니다'; var f = await face();
+      if (f) { busy = false; b.disabled = i.disabled = false; no.hidden = false; b.textContent = '얼굴 확인하고 바꾸기'; m.className = 'msg up'; m.textContent = f; return; }
+      b.textContent = '보내는 중입니다'; m.textContent = '채널에 들어갔는지 확인까지 20초쯤 걸립니다.';
       var q, x; try { q = await db.functions.invoke('cms-apply', { body: { date: r.stay_date, room: r.room_number, guest: v, guest_now: now } }); x = q.data; if (q.error) x = q.error.context && q.error.context.json ? await q.error.context.json() : null; } catch (e) { x = null; }
       if (x && x.sent && !x.sent.length) x = { error: 'refused' };
       busy = false; b.hidden = true; ch.hidden = true; H = {};

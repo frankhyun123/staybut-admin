@@ -1,4 +1,4 @@
-/* [2026-12-17] 맨 위 CMS 옆 '가이드북' 버튼. 내용은 이 파일에 없습니다.
+/* [2026-12-17] 맨 위 CMS 옆 '매뉴얼북' 버튼. 내용은 이 파일에 없습니다.
    Supabase 비공개 보관함(guidebook)에서 로그인한 계정으로만 받아 옵니다.
    화면은 별도 틀(iframe) 안에 그려서 어드민과 CSS·스크립트가 섞이지 않습니다.
    이 파일과 index.html 의 한 줄을 빼면 예전 화면으로 돌아갑니다. */
@@ -26,12 +26,12 @@
 
   var btn = document.createElement('button');
   btn.type = 'button'; btn.id = 'guide-go'; btn.setAttribute('aria-pressed', 'false');
-  btn.innerHTML = '가이드북';
+  btn.innerHTML = '매뉴얼북';
   (document.getElementById('cms-go') || seg).before(btn);
 
   var sec = document.createElement('section');
   sec.id = 'view-guide'; sec.style.display = 'none';
-  sec.innerHTML = '<div class="gb-top"><h1>가이드북</h1><div class="gb-btns"><button type="button" class="btn btn-secondary" id="gb-pdf">PDF 받기</button><button type="button" class="btn btn-secondary" id="gb-close">닫기</button></div></div><div id="gb-msg"></div><iframe id="gb-frame" title="StayBUT 가이드북" hidden></iframe>';
+  sec.innerHTML = '<div class="gb-top"><h1>매뉴얼북</h1><div class="gb-btns"><button type="button" class="btn btn-secondary" id="gb-pdf">PDF 받기</button><button type="button" class="btn btn-secondary" id="gb-close">닫기</button></div></div><div id="gb-msg"></div><iframe id="gb-frame" title="StayBUT 매뉴얼북" hidden></iframe>';
   main.append(sec);
   var msg = sec.querySelector('#gb-msg'), frame = sec.querySelector('#gb-frame'), pdf = sec.querySelector('#gb-pdf');
 
@@ -61,7 +61,7 @@
   }
   async function load() {
     if (ready || busy) { fit(); return; }
-    busy = true; frame.hidden = true; msg.hidden = false; msg.textContent = '가이드북을 불러오는 중입니다.';
+    busy = true; frame.hidden = true; msg.hidden = false; msg.textContent = '매뉴얼북을 불러오는 중입니다.';
     try {
       var html = await (await get('guidebook.html')).text();
       frameUrl = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
@@ -76,7 +76,7 @@
       };
       frame.src = frameUrl; msg.hidden = true; frame.hidden = false; ready = true;
     } catch (e) {
-      msg.innerHTML = '가이드북을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.<br><button type="button" class="btn btn-secondary">다시 불러오기</button>';
+      msg.innerHTML = '매뉴얼북을 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.<br><button type="button" class="btn btn-secondary">다시 불러오기</button>';
       msg.querySelector('button').onclick = load;
     }
     busy = false; fit();
@@ -87,7 +87,7 @@
     var label = 'PDF 받기';
     try {
       var u = URL.createObjectURL(new Blob([await get('guidebook.pdf')], { type: 'application/pdf' }));
-      var a = document.createElement('a'); a.href = u; a.download = 'StayBUT_가이드북.pdf';
+      var a = document.createElement('a'); a.href = u; a.download = 'StayBUT_매뉴얼북.pdf';
       document.body.append(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
     } catch (e) { label = '다시 받기'; }
@@ -107,7 +107,7 @@
   sec.querySelector('#gb-close').onclick = close;
   new MutationObserver(function () { if (sec.style.display === 'none') btn.setAttribute('aria-pressed', 'false'); }).observe(sec, { attributes: true, attributeFilter: ['style'] });
   addEventListener('hashchange', function () { if (location.hash === '#guide') show(); });
-  var first = location.hash === '#guide';   // 가이드북을 보다가 새로고침하면 그대로 다시 엽니다
+  var first = location.hash === '#guide';   // 매뉴얼북을 보다가 새로고침하면 그대로 다시 엽니다
 
   // 로그아웃하면 받아 둔 내용도 지웁니다
   db.auth.onAuthStateChange(function (ev, ses) {
