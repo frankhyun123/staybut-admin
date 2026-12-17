@@ -1387,7 +1387,7 @@ const SUPABASE_URL = 'https://ijvfwajtotbqfxpdlcal.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_NMLr44iM9YQ7QsswludEqA_QSVes1IE';
 // window.supabase는 CDN에서 가져온 라이브러리이고, 우리가 만드는 클라이언트는 db로 명명
 const { createClient } = window.supabase;
-const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { experimental: { passkey: true } } });   // [2026-12-17] 얼굴·지문 로그인
 /* 「객실수리」를 예약 통계에서 빼는 장치          [2026-09-18] · 저희 시스템에는 객실을 막는 전용 표가 없어서, 수리·점검도 예약 표 · (bookings)에 한 줄로 넣습니다. 구분은 source = 'maintenance' 입니다. · 문제는 예약을 읽는 곳이 어드민 안에만 70군데가 넘는다는 점입니다. · (매출·점유율·체크인 목록·챗봇·엑셀 …) 한 군데라도 빠뜨리면 · 「수리인데 예약 1건으로 잡히는」 숫자가 생깁니다. · 그래서 한 곳에서 막습니다 — bookings 를 **읽을 때**는 항상 · 수리를 제외합니다. 넣기·고치기·지우기에는 영향이 없습니다. · 수리 막대를 그려야 하는 타임라인만 dbAll 을 써서 전부 읽습니다. */
 const dbAll = { from: db.from.bind(db) };      // 수리까지 전부 (타임라인 전용)
 (function hideMaintenanceFromReads_() {
@@ -12149,6 +12149,7 @@ async function renderDashChannelRevenue() {
 <script src="/arcade.js?v=20261210-3"></script>
 <script src="/calendar.js?v=20261215b"></script>
 <script src="/check.js?v=20261217b"></script>
+<script src="/passkey.js?v=20261217"></script>
 <script src="/clean.js?v=20261217d"></script>
 <script src="/settle.js?v=20261217b"></script>
 <script src="/shell.js?v=20261217d"></script>
