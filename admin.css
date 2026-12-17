@@ -112,7 +112,7 @@
     input[type="checkbox"], input[type="radio"] { -webkit-appearance: auto; appearance: auto; width: 16px; height: 16px; cursor: pointer; accent-color: #16161b; flex: none; }
     /* 터치 디바이스에서 hover 효과 제거 (sticky hover 방지) */
     @media (hover: none) {
-      *:hover { all: revert; }
+      /* [2026-12-17] *:hover { all: revert } 를 뺐습니다. 터치하는 순간 html·body 까지 초기화돼 글꼴이 바뀌고 오른쪽이 잘렸습니다. */
     }
     /* 이미지 표준화 */
     img { max-width: 100%; height: auto; display: block; -webkit-user-drag: none; user-select: none; }
