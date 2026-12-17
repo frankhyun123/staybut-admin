@@ -1438,7 +1438,7 @@ function analysisRender() {
   let goalBandHtml = '';
   if (analysisView !== 'all') {
     const _gmo = parseInt(analysisView.split('-')[1], 10);
-    const goal = (analysisView in window.__goalOverride) ? window.__goalOverride[analysisView] : (_gmo >= 8 ? 24000000 : null);
+    const goal = (analysisView in window.__goalOverride) ? window.__goalOverride[analysisView] : null;   // [2026-12-17] 목표치 표시 안 함
     if (goal && goal > 0) {
       const gpct = Math.min(100, revTotal / goal * 100);
       const gleft = goal - revTotal;

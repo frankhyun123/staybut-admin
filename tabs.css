@@ -1,0 +1,11 @@
+/* [2026-12-17] 휴대폰 하단 탭을 앱처럼. 이 파일을 빼면 예전 화면으로 돌아갑니다. */
+@media (max-width:768px) {
+  html:not([data-skin="arcade"]) body:not(.cleaner-mode) .sidebar { left:0 !important; right:0 !important; bottom:0 !important; width:auto !important; margin:0 !important; max-width:none !important; border:0 !important; border-top:1px solid var(--border) !important; border-radius:0 !important; background:var(--surface) !important; box-shadow:none !important; padding:6px 4px calc(6px + env(safe-area-inset-bottom)) !important; gap:0 !important; }
+  html:not([data-skin="arcade"]) body:not(.cleaner-mode) .sidebar .nav-item[data-view],
+  html:not([data-skin="arcade"]) body:not(.cleaner-mode) .sidebar #nav-console { position:relative; background:transparent !important; color:var(--text-soft) !important; border:0 !important; border-radius:0 !important; box-shadow:none !important; font-size:11px !important; font-weight:500 !important; min-height:50px !important; padding:5px 0 !important; gap:4px !important; }
+  html:not([data-skin="arcade"]) body:not(.cleaner-mode) .sidebar .nav-item[data-view].active { background:transparent !important; color:#2563EB !important; font-weight:700 !important; }
+  html[data-theme="dark"]:not([data-skin="arcade"]) body:not(.cleaner-mode) .sidebar .nav-item[data-view].active { color:#8fbde8 !important; }
+  html:not([data-skin="arcade"]) body:not(.cleaner-mode) .sidebar .nav-item .nav-ico { width:23px !important; height:23px !important; }
+  /* 탭 숫자 표시는 아이콘 오른쪽 위에 */
+  html:not([data-skin="arcade"]) body:not(.cleaner-mode) .sidebar .nav-item[data-view] [id*="badge"] { position:absolute !important; top:1px !important; left:calc(50% + 5px) !important; right:auto !important; bottom:auto !important; margin:0 !important; }
+}

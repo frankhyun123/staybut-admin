@@ -291,6 +291,7 @@
   </style>
   <!-- [2026-12-10] 아케이드 모드 전용 스타일 — html[data-skin="arcade"] 일 때만 적용됩니다 · ?v= 는 고칠 때마다 올려 주세요 (브라우저가 예전 파일을 붙잡고 있지 않게) -->
   <link rel="stylesheet" href="/arcade.css?v=20261210-3">
+  <link rel="stylesheet" href="/tabs.css?v=20261217">
 </head>
 <body>
   <!-- 로그인 화면                                                      -->
@@ -359,8 +360,6 @@
         <div class="nav-item" data-view="cleaning"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 3.5 9 9"/><path d="M7.5 7.5 4 11l9 9 3.5-3.5z"/><path d="M13 5.5 18.5 11"/></svg><span class="nl-full">청소 관리</span><span class="nl-short">청소</span></div>
         <a class="nav-item" href="/cleaning-photos.html" id="nav-cleaning-photos" style="text-decoration:none;"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="nl-full">청소 사진·링크</span><span class="nl-short">사진</span></a>
         <a class="nav-item" href="/console.html" id="nav-console" style="text-decoration:none;"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5c0 4.1-3.8 7.5-8.5 7.5-1.1 0-2.2-.2-3.1-.5L4 20.5l1.2-3.4A7.1 7.1 0 0 1 3.5 11.5C3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.5z"/></svg><span class="nl-full">상담</span><span class="nl-short">상담</span><span id="chat-tab-badge" style="display:none;margin-left:auto;font-size:9.5px;font-weight:800;background:#b85c3f;color:#fff;border-radius:9px;padding:1px 6px;"></span></a>
-        <div class="nav-item" data-view="pricing"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 13.5 13.5 20.5a1.5 1.5 0 0 1-2.1 0L3.5 12.6V3.5h9.1l7.9 7.9a1.5 1.5 0 0 1 0 2.1z"/><circle cx="8" cy="8" r="1.4"/></svg><span class="nl-full">프라이싱</span><span class="nl-short">가격</span></div>
-        <div class="nav-item" data-view="goals"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg><span class="nl-full">목표 관리</span><span class="nl-short">목표</span></div>
         <div class="nav-item" data-view="audit"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 21 19.5H3z"/><path d="M12 9.5v4.2M12 16.6v.2"/></svg>확인 필요<span id="ops-check-badge" style="display:none;margin-left:auto;font-size:9.5px;font-weight:800;background:#b85c3f;color:#fff;border-radius:9px;padding:1px 6px;"></span></div>
         <div class="nav-item" data-view="import"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v3.5h16V16"/></svg>데이터 가져오기</div>
         <div class="sidebar-footer">
@@ -593,11 +592,10 @@
           </div>
           <div id="timeline-legend-bk" style="display:flex; gap:14px; margin:8px 0 0; font-size:11.5px; color:var(--text-muted); flex-wrap:wrap;"></div>
           </div></div><!-- /예약 타임라인 카드 -->
-          <!-- 🆕 새로 들어온 예약 (메일 자동 등록, 미확인) -->
+          <!-- 최근 예약 내역 (신규·취소 기록) -->
           <div class="data-card" id="new-arrivals-card" style="display:none; margin-bottom:18px; border:1.5px solid #1B4480;">
             <div class="data-card-header">
-              <div class="data-card-title">🆕 최근 변동 <span id="new-arrivals-count" style="color:var(--text-muted); font-size:12px;"></span><span style="color:var(--text-muted); font-size:11px; font-weight:500; margin-left:6px;">자동 확정 · 확인만</span></div>
-              <button class="btn" id="new-arrivals-ackall" style="font-size:12px; padding:4px 10px;">모두 확인</button>
+              <div class="data-card-title">최근 예약 내역 <span id="new-arrivals-count" style="color:var(--text-muted); font-size:12px;"></span></div>
             </div>
             <div id="new-arrivals-list"></div>
           </div>
@@ -2085,85 +2083,47 @@ window.resolveParseLog = async (id) => {
   if (error) { alert('처리 실패: ' + error.message); return; }
   refreshReviewViews();
 };
-/* 최근 변동 (메일 자동 등록: 신규 + 취소)            [2026-10-12 수정] · 전에는 「확인」을 누르면 목록에서 그대로 사라졌습니다. 되돌릴 길도, · 뭘 확인했는지 다시 볼 길도 없었습니다. · 이제 확인해도 지우지 않고 「확인함」으로 넘깁니다. 위의 미확인 / 전체 · 토글로 오갑니다. 잘못 눌렀으면 「되돌리기」로 미확인으로 돌립니다. */
+/* 최근 예약 내역 (신규 · 취소)   [2026-12-17]
+   「확인」 단계를 없앴습니다. 예약은 호스택스에서 자동 확정되므로 누를 것이 없고, 최근 14일 기록만 보여줍니다.
+   날짜는 실제로 일어난 날 기준입니다 (신규 = 등록된 날, 취소 = 취소된 날). 그래서 오래전 예약이 오늘 취소돼도 맨 위에 나옵니다.
+   객실이 안 정해진 예약은 놓치지 않게 접혀 있어도 항상 보입니다. */
 const ARR_TENANT = '00000000-0000-0000-0000-000000000001';
-let NEW_ARR_FILTER = 'unseen';   // unseen | all
-let NEW_ARR_IDS = [];            // 지금 화면에 떠 있는 건들 — 「전체 확인」은 이것만 건드립니다
-window.setNewArrFilter = function (f) {
-  NEW_ARR_FILTER = (f === 'all') ? 'all' : 'unseen';
-  loadNewArrivals_();
-};
+let NEW_ARR_OPEN = false;
+window.toggleNewArr = function () { NEW_ARR_OPEN = !NEW_ARR_OPEN; loadNewArrivals_(); };
+const arrivalAt_ = (b) => new Date((b.booking_status === 'cancelled' && (b.cancelled_at || b.updated_at)) || b.created_at);
 async function loadNewArrivals_() {
   const card = document.getElementById('new-arrivals-card');
   if (!card) return;
   try {
-    /* [2026-10-12] 숙소(tenant) 조건을 넣습니다. · 전에는 없어서 다른 숙소 예약까지 섞일 수 있었습니다. */
-    let q = db.from('bookings')
+    const from = new Date(Date.now() - 14 * 86400000);
+    const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const today = ymd(new Date());
+    const { data, error } = await db.from('bookings')
       .select('*, rooms(room_number), channels(name)')
       .eq('tenant_id', ARR_TENANT)
       .or('review_status.is.null,review_status.neq.pending_review')
-      .order('created_at', { ascending: false });
-    if (NEW_ARR_FILTER === 'unseen') {
-      q = q.eq('arrival_seen', false).limit(80);
-    } else {
-      // 전체 탭 — 최근 14일 등록분까지만. 너무 길면 목록이 의미를 잃습니다.
-      const from = new Date(Date.now() - 14 * 86400000).toISOString();
-      q = q.gte('created_at', from).limit(120);
-    }
-    const { data, error } = await q;
+      .or(`created_at.gte.${from.toISOString()},cancelled_at.gte.${from.toISOString()},and(room_id.is.null,booking_status.neq.cancelled,checkout_date.gte.${today})`)
+      .limit(500);
     if (error) throw error;
-    const items = data || [];
-    NEW_ARR_IDS = items.filter(b => b.arrival_seen === false).map(b => b.id);
-    const unseenN = NEW_ARR_IDS.length;
-    if (!items.length && NEW_ARR_FILTER === 'unseen' && unseenN === 0) {
-      /* 미확인이 0건이어도 카드를 숨기지 않습니다 — 「전체」로 갈 길을 둬야 합니다. */
-      document.getElementById('new-arrivals-count').textContent = '· 미확인 0건';
-      document.getElementById('new-arrivals-list').innerHTML =
-        newArrTabs_(0) +
-        `<div style="padding:18px 4px;font-size:13px;color:var(--text-muted);text-align:center;">
-           미확인 예약이 없습니다.
-           <button type="button" onclick="setNewArrFilter('all')"
-             style="margin-left:8px;font-size:12px;padding:4px 11px;border:1px solid var(--border);border-radius:6px;background:var(--surface);cursor:pointer;">
-             최근 14일 전체 보기</button>
-         </div>`;
-      card.style.display = '';
-      return;
-    }
-    document.getElementById('new-arrivals-count').textContent =
-      (NEW_ARR_FILTER === 'unseen') ? `· ${items.length}건` : `· 전체 ${items.length}건 (미확인 ${unseenN})`;
-    // 등록/변동일(created_at) 기준으로 날짜별 그룹핑
+    const items = (data || []).sort((a, b) => arrivalAt_(b) - arrivalAt_(a));
+    const noRoom = (b) => !b.room_id && b.booking_status !== 'cancelled';
+    const shown = NEW_ARR_OPEN ? items : items.filter((b, i) => i < 10 || noRoom(b));
+    document.getElementById('new-arrivals-count').textContent = `· 최근 14일 ${items.length}건`;
     const groups = {};
-    items.forEach(b => {
-      const dt = b.created_at ? new Date(b.created_at) : new Date();
-      const key = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-      (groups[key] = groups[key] || []).push(b);
-    });
-    const todayKey = (() => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; })();
-    const html = Object.keys(groups).sort().reverse().map(dateKey => {
-      const label = dateKey === todayKey ? `오늘 (${dateKey.slice(5).replace('-', '/')})` : dateKey.slice(5).replace('-', '/');
-      const rows = groups[dateKey].map(renderNewArrivalRow_).join('');
-      return `<div style="font-size:11px; font-weight:700; color:var(--text-muted); padding:8px 4px 3px; border-top:1px solid var(--border);">${label}</div>${rows}`;
+    shown.forEach(b => { const k = ymd(arrivalAt_(b)); (groups[k] = groups[k] || []).push(b); });
+    const html = Object.keys(groups).sort().reverse().map(k => {
+      const md = k.slice(5).replace('-', '/');
+      return `<div style="font-size:11px; font-weight:700; color:var(--text-muted); padding:8px 4px 3px; border-top:1px solid var(--border);">${k === today ? `오늘 (${md})` : md}</div>${groups[k].map(renderNewArrivalRow_).join('')}`;
     }).join('');
-    document.getElementById('new-arrivals-list').innerHTML = newArrTabs_(unseenN) + html;
+    const more = (NEW_ARR_OPEN || shown.length < items.length)
+      ? `<button type="button" onclick="toggleNewArr()" style="display:block;width:100%;min-height:44px;margin-top:6px;border:0;border-top:1px solid var(--border);background:none;color:var(--text-secondary);font:inherit;font-size:13px;font-weight:600;cursor:pointer;">${NEW_ARR_OPEN ? '접기' : `${items.length - shown.length}건 더 보기`}</button>` : '';
+    document.getElementById('new-arrivals-list').innerHTML = items.length ? html + more
+      : '<div style="padding:18px 4px;font-size:13px;color:var(--text-muted);text-align:center;">최근 14일 동안 새 예약이나 취소가 없습니다.</div>';
     card.style.display = '';
   } catch (e) {
-    console.warn('최근 변동 로드 실패(arrival_seen 컬럼 확인):', e?.message || e);
+    console.warn('최근 예약 내역 로드 실패:', e?.message || e);
     card.style.display = 'none';
   }
-}
-/* 미확인 / 전체 토글 */
-function newArrTabs_(unseenN) {
-  const btn = (f, label) => {
-    const on = NEW_ARR_FILTER === f;
-    return `<button type="button" onclick="setNewArrFilter('${f}')"
-      style="font-size:12px;padding:5px 13px;border-radius:999px;cursor:pointer;
-             border:1px solid ${on ? 'var(--text)' : 'var(--border)'};
-             background:${on ? 'var(--text)' : 'var(--surface)'};
-             color:${on ? 'var(--surface)' : 'var(--text-secondary)'};font-weight:${on ? 700 : 500};">${label}</button>`;
-  };
-  return `<div style="display:flex;gap:6px;padding:4px 4px 10px;">
-    ${btn('unseen', `미확인${unseenN ? ' ' + unseenN : ''}`)}${btn('all', '전체')}
-  </div>`;
 }
 function renderNewArrivalRow_(b) {
   const ch = b.channels?.name || '직접';
@@ -2204,20 +2164,7 @@ function renderNewArrivalRow_(b) {
         <div style="font-size:14px; font-weight:600;">${titleLine}</div>
         <div style="font-size:12px; color:${isCancel ? 'var(--text-muted)' : 'var(--text-secondary)'}; margin-top:2px; ${isCancel ? 'text-decoration:line-through;' : ''}">${subLine}</div>
       </div>
-      ${b.arrival_seen
-        ? `<span style="font-size:11.5px;color:var(--text-muted);flex-shrink:0;">확인함</span>
-           <button onclick="event.stopPropagation(); unackArrival('${b.id}')" style="font-size:12px; padding:5px 11px; flex-shrink:0; background:var(--surface); border:1px solid var(--border); border-radius:6px; cursor:pointer; color:var(--text-secondary);">되돌리기</button>`
-        : `<button onclick="event.stopPropagation(); ackArrival('${b.id}')" style="font-size:12px; padding:5px 13px; flex-shrink:0; background:var(--surface-2, #f3f2ee); border:1px solid var(--border); border-radius:6px; cursor:pointer;">확인</button>`}
     </div>`;
-}
-async function ackArrival(id) {
-  try { await db.from('bookings').update({ arrival_seen: true }).eq('id', id); } catch (e) {}
-  loadNewArrivals_();
-}
-/* [2026-10-12] 잘못 눌렀을 때 되돌립니다. 전에는 되돌릴 길이 없었습니다. */
-async function unackArrival(id) {
-  try { await db.from('bookings').update({ arrival_seen: false }).eq('id', id); } catch (e) {}
-  loadNewArrivals_();
 }
 async function assignArrivalRoom(id) {
   const sel = document.getElementById('arr-room-' + id);
@@ -2229,17 +2176,6 @@ async function assignArrivalRoom(id) {
   } catch (e) { if (typeof showToast === 'function') showToast('배정 실패: ' + (e?.message || e), 'error'); }
   loadNewArrivals_();
   if (typeof loadBookings === 'function') loadBookings();
-}
-/* [2026-10-12] 「전체 확인」이 DB 의 모든 예약을 건드리고 있었습니다. · 숙소 조건도 날짜 조건도 없어서, 한 번 누르면 464건이 통째로 확인 처리됐습니다. · (10/11 에 실제로 그렇게 됐고 목록이 비었습니다) · 이제 지금 화면에 떠 있는 미확인 건만 처리합니다. */
-async function ackAllArrivals() {
-  const ids = (NEW_ARR_IDS || []).slice();
-  if (!ids.length) {
-    if (typeof showToast === 'function') showToast('확인할 건이 없습니다', 'warn');
-    return;
-  }
-  if (!confirm(`지금 보이는 미확인 ${ids.length}건을 모두 확인 처리할까요?\n(되돌리기는 각 줄에서 가능합니다)`)) return;
-  try { await db.from('bookings').update({ arrival_seen: true }).in('id', ids); } catch (e) {}
-  loadNewArrivals_();
 }
 // 예약 관리 탭 상단 — 검토 통합 (검토 대기 예약 + 확인 필요 메일)
 async function loadBookingsReview() {
@@ -3386,7 +3322,7 @@ async function loadAuditLogs() {
         : (/못 찾음|중복/.test(errT) ? ['확인 필요', '#9a4a32', '#fbeae3'] : ['오류', '#9a4a32', '#fbeae3']));
     const d = new Date(l.created_at);
     const t = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    const CH = { booking: '부킹닷컴', airbnb: '에어비앤비', agoda: '아고다', onda: 'ONDA' };
+    const CH = { booking: '부킹닷컴', airbnb: '에어비앤비', agoda: '아고다' };
     const EV = { new: '신규', cancelled: '취소', modified: '변경' };
     return `<tr>
       <td style="white-space:nowrap;color:var(--text-soft);">${t}</td>
@@ -5575,7 +5511,7 @@ async function renderPricingBoard() {
     + '<span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#3B82F6;margin-right:4px;"></i>평소만큼 참</span>'
     + '<span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#F59E0B;margin-right:4px;"></i>1실 덜 참</span>'
     + '<span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#E24B4A;margin-right:4px;"></i>2실 이상 덜 참</span>'
-    + '<span>점선 = 평소 이맘때 차 있던 방 수 · 막대를 누르면 그날 가격으로 이동</span></div>'
+    + '<span>점선 = 평소 이맘때 차 있던 방 수</span></div>'
     + (behind.length ? '<div style="margin-top:10px;font-size:12.5px;line-height:1.7;">' + behind.map(x => `<span style="display:inline-block;margin-right:12px;"><b style="color:${col(x)}">${x.label}(${x.dow})</b> 빈방 ${x.free.join('·')}</span>`).join('') + '</div>' : '')
     + '</div></div>';
   const cv = document.getElementById('pb-chart'); if (!cv || typeof Chart === 'undefined') return;
@@ -5592,7 +5528,7 @@ async function renderPricingBoard() {
       maintainAspectRatio: false, animation: false,
       scales: { y: { min: 0, max: 5, ticks: { stepSize: 1, callback: v => v + '실' } }, x: { ticks: { font: { size: 11 } }, grid: { display: false } } },
       plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.datasetIndex === 0 ? `팔린 방 ${c.raw}/5 · 빈방 ${info[c.dataIndex].free.join('·') || '없음'}` : `평소 이맘때 ${c.raw}실` } } },
-      onClick: (ev, els) => { if (!els.length) return; const x = info[els[0].index]; try { sessionStorage.setItem('pr_jump', x.ds); } catch (e) {} const nav = document.querySelector('.nav-item[data-view="pricing"]'); if (nav) nav.click(); }
+      
     }
   });
 }
@@ -5605,7 +5541,6 @@ async function renderDashGoalLine_() {
     const pct = r.target ? Math.round(r.secured / r.target * 100) : null;
     box.innerHTML = `<div class="ceo-card"><div class="ceo-cb" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;font-size:14px;">`
       + `<b>${now.getMonth() + 1}월 게스트결제액 ${W(r.secured)}</b>`
-      + (r.target ? `<span style="color:var(--text-muted);">목표 ${W(r.target)} · ${pct}% · 남은 ${W(Math.max(0, r.target - r.secured))}</span>` : '<span style="color:var(--text-muted);">목표 관리에서 목표를 넣으면 달성률이 보여요</span>')
       + `<span style="font-size:12px;color:var(--text-muted);">체크인 기준</span></div></div>`;
   } catch (e) { box.innerHTML = ''; }
 }
@@ -7150,7 +7085,7 @@ window.setRevBasis = function (v) {
 };
   </script>
   <!-- 매출 분석 코드는 /analysis.js 로 옮겼습니다 (2026-10-23) -->
-  <script src="/analysis.js"></script>
+  <script src="/analysis.js?v=20261217"></script>
   <script>
 // 분석 버튼 · 닫기 · 뷰 토글
 document.addEventListener('click', (e) => {
@@ -7549,7 +7484,7 @@ document.getElementById('delete-booking')?.addEventListener('click', async () =>
   await deleteBookingById_(id, label);
 });
 $('#open-booking-modal').addEventListener('click', () => openBookingModal());
-document.getElementById('new-arrivals-ackall')?.addEventListener('click', ackAllArrivals);
+
 $('#close-booking-modal').addEventListener('click', () => $('#booking-modal').classList.remove('open'));
 $('#cancel-booking').addEventListener('click', () => $('#booking-modal').classList.remove('open'));
 // 더블부킹 충돌 감지 — 같은 객실 + 겹치는 기간 + 다른 채널 검사
@@ -12200,5 +12135,6 @@ async function renderDashChannelRevenue() {
 <!-- [2026-12-10] 아케이드 게임 카드 — 각 탭 제목 아래에 자리를 만들어 그립니다. 아케이드 모드에서만 보이고, 예약 데이터는 읽기만 합니다. -->
 <script src="/arcade.js?v=20261210-3"></script>
 <script src="/calendar.js?v=20261215b"></script>
+<script src="/check.js?v=20261217"></script>
 </body>
 </html>
