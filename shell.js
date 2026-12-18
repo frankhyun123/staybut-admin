@@ -1,4 +1,4 @@
-/* [2026-12-17] 4개 탭 구조: 오늘 · 예약 · 청소 · 매출. 캘린더는 '오늘'의 '일정' 버튼으로 엽니다.
+/* [2026-12-17] 4개 탭 구조: 오늘 · 예약 · 매출 · 청소. 캘린더는 '오늘'의 '일정' 버튼으로 엽니다.
    기존 화면 위에 덧씌우는 파일입니다. 이 파일과 shell.css 를 빼면 예전 화면으로 돌아갑니다. */
 (function () {
   'use strict';
@@ -11,7 +11,7 @@
     var n = nav(x[0]); if (!n) return;
     n.querySelectorAll('.nl-full,.nl-short').forEach(function (e) { e.textContent = x[1]; });
   });
-  if (nav('cleaning') && nav('analysis')) nav('analysis').before(nav('cleaning'));
+  if (nav('cleaning') && nav('analysis')) nav('analysis').after(nav('cleaning'));   // 오늘 · 예약 · 매출 · 청소
   function go(v) {
     var n = nav(v); if (!n) return; n.click(); scrollTo(0, 0);
   }
