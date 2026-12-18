@@ -162,62 +162,31 @@
     var h = document.querySelector('.pv-cal th[data-d="' + d + '"]'), w = h && h.closest('.sc'); if (w) { var x = h.offsetLeft - 64 - (w.clientWidth - 64) / 2 + h.offsetWidth / 2; w.scrollTo({ left: Math.max(0, x), behavior: 'smooth' }); }
   }
   function price() {
-    var ds = days(), m = X && X.morning, mo = m && m.month || {}, hid = skips(), by = {};
-    D.rows.forEach(function (r) { if ((r.action === 'down' || r.action === 'up') && hid.indexOf(r.stay_date) < 0) (by[r.stay_date] = by[r.stay_date] || []).push(r); });
-    var dk = Object.keys(by).sort(), pct = mo.target ? Math.round(mo.secured / mo.target * 100) : null, ch = m ? m.changes || [] : [];
-    // 머리: 오늘 볼 것
-    var hi = el('h1', 'pv-hi'); if (dk.length) hi.append(D.auto ? '' : '오늘은 ', el('em', '', dk.length + '개 날짜'), D.auto ? '의 가격이 곧 바뀝니다.' : '만 보시면 됩니다.'); else hi.append('오늘은 ', el('em', '', '결정할 날짜가 없습니다'), '.');
-    var sub = dk.length ? (D.auto ? '자동 수정이 켜져 있어 ' + nextRun() + '에 아래 가격이 자동으로 바뀝니다. 나머지 날짜는 평소 속도라 그대로 둡니다.' : '나머지 날짜는 평소 속도로 팔리고 있어 그대로 둡니다.') : '모든 날짜가 평소 속도로 팔리고 있어 가격을 그대로 둡니다.';
-    var sm = el('div', 'pv-sum');
-    if (m) {
-      add(sm, add(el('div'), el('b', '', Math.round((mo.secured || 0) / 1e4).toLocaleString('ko-KR') + '만'), el('span', '', +String(mo.ym).slice(5) + '월 확정' + (pct != null ? ' · 목표의 ' + pct + '%' : ''))),
-        add(el('div'), el('b', '', (mo.empty || 0) + '박'), el('span', '', +String(mo.ym).slice(5) + '월 남은 빈 방')),
-        add(el('div'), el('b', '', ch.length + '칸'), el('span', '', '지난 24시간 가격 수정')));
-    } else add(sm, add(el('div'), el('b', '', D.rows.filter(function (r) { return r.state === 'open' && r.lead < 14; }).length + '개'), el('span', '', '앞으로 14일 빈방')));
-    add(main, add(el('div', 'pv-top'), add(el('div'), hi, el('p', 'pv-sub', sub)), sm), stale());
-    if (m && m.other) main.append(el('p', 'am-w', 'CMS가 아닌 곳에서 지난 24시간 동안 ' + m.other + '칸의 가격이 바뀌었습니다. 다른 자동 작업이 돌고 있는지 확인해 주세요.'));
-
-    var pv = el('div', 'pv'), left = el('section', 'pv-l'), side = el('section', 'pv-cal'), tr = el('section', 'pv-tr');
-    // 왼쪽: 결정 카드
-    left.append(el('p', 'pv-sec', D.auto ? '다음 자동 수정에서 바뀔 날짜' : '결정이 필요한 날짜'));
-    if (!dk.length) left.append(el('p', 'pv-empty', '지금은 평소보다 확실히 느리거나 빠른 날짜가 없습니다.'));
-    dk.forEach(function (d) {
-      var rs = by[d], up = rs[0].action === 'up', p = Math.round(rs.reduce(function (s, r) { return s + Math.abs(r.guest_new / r.guest_now - 1); }, 0) / rs.length * 100);
-      var c = el('div', 'pv-card'), rm = el('div', 'pv-rm'), y = el('button', 'btn main', (D.auto ? '지금 반영 · ' : '') + p + '% ' + (up ? '올리기' : '내리기')), n = D.auto ? el('span', 'pv-plan', '반영 예정 · ' + nextRun()) : el('button', 'btn', '그대로 두기'); c.dataset.d = d; y.type = 'button'; if (!D.auto) n.type = 'button';
-      rs.forEach(function (r) { rm.append(add(el('span', ''), r.room_number + '호 ', el('s', '', man(r.guest_now)), el('b', up ? 'up' : 'down', man(r.guest_new)))); });
-      add(c, add(el('div', 'pv-ch'), add(el('div', 'pv-d'), el('b', '', String(+d.slice(8))), el('span', wk(d) === 'su' ? 'up' : wk(d) === 'we' ? 'down' : '', WD[wd(d)])), add(el('div'), el('b', '', day(d) + (kind(d) ? ' · ' + kind(d) : '')), el('p', '', why(d)))), rm, add(el('div', 'pv-act'), y, n));
-      c.addEventListener('click', function () { mark(d); });
-      y.addEventListener('click', function (e) { e.stopPropagation(); batch(rs); });
-      if (!D.auto) n.addEventListener('click', function (e) { e.stopPropagation(); skip(d); draw(); });
-      left.append(c);
-    });
-    if (hid.length) { var rb = el('button', 'more', '오늘 그대로 두기로 한 날짜 ' + hid.length + '개 다시 보기'); rb.type = 'button'; rb.addEventListener('click', function () { skip(null); draw(); }); left.append(rb); }
-    // 최근 바꾼 가격
+    var ds = days(), m = X && X.morning, ch = m ? m.changes || [] : [];
     var rc = ch.length ? ch.map(function (x) { return { d: x[0], rn: x[1], a: x[2], b: x[3], w: x[6] && x[6] !== 'StayBUT 자동' ? x[6] : x[5] === 'StayBUT 자동' ? '자동' : 'CMS' }; })
       : (D.done || []).filter(function (r) { return r.ok; }).map(function (r) { return { d: r.stay_date, rn: r.room_number, a: r.guest_before, b: r.guest_now, w: '' }; });
-    left.append(el('p', 'pv-sec', '지난 24시간 바꾼 가격'));
-    if (!rc.length) left.append(el('p', 'pv-empty', '바꾼 가격이 없습니다.'));
-    var rl = el('div', 'pv-done'); rc.sort(function (p, q) { return p.d < q.d ? -1 : p.d > q.d ? 1 : p.rn < q.rn ? -1 : 1; });
-    function put(x) { var pc = x.a ? Math.round((x.b / x.a - 1) * 100) : 0; rl.append(add(el('div'), el('i', '', '✓'), el('b', '', day(x.d) + ' · ' + x.rn + '호'), add(el('span'), el('s', '', man(x.a)), ' → ', el('strong', '', man(x.b))), el('em', pc < 0 ? 'down' : 'up', (pc > 0 ? '+' : '') + pc + '%'), x.w ? el('small', '', x.w) : null)); }
-    rc.slice(0, 6).forEach(put); left.append(rl);
-    if (rc.length > 6) { var mb = el('button', 'more', '나머지 ' + (rc.length - 6) + '칸 보기'); mb.type = 'button'; mb.addEventListener('click', function () { rc.slice(6).forEach(put); mb.remove(); }); left.append(mb); }
-
-    // 오른쪽: 2주 달력
+    rc.sort(function (p, q) { return p.d < q.d ? -1 : p.d > q.d ? 1 : p.rn < q.rn ? -1 : 1; });
+    var dn = rc.filter(function (x) { return x.b < x.a; }).length, up = rc.filter(function (x) { return x.b > x.a; }).length;
+    // 머리: 제목 + 오늘 바뀐 건수
+    var sm = el('div', 'sp-sum');
+    add(sm, add(el('div'), el('span', '', '오늘 바뀐 가격'), el('b', '', rc.length + '건')), add(el('div', 'dn'), el('span', '', '내림'), el('b', '', dn + '건')), add(el('div', 'up'), el('span', '', '올림'), el('b', '', up + '건')));
+    add(main, add(el('div', 'sp-top'), add(el('div'), el('h1', '', '요금표'), el('p', 'note', '손님 결제 금액 · 칸을 누르면 바로 고칩니다.' + (D.auto ? ' 자동 수정: ' + nextRun() : ''))), sm), stale());
+    if (m && m.other) main.append(el('p', 'am-w', 'CMS가 아닌 곳에서 지난 24시간 동안 ' + m.other + '칸의 가격이 바뀌었습니다. 다른 자동 작업이 돌고 있는지 확인해 주세요.'));
+    // 표: 날짜가 옆으로 쭉 이어진다
     var w = table(ds), nv = el('div', 'go');
     [['‹', -1, '이전 날짜'], ['›', 1, '다음 날짜']].forEach(function (x) { var g = el('button', 'btn', x[0]); g.type = 'button'; g.setAttribute('aria-label', x[2]); g.addEventListener('click', function () { w.scrollBy({ left: x[1] * (w.clientWidth - 64) / 2, behavior: 'smooth' }); }); nv.append(g); });
     var k = el('div', 'key'); [['k1', '판매됨'], ['k2', '빈방'], ['k3', '내리기 추천'], ['k4', '올리기 추천']].forEach(function (x) { var q = el('span'); q.append(el('i', x[0]), x[1]); k.append(q); });
-    add(side, add(el('div', 'pv-h'), add(el('div'), el('h2', '', '요금표 · 손님 결제 금액'), el('p', 'note', '칸을 누르면 바로 고칩니다. 옆으로 밀면 ' + md(ds[ds.length - 1].d) + '까지 나옵니다.')), nv), w, k);
+    add(main, add(el('section', 'sp-tbl'), add(el('div', 'pv-h'), add(el('div'), el('h2', '', md(ds[0].d) + ' ~ ' + md(ds[ds.length - 1].d)), el('p', 'note', '옆으로 밀면 다음 날짜가 이어집니다.')), nv), w, k));
     w.scrollLeft = left_;
-    // 아래: 객실별 흐름
-    add(tr, add(el('div', 'pv-h'), add(el('div'), el('h2', '', '객실별 가격 흐름'), el('p', 'note', '앞으로 30일 · 손님 결제 금액')))); tr.append(trend(ds.slice(0, 30)));
-
-    // 휴대폰: 달력과 흐름은 눌러서 펼친다
-    var t1 = el('button', 'pv-tg', '전체 요금표 보기'), t2 = el('button', 'pv-tg', '객실별 가격 흐름'); t1.type = t2.type = 'button';
-    t1.addEventListener('click', function () { side.classList.toggle('open'); t1.classList.toggle('on'); });
-    t2.addEventListener('click', function () { tr.classList.toggle('open'); t2.classList.toggle('on'); });
-    left.append(t1, t2);
-    add(pv, left, side); add(main, pv, tr);
-    if (dk.length && !phone.matches) mark(dk[0]);
+    // 오늘 바뀐 금액
+    var sec = el('section', 'sp-chg'); sec.append(el('h2', '', '오늘 바뀐 금액'));
+    if (!rc.length) sec.append(el('p', 'pv-empty', '지난 24시간 동안 바뀐 가격이 없습니다.'));
+    else {
+      var t = el('table', 'sp-t'), h = el('tr'); ['날짜', '객실', '이전', '바뀐 금액', '변동', '바꾼 사람'].forEach(function (x) { h.append(el('th', '', x)); }); t.append(h);
+      rc.forEach(function (x) { var pc = x.a ? Math.round((x.b / x.a - 1) * 100) : 0; t.append(add(el('tr'), el('td', '', day(x.d)), el('td', '', x.rn + '호'), el('td', 'was', won(x.a)), el('td', 'now', won(x.b)), el('td', pc < 0 ? 'down' : 'up', (pc > 0 ? '+' : '') + pc + '%'), el('td', 'by', x.w || '-'))); });
+      sec.append(add(el('div', 'sp-tw'), t));
+    }
+    main.append(sec);
   }
   /* 객실마다 30일 가격 흐름. 팔린 날은 옅은 띠, 빈방 가격은 면 그래프, 최저가는 점선 */
   function trend(ds) {
