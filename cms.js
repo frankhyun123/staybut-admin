@@ -157,6 +157,31 @@
     var dn = rs.filter(function (r) { return r.action === 'down'; }).length, up = rs.filter(function (r) { return r.action === 'up'; }).length;
     return dn ? ['down', dn + '실 내리기'] : up ? ['up', up + '실 올리기'] : null;
   }
+  var TG = { wd: '일반 평일', br: '연휴 직전 평일', we: '금·토', hol: '연휴 전날·연휴' }, TGW = { wd: '연휴와 상관없는 일~목 밤', br: '3일 안에 공휴일이 있는 월~목 밤 (징검다리)', we: '금·토 밤', hol: '다음 날이 공휴일이거나 연휴 중인 밤' };
+  /* 근거: 같은 유형의 지난 날짜들이 같은 시점에 얼마나 찼고 결국 얼마나 팔렸나 */
+  function ev(d) { return D.ev && D.ev.dates && D.ev.dates[d]; }
+  function evLine(r, e) {
+    if (!e || !e.n) return '';
+    var g = Math.round(r.pace - e.at);
+    return '지난 ' + TG[e.tg] + ' ' + e.n + '번: 이 시점 평균 ' + e.at + '%, 결국 ' + e.fin + '% 판매' + (r.sold < r.total ? ' → 지금은 ' + (g === 0 ? '같음' : Math.abs(g) + '%p ' + (g > 0 ? '빠름' : '느림')) : '');
+  }
+  function proof(x) {
+    var r = x.r[0], e = ev(x.d), k = D.kinds && D.kinds[x.d], n = D.ev ? D.ev.rooms : r.total; head(day(x.d) + ' 근거');
+    if (!e) { sheet.append(el('p', 'why', '비교할 지난 자료가 없습니다.')); sheet.showModal(); return; }
+    var g = Math.round(r.pace - e.at), gu = Math.round(r.pace - r.usual);
+    add(sheet, el('p', 'why', (k && k.h ? k.h + ' · ' : '') + kind(x.d) + ' · ' + (r.lead ? r.lead + '일 남음' : '오늘')),
+      add(el('div', 'ev3'),
+        add(el('div'), el('span', '', '지금'), el('b', '', r.sold + '/' + r.total + '실'), el('small', '', Math.round(r.pace) + '%')),
+        add(el('div'), el('span', '', '최근 6주 평소'), el('b', '', Math.round(r.usual) + '%'), el('small', '', gu === 0 ? '같음' : (gu > 0 ? '+' : '') + gu + '%p')),
+        add(el('div'), el('span', '', '지난 ' + TG[e.tg]), el('b', '', e.at + '%'), el('small', '', g === 0 ? '같음' : (g > 0 ? '+' : '') + g + '%p'))),
+      el('h3', '', '이 날의 유형: ' + TG[e.tg]), el('p', 'hint', TGW[e.tg] + '. 6월부터 이런 날이 ' + e.n + '번 있었고, 숙박 ' + r.lead + '일 전에 평균 ' + e.at + '%가 차 있다가 결국 ' + e.fin + '%가 팔렸습니다.'));
+    var t = el('table'), h = el('tr'); ['가까운 지난 날짜', r.lead + '일 전', '결국'].forEach(function (c) { h.append(el('th', '', c)); }); t.append(h);
+    (e.near || []).forEach(function (z) { t.append(add(el('tr'), el('td', '', day(z.d)), el('td', '', z.at + '/' + n + '실'), el('td', z.fin >= n ? '' : 'down', z.fin + '/' + n + '실'))); });
+    var c = e.n < 15 ? '지난 자료가 ' + e.n + '번뿐이라 참고만 하세요. 날짜가 쌓일수록 정확해집니다.' : '';
+    var v = r.sold >= r.total ? '이미 다 팔렸습니다.' : g <= -20 ? '같은 유형의 지난 날짜보다 확실히 느립니다. 내리기를 검토할 만한 근거가 있습니다.' : g >= 15 ? '같은 유형의 지난 날짜보다 빠릅니다. 올리기를 검토할 만한 근거가 있습니다.' : '같은 유형의 지난 날짜와 비슷하게 차고 있습니다. 지금 가격을 바꿀 근거는 약합니다.';
+    add(sheet, t, el('h3', '', '판단'), el('p', 'why', v + (c ? ' ' + c : '')));
+    sheet.showModal();
+  }
   function pace() {
     var ds = days().filter(function (x) { return x.r[0].lead <= 30; }), B = D.basis || {}, ex = ds.filter(function (x) { return x.r[0].sold < x.r[0].total && x.r[0].lead > 0; })[0];
     add(main, el('h1', '', '진도율'), el('p', 'lead', '날짜마다 방이 얼마나 찼는지, 평소 이맘때와 비교해 봅니다. 이 차이로 가격을 올릴지 내릴지 정합니다.'), stale());
@@ -186,15 +211,23 @@
 
     /* 보는 법 */
     var lg = el('div', 'key pk'); add(lg, add(el('span'), el('i', 'p1'), '지금 찬 비율'), add(el('span'), el('i', 'p2'), '평소 이맘때'), add(el('span'), el('i', 'p3'), '느림 (20%p 이상)'), add(el('span'), el('i', 'p4'), '빠름 (15%p 이상)'));
-    add(main, el('h2', '', '날짜별 진도율'), lg);
+    if (D.ev && D.ev.types) {
+      var vt = el('table', 'vt'), vh = el('tr'); ['날짜 유형', '지난 날짜', '7일 전', '3일 전', '결국', '1박 평균'].forEach(function (c) { vh.append(el('th', '', c)); }); vt.append(vh);
+      ['wd', 'br', 'we', 'hol'].forEach(function (k) { var y = D.ev.types[k]; if (!y) return; vt.append(add(el('tr'), add(el('td'), el('b', '', TG[k]), el('small', '', TGW[k])), el('td', '', y.n + '일'), el('td', '', y.a7 + '%'), el('td', '', y.a3 + '%'), el('td', '', y.fin + '%'), el('td', '', man(y.adr)))); });
+      var wb = D.ev.types.wd, bb = D.ev.types.br;
+      add(main, el('h2', '', '검증: 날짜 유형별 실제 결과'), el('p', 'hint', md(D.ev.from) + '부터 지난 날짜를 유형별로 묶어, 숙박 며칠 전에 몇 %가 차 있었고 결국 몇 %가 팔렸는지 실제 예약으로 계산했습니다. 매일 다시 계산합니다.'), add(el('div', 'vtw'), vt),
+        wb && bb ? el('p', 'vq', '"연휴 직전 평일(징검다리)은 안 팔린다"는 생각은 지금까지 자료로는 맞지 않았습니다. 지난 ' + bb.n + '번은 7일 전 ' + bb.a7 + '%, 결국 ' + bb.fin + '%로 일반 평일(' + wb.a7 + '%, ' + wb.fin + '%)보다 ' + (bb.fin >= wb.fin ? '오히려 잘 팔렸습니다' : '덜 팔렸습니다') + '. 다만 여름·가을 연휴뿐이고 크리스마스·연말은 처음이라 아직 확정할 수 없습니다.') : null);
+    }
+    add(main, el('h2', '', '날짜별 진도율'), el('p', 'hint', '날짜를 누르면 같은 유형의 지난 날짜와 비교한 근거가 나옵니다.'), lg);
 
     var w = el('div', 'wrap pl');
     ds.forEach(function (x) {
       var r = x.r[0], s = state(r), a = act(x.r), b = el('div', 'bar ' + s[0]), i = el('i'), u = el('u'), k = D.kinds && D.kinds[x.d];
       i.style.width = r.pace + '%'; u.style.left = r.usual + '%'; b.append(i, u); b.setAttribute('role', 'img'); b.setAttribute('aria-label', '지금 ' + Math.round(r.pace) + '%, 평소 ' + Math.round(r.usual) + '%');
-      add(w, add(el('div', 'pace ' + s[0]),
+      var row = el('button', 'pace ' + s[0]); row.type = 'button'; row.addEventListener('click', function () { proof(x); });
+      add(w, add(row,
         add(el('div', 'pd'), el('b', k && k.h ? 'up' : wk(x.d) === 'su' ? 'up' : wk(x.d) === 'we' ? 'down' : '', day(x.d)), el('small', '', (k && k.h ? k.h + ' · ' : '') + kind(x.d) + ' · ' + (r.lead ? r.lead + '일 남음' : '오늘'))),
-        add(el('div', 'pb'), b, el('small', '', '지금 ' + Math.round(r.pace) + '% · 평소 ' + Math.round(r.usual) + '%')),
+        add(el('div', 'pb'), b, el('small', '', '지금 ' + Math.round(r.pace) + '% · 평소 ' + Math.round(r.usual) + '%'), ev(x.d) ? el('small', 'evl', evLine(r, ev(x.d))) : null),
         add(el('div', 'ps'), el('b', '', r.sold + '/' + r.total + '실'), el('em', s[0], s[1]), a ? el('span', 'tag ' + a[0], a[1] + ' 추천') : null)));
     });
     main.append(w);
