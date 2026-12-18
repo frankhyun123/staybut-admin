@@ -47,7 +47,21 @@
     '.ib-pv{margin:0 16px 10px;padding:10px 12px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);font-size:13.5px;white-space:pre-wrap}.ib-pv b{display:block;font-size:11.5px;color:var(--text-muted);margin-bottom:4px}' +
     '.ib-note{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:12px 14px;margin:-4px 0 12px;font-size:13.5px;line-height:1.6}.ib-note:empty{display:none}.ib-note b{font-weight:800}' +
     '.ib-e{margin:auto;color:var(--text-muted);font-size:14px;text-align:center;padding:30px}' +
-    '@media(max-width:768px){.ib{grid-template-columns:1fr;height:calc(100vh - 210px)}.ib.open .ib-l{display:none}.ib:not(.open) .ib-r{display:none}.ib-back{display:block}.ib-b{max-width:86%}}';
+    '.ib-hs{position:relative;max-width:480px;margin:4px auto 16px;container-type:inline-size}.ib-hs img{display:block;width:100%;height:auto;border-radius:14px}' +
+    '.ib-rm{position:absolute;border:0;background:transparent;border-radius:6px;padding:0 0 3% 6%;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;cursor:pointer;font:inherit;color:#151310}' +
+    '.ib-rm:hover{background:rgba(43,39,34,.06)}.ib-rm.on{box-shadow:0 0 0 3px #2b2722}.ib-rm.empty{background:repeating-linear-gradient(135deg,transparent 0 8px,rgba(200,190,170,.28) 8px 16px)}' +
+    '.ib-rm b,.ib-rm span{position:relative;z-index:1;text-shadow:0 0 4px #fff,0 0 4px #fff}.ib-rm b{font-size:clamp(13px,3.8cqw,21px);font-weight:800;line-height:1.1}.ib-rm span{font-size:clamp(9px,2cqw,12px);color:#6b645a}' +
+    '.ib-lw{position:absolute;background:rgba(255,205,70,.72);mix-blend-mode:multiply;border-radius:2px}' +
+    '.ib-bb{position:absolute;top:-10px;right:5%;z-index:2;width:min(190px,94%);background:#151310;color:#fff;border-radius:12px;padding:6px 9px 7px;font-size:clamp(10px,2.1cqw,12px);line-height:1.35;box-shadow:0 6px 16px rgba(0,0,0,.2);text-align:left}' +
+    '.ib-bb:after{content:"";position:absolute;right:18px;top:100%;border:7px solid transparent;border-top-color:#151310}.ib-bb.need{background:#dc2626}.ib-bb.need:after{border-top-color:#dc2626}' +
+    '.ib-bb .h{display:flex;align-items:center;gap:5px;font-weight:800;font-size:.92em;margin-bottom:1px}.ib-bb .h i{font-style:normal;display:inline-grid;place-items:center;min-width:15px;height:15px;border-radius:4px;font-size:9.5px;padding:0 3px;color:#fff}' +
+    '.ib-bb .n{margin-left:auto;background:#fff;color:#dc2626;border-radius:999px;padding:0 6px;font-size:10px}.ib-bb .m{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+    '.ib-mb{position:absolute;border:0;background:transparent;cursor:pointer;border-radius:6px;padding:0}.ib-mb.on{box-shadow:0 0 0 3px #2b2722}' +
+    '.ib-mb .c{position:absolute;top:-12px;left:-8px;background:#dc2626;color:#fff;border:2px solid #fff;border-radius:999px;font-size:12px;font-weight:800;min-width:24px;height:24px;display:grid;place-items:center;padding:0 5px}' +
+    '.ib-mb .t{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:clamp(9px,2cqw,11.5px);font-weight:800;color:#151310}' +
+    '.ib-mf{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:9px 14px;background:#fff7ed;border-bottom:1px solid var(--border)}.ib-mf button{margin-left:auto;border:0;background:none;color:var(--text-muted);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline}' +
+    '@container (max-width:420px){.ib-bb .m{display:none}.ib-bb{width:auto;max-width:94%;top:-12px;padding:4px 7px}.ib-bb .h{margin:0}}' +
+    '@media(max-width:768px){.ib-h{flex-wrap:wrap}.ib-h>div:first-child{flex:1 1 100%}.ib{grid-template-columns:1fr;height:calc(100vh - 210px)}.ib.open .ib-l{display:none}.ib:not(.open) .ib-r{display:none}.ib-back{display:block}.ib-b{max-width:86%}}';
   var st = document.createElement('style'); st.textContent = css; document.head.append(st);
 
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
@@ -61,13 +75,55 @@
   var head = el('div', 'ib-h'), sub = el('p', '', ''), rf = el('button', 'btn btn-secondary', '새로고침'), bell = el('button', 'btn btn-secondary', '🔔 휴대폰 알림 켜기'), note = el('div', 'ib-note');
   bell.style.marginLeft = 'auto'; rf.style.marginLeft = '0';
   var tt = el('div'); tt.append(el('div', 'page-title', '상담'), sub); head.append(tt, bell, rf);
+  /* ── 집 화면: 지금 묵는·오늘 오는 손님 문의는 방 위 말풍선, 앞으로 올 손님 문의는 우편함 ── */
+  var HR = [['301', [32.7, 26.7, 34.7, 20], [67.4, 20, 16.3, 33]], ['201', [11.1, 48.7, 38, 21], [18.3, 20.6, 14.9, 31]], ['202', [51, 48.7, 38, 21], [66.2, 20.6, 14.9, 31]],
+    ['101', [11.1, 71.7, 27.3, 20.5], [25.4, 20.2, 20.7, 32]], ['102', [61.7, 71.7, 27.3, 20.5], [53.3, 20.2, 20.7, 32]]];
+  var house = el('div', 'ib-hs'), hImg = el('img'); hImg.src = 'inbox-house.jpg?v=1'; hImg.alt = ''; house.append(hImg);
+  var BK = [], mailOnly = false, mbox = el('button', 'ib-mb'); mbox.type = 'button'; mbox.title = '앞으로 올 손님 문의';
+  mbox.style.cssText = 'left:56.4%;top:81.9%;width:8%;height:16.4%';
+  mbox.addEventListener('click', function () { mailOnly = true; filt = 'need'; picked = true; paint(); });
+  function pos(e, a) { e.style.left = a[0] + '%'; e.style.top = a[1] + '%'; e.style.width = a[2] + '%'; e.style.height = a[3] + '%'; }
+  function here(c) { return !!(c.room_number && c.checkin_date && c.checkout_date && dd(c.checkin_date) <= 0 && dd(c.checkout_date) >= 0); }
+  function isMail(c) { return !here(c) && !gone(c) && (wants(c) || unread(c)) && !(c.checkout_date && dd(c.checkout_date) < 0); }
+  function todayMsg(c) { return c.last_sender === 'guest' && c.last_guest_at && kst(c.last_guest_at).slice(0, 10) === today(); }
+  function paintHouse() {
+    house.querySelectorAll('.ib-rm').forEach(function (x) { x.remove(); });
+    HR.forEach(function (h) {
+      var r = h[0], bs = BK.filter(function (b) { return b.room === r; });
+      var cin = bs.filter(function (b) { return dd(b.checkin_date) === 0; })[0], stay = bs.filter(function (b) { return dd(b.checkin_date) < 0 && dd(b.checkout_date) > 0; })[0], cout = bs.filter(function (b) { return dd(b.checkout_date) === 0; })[0];
+      var lit = !!(cin || stay), st = cin ? '오늘 체크인' : stay ? '투숙 중 · ~' + md(stay.checkout_date) : cout ? '오늘 체크아웃' : '오늘 빈 방';
+      var cs = L.filter(function (c) { return c.room_number === r && here(c) && !gone(c); });
+      var w = cs.filter(wants).sort(function (x, y) { return Date.parse(x.last_guest_at) - Date.parse(y.last_guest_at); }), t = cs.filter(todayMsg);
+      var top = w[0] || t[0] || null, pick = top || cs[0] || null;
+      var b = el('button', 'ib-rm' + (lit ? '' : cout ? '' : ' empty') + (cur && pick && cur.id === pick.id ? ' on' : '')); b.type = 'button'; pos(b, h[1]);
+      if (lit) { var lw = el('i', 'ib-lw'); pos(lw, h[2]); b.append(lw); }
+      b.append(el('b', '', r), el('span', '', st));
+      if (top) {
+        var k = CH[top.channel_type] || ['', '#6b7280', '·'], bb = el('div', 'ib-bb' + (wants(top) ? ' need' : '')), hd = el('div', 'h'), mk = el('i', '', k[2]);
+        mk.style.background = k[1]; if (top.channel_type === 'expedia') mk.style.color = '#1a1a1a';
+        hd.append(mk, document.createTextNode(wants(top) ? ago(top.last_guest_at).replace(' 전', '째 기다림') : '오늘 ' + hm(top.last_guest_at)));
+        if (w.length > 1) hd.append(el('span', 'n', String(w.length)));
+        bb.append(hd, el('div', 'm', '손님: ' + (top.last_message || ''))); b.append(bb);
+      }
+      b.addEventListener('click', function () { if (pick) { mailOnly = false; open(pick); } else say(r + '호는 지금 묵는 손님·오늘 오는 손님과의 대화가 없습니다.'); });
+      house.append(b);
+    });
+    var n = L.filter(isMail).length; mbox.textContent = '';
+    if (n) mbox.append(el('span', 'c', String(n)));
+    mbox.append(el('span', 't', '입실 예정 문의')); mbox.classList.toggle('on', mailOnly); house.append(mbox);
+  }
+  async function loadBk() {
+    var r = await db.from('bookings').select('checkin_date,checkout_date,booking_status,review_status,rooms(room_number)').lte('checkin_date', today()).gte('checkout_date', today()).limit(100);
+    BK = (r.data || []).filter(function (b) { return b.booking_status !== 'cancelled' && b.review_status !== 'rejected' && b.rooms; }).map(function (b) { return { room: String(b.rooms.room_number), checkin_date: b.checkin_date, checkout_date: b.checkout_date }; });
+  }
+
   var wrap = el('div', 'ib'), left = el('div', 'ib-l'), fl = el('div', 'ib-f'), list = el('div', 'ib-list'), right = el('div', 'ib-r');
   var TABS = [['need', '안 읽음'], ['soon', '입실 예정'], ['past', '지난 대화']], tabBtn = {};
   TABS.forEach(function (x) {
     var b = el('button'); b.type = 'button'; tabBtn[x[0]] = b; b.dataset.k = x[0];
-    b.addEventListener('click', function () { filt = x[0]; picked = true; paint(); }); fl.append(b);
+    b.addEventListener('click', function () { filt = x[0]; picked = true; mailOnly = false; paint(); }); fl.append(b);
   });
-  left.append(fl, list); right.append(el('p', 'ib-e', '왼쪽에서 대화를 고르세요.')); wrap.append(left, right); box.append(head, note, wrap);
+  left.append(fl, list); right.append(el('p', 'ib-e', '왼쪽에서 대화를 고르세요.')); wrap.append(left, right); box.append(head, note, house, wrap);
   rf.addEventListener('click', function () { load(); });
 
   /* ── 번역 (DeepL, 상담 권한 계정만) ── 같은 메시지는 한 번만 번역해 이 기기에 기억한다 */
@@ -146,8 +202,15 @@
     L.forEach(function (c) { g[kind(c)].push(c); });
     if (!picked && !g.need.length && filt === 'need') filt = 'soon';
     TABS.forEach(function (x) { var b = tabBtn[x[0]]; b.textContent = ''; b.append(el('b', '', String(g[x[0]].length)), document.createTextNode(x[1])); b.classList.toggle('on', filt === x[0]); b.classList.toggle('hot', x[0] === 'need' && g.need.length > 0); });
-    list.textContent = '';
+    list.textContent = ''; paintHouse();
     var a = g[filt];
+    if (mailOnly) {
+      a = L.filter(isMail).sort(function (x, y) { return String(x.checkin_date || '9').localeCompare(String(y.checkin_date || '9')); });
+      var mf = el('div', 'ib-mf', '📮 앞으로 올 손님 문의만 보는 중'), all = el('button', '', '전체 보기'); all.type = 'button';
+      all.addEventListener('click', function () { mailOnly = false; paint(); }); mf.append(all); list.append(mf);
+      if (!a.length) { list.append(el('p', 'ib-e', '우편함이 비었습니다. 👍')); return; }
+      a.forEach(function (c) { list.append(row(c)); }); return;
+    }
     if (filt === 'need') a.sort(function (x, y) { return Date.parse(x.last_guest_at || x.last_message_at) - Date.parse(y.last_guest_at || y.last_message_at); });
     if (filt === 'soon') a.sort(function (x, y) { return String(x.checkin_date || '9').localeCompare(String(y.checkin_date || '9')); });
     if (!a.length) { list.append(el('p', 'ib-e', filt === 'need' ? '안 읽은 메시지가 없습니다. 👍' : '대화가 없습니다.')); return; }
@@ -161,7 +224,7 @@
   async function load() {
     var r = await db.from('hostex_conversations').select('id,channel_type,reservation_code,room_number,checkin_date,checkout_date,last_message_at,last_message,last_sender,last_guest_at,staff_read_at,done_at').order('last_message_at', { ascending: false }).limit(200);
     if (r.error) { list.textContent = ''; list.append(el('p', 'ib-e', '대화를 불러오지 못했습니다. 상담 권한이 있는 계정인지 확인해 주세요.')); return; }
-    L = r.data || []; var n = L.filter(unread).length, need = L.filter(wants).length;
+    L = r.data || []; await loadBk(); var n = L.filter(unread).length, need = L.filter(wants).length;
     sub.textContent = '부킹닷컴 · 에어비앤비 · 아고다 · 익스피디아 손님 메시지를 1분마다 가져옵니다.' + (need ? ' 답장할 메시지 ' + need + '개' : '');
     paint(); badge(n);
     if (cur) { var c = L.filter(function (x) { return x.id === cur.id; })[0]; if (c && c.last_message_at !== cur.last_message_at) open(c, true); }
