@@ -1,8 +1,8 @@
 {
-  "name": "StayBUT 상담",
+  "name": "StayBUT 어드민",
   "short_name": "StayBUT",
   "description": "STAY BUT 성수 · 상담 콘솔과 운영 어드민",
-  "start_url": "/console.html",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
