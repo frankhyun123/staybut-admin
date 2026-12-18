@@ -183,3 +183,10 @@ main{max-width:1120px}h1{font-size:28px}.lead{font-size:15px;margin-top:6px}h2{f
 .rs{margin-top:40px}.rs .doc{padding:6px 18px}
 @media(max-width:760px){.am{padding:16px 14px;border-radius:14px}.am .kpis{grid-template-columns:1fr}}
 @media(min-width:761px){.am .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* [12/18] 로고 + CMS */
+.brand .sep{width:1px;height:30px;background:var(--line);margin:0 2px}
+.brand .cms-w{font-size:24px;font-weight:800;letter-spacing:.06em;color:var(--ink)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.top .mark{width:44px;height:44px}
+@media(max-width:760px){.top .mark{width:34px;height:34px}.brand .sep{height:24px}.brand .cms-w{font-size:19px}}
+.lock .mark{width:64px;height:64px}
