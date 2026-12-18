@@ -190,3 +190,6 @@ main{max-width:1120px}h1{font-size:28px}.lead{font-size:15px;margin-top:6px}h2{f
 .top .mark{width:44px;height:44px}
 @media(max-width:760px){.top .mark{width:34px;height:34px}.brand .sep{height:24px}.brand .cms-w{font-size:19px}}
 .lock .mark{width:64px;height:64px}
+/* [12/18] 바꾼 사람 */
+.pf.who{margin-top:14px}.pf.who input{font-size:16px}
+.hl td.by{font-weight:600;white-space:nowrap}.hl td.by.sys{color:var(--sub,#5c6470);font-weight:500}

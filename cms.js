@@ -328,15 +328,17 @@
       e.addEventListener('toggle', function () { if (e.open && e.children.length === 1) e.append(lines(h, l)); }); box.append(e);
     });
   }
+  // 누가 바꿨나: 사람이 CMS에서 바꾼 건 그때 적은 이름, 나머지는 어디서 바뀌었는지
+  function who(x) { var b = x[12], s = x[10] || ''; return b && b !== 'StayBUT 자동' ? b : s === 'StayBUT 자동' ? '자동' : s === 'StayBUT CMS' ? 'CMS (이름 없음)' : /Cowork/.test(s) ? 'Cowork' : s ? s.replace(/\(.*\)/, '').trim() || '기타' : '기타'; }
   function lines(h, l) {
     var w = el('div', 'hl'), g = {}, o = [], t = el('table'), r = el('tr'), nt = [];
     l.forEach(function (x) {
-      var k = [x[2], x[3], x[4], x[5], x[7], x[8], x[1]].join('|'); if (!g[k]) { g[k] = { x: x, c: [] }; o.push(g[k]); }
+      var k = [x[2], x[3], x[4], x[5], x[7], x[8], x[1], who(x)].join('|'); if (!g[k]) { g[k] = { x: x, c: [] }; o.push(g[k]); }
       (x[6] ? x[6].split('·') : ['네 채널']).forEach(function (c) { if (g[k].c.indexOf(c) < 0) g[k].c.push(c); }); var n = h.notes[x[11]]; if (n && nt.indexOf(n) < 0) nt.push(n);
     });
     o.sort(function (p, q) { var a = p.x, b = q.x; return a[2] !== b[2] ? (a[2] < b[2] ? -1 : 1) : (a[4] || '') !== (b[4] || '') ? ((a[4] || '') < (b[4] || '') ? -1 : 1) : a[0] - b[0]; });
-    ['숙박일', '객실', '채널', '가격', ''].forEach(function (x) { r.append(el('th', '', x)); }); t.append(r);
-    function put(q) { var x = q.x, pc = x[7] && x[8] ? Math.round((x[8] / x[7] - 1) * 1000) / 10 : null; t.append(add(el('tr'), el('td', '', (x[2] === x[3] ? md(x[2]) : md(x[2]) + '~' + md(x[3])) + (DT[x[5]] && x[2] !== x[3] ? ' ' + DT[x[5]] : '')), el('td', '', x[4] || '전체'), el('td', '', q.c.length > 3 ? '네 채널' : q.c.join(', ')), el('td', '', x[8] ? (x[7] ? man(x[7]) + ' → ' : '') + man(x[8]) : '-'), el('td', pc < 0 ? 'down' : pc > 0 ? 'up' : '', pc == null ? '' : (pc > 0 ? '+' : '') + pc + '%'))); }
+    ['숙박일', '객실', '채널', '가격', '', '바꾼 사람'].forEach(function (x) { r.append(el('th', '', x)); }); t.append(r);
+    function put(q) { var x = q.x, pc = x[7] && x[8] ? Math.round((x[8] / x[7] - 1) * 1000) / 10 : null; t.append(add(el('tr'), el('td', '', (x[2] === x[3] ? md(x[2]) : md(x[2]) + '~' + md(x[3])) + (DT[x[5]] && x[2] !== x[3] ? ' ' + DT[x[5]] : '')), el('td', '', x[4] || '전체'), el('td', '', q.c.length > 3 ? '네 채널' : q.c.join(', ')), el('td', '', x[8] ? (x[7] ? man(x[7]) + ' → ' : '') + man(x[8]) : '-'), el('td', pc < 0 ? 'down' : pc > 0 ? 'up' : '', pc == null ? '' : (pc > 0 ? '+' : '') + pc + '%'), el('td', 'by' + (/자동|Cowork/.test(who(x)) ? ' sys' : ''), who(x)))); }
     o.slice(0, 30).forEach(put); w.append(t);
     if (o.length > 30) { var b = el('button', 'more', '나머지 ' + (o.length - 30) + '줄 보기'); b.type = 'button'; b.addEventListener('click', function () { o.slice(30).forEach(put); b.remove(); }); w.append(b); }
     if (nt.length) { var d = el('details', 'memo'); d.append(el('summary', '', '메모 ' + nt.length + '개 보기')); nt.forEach(function (n) { d.append(el('p', 'hn', n)); }); w.append(d); }
@@ -428,6 +430,7 @@
     var mv = r.action === 'down' || r.action === 'up', fl = floor(r), now = r.guest_now, sure = false, busy = false;
     head(day(r.stay_date) + ' · ' + r.room_number + '호');
     add(sheet, el('p', 'why', r.reason + '. ' + r.total + '실 중 ' + r.sold + '실 판매' + (r.lead <= 30 ? ', 평소 이맘때 ' + Math.round(r.usual) + '%.' : '.')), add(el('p', 'big'), el('span', '', won(now)), el('small', '', '지금 손님이 내는 금액')));
+    var wl = el('label', 'pf who', '바꾸는 사람'), wi = el('input'); wi.maxLength = 12; wi.autocomplete = 'off'; wi.placeholder = '예: 사장님, 팀장님'; try { wi.value = localStorage.getItem('staybut.cms.by') || ''; } catch (e) {} wl.append(wi);
     var lb = el('label', 'pf', '바꿀 금액'), i = el('input'), m = el('p', 'msg'), b = el('button', 'btn main wide', '가격 반영'), t = el('table'), no = el('button', 'btn wide', '취소'), ps = el('div', 'pinf');
     i.inputMode = 'numeric'; i.autocomplete = 'off'; i.value = (mv ? r.guest_new : now).toLocaleString('ko-KR'); lb.append(i); b.type = no.type = 'button'; no.hidden = true; m.setAttribute('role', 'status');
     var ch = el('div', 'chips'); [-10, -5, 5, 10].forEach(function (p) { var c = el('button', '', (p > 0 ? '+' : '') + p + '%'); c.type = 'button'; c.addEventListener('click', function () { if (busy) return; i.value = Math.max(fl, Math.round(now * (1 + p / 100) / 100) * 100).toLocaleString('ko-KR'); calc(); }); ch.append(c); });
@@ -440,11 +443,13 @@
     }
     i.addEventListener('input', calc); i.addEventListener('blur', function () { if (val()) i.value = val().toLocaleString('ko-KR'); }); no.addEventListener('click', calc);
     b.addEventListener('click', async function () {
-      if (busy) return; var v = val();
+      if (busy) return; var v = val(), who = wi.value.trim();
+      if (!who) { m.className = 'msg up'; m.textContent = '바꾸는 사람 이름을 적어주세요. 가격 기록에 남습니다.'; wi.focus(); return; }
+      try { localStorage.setItem('staybut.cms.by', who); } catch (e) {}
       if (!sure) { sure = true; no.hidden = false; b.textContent = '바꾸기'; m.className = 'msg'; m.textContent = won(now) + '에서 ' + won(v) + '으로 바꿉니다. 네 채널에 바로 반영됩니다.'; return; }
       busy = true; b.disabled = i.disabled = true; no.hidden = true; if (!(await may(ps))) return;
       b.textContent = '보내는 중입니다'; m.textContent = '채널에 들어갔는지 확인까지 20초쯤 걸립니다.';
-      var q, x; try { q = await db.functions.invoke('cms-apply', { body: { date: r.stay_date, room: r.room_number, guest: v, guest_now: now } }); x = q.data; if (q.error) x = q.error.context && q.error.context.json ? await q.error.context.json() : null; } catch (e) { x = null; }
+      var q, x; try { q = await db.functions.invoke('cms-apply', { body: { date: r.stay_date, room: r.room_number, guest: v, guest_now: now, by: who } }); x = q.data; if (q.error) x = q.error.context && q.error.context.json ? await q.error.context.json() : null; } catch (e) { x = null; }
       if (x && x.sent && !x.sent.length) x = { error: 'refused' };
       busy = false; b.hidden = true; ch.hidden = true; H = {};
       if (x && x.ok) { m.className = 'msg good'; m.textContent = ''; m.append(tick(), '바꿨습니다. 4채널에 새 가격이 들어간 것을 확인했습니다.'); }
@@ -452,7 +457,7 @@
       if (x && x.logged === false) m.append(' 이력 저장은 되지 않았습니다.');
       if (x && !x.error) { var z = await db.rpc('cms_board'); if (!z.error) { D = z.data; draw(); } }
     });
-    calc(); add(sheet, lb, ch, t, m, ps, b, no); sheet.showModal(); if (document.activeElement === i) i.blur();
+    calc(); add(sheet, lb, ch, wl, t, m, ps, b, no); sheet.showModal(); if (document.activeElement === i) i.blur();
   }
   sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
   /* 운영 규칙: 서버(cms_doc)에 저장된 문서를 그린다. 공개 저장소에 내용이 남지 않도록 코드에 넣지 않는다 */
