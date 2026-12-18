@@ -145,14 +145,57 @@
       main.append(u);
     }
   }
+  /* 진도율: 날짜마다 지금 찬 비율과 평소 이맘때 비율을 나란히. 맨 위에 시스템이 어떻게 돌아가는지 설명 */
+  function state(r) {
+    var g = Math.round(r.pace - r.usual);
+    if (r.sold === r.total) return ['full', '만실'];
+    if (g >= 15) return ['fast', '평소보다 ' + g + '%p 빠름'];
+    if (g <= -20) return ['slow', '평소보다 ' + -g + '%p 느림'];
+    return ['', g === 0 ? '평소와 같음' : '평소와 비슷 (' + (g > 0 ? '+' : '') + g + '%p)'];
+  }
+  function act(rs) {
+    var dn = rs.filter(function (r) { return r.action === 'down'; }).length, up = rs.filter(function (r) { return r.action === 'up'; }).length;
+    return dn ? ['down', dn + '실 내리기'] : up ? ['up', up + '실 올리기'] : null;
+  }
   function pace() {
-    add(main, el('h1', '', '진도율'), el('p', 'lead', '막대는 지금 찬 비율, 세로선은 평소 이맘때 비율입니다. 평소는 최근 6주 예약으로 매일 다시 계산하고, 쉬는 날 전날과 평일을 따로 봅니다.'), stale());
-    var w = el('div', 'wrap');
-    days().filter(function (x) { return x.r[0].lead <= 30; }).forEach(function (x) {
-      var r = x.r[0], gap = Math.round(r.pace - r.usual), b = el('div', 'bar'), i = el('i'), u = el('u'); i.style.width = r.pace + '%'; u.style.left = r.usual + '%'; b.append(i, u);
-      b.setAttribute('role', 'img'); b.setAttribute('aria-label', '지금 ' + r.pace + '%, 평소 ' + r.usual + '%');
-      add(w, add(el('div', 'pace'), add(el('b', wk(x.d) === 'su' ? 'up' : wk(x.d) === 'we' ? 'down' : '', day(x.d)), el('small', '', D.kinds && D.kinds[x.d] && D.kinds[x.d].h || kind(x.d))), b,
-        el('em', gap <= -20 ? 'slow' : '', r.sold === r.total ? '만실' : r.sold + '/' + r.total + '실 · ' + (gap === 0 ? '평소와 같음' : '평소보다 ' + (gap > 0 ? '+' : '') + gap + '%p'))));
+    var ds = days().filter(function (x) { return x.r[0].lead <= 30; }), B = D.basis || {}, ex = ds.filter(function (x) { return x.r[0].sold < x.r[0].total && x.r[0].lead > 0; })[0];
+    add(main, el('h1', '', '진도율'), el('p', 'lead', '날짜마다 방이 얼마나 찼는지, 평소 이맘때와 비교해 봅니다. 이 차이로 가격을 올릴지 내릴지 정합니다.'), stale());
+
+    /* 요약 */
+    var cnt = { slow: 0, fast: 0, full: 0 }; ds.forEach(function (x) { var k = state(x.r[0])[0]; if (k) cnt[k]++; });
+    var sm = el('div', 'sum'); [['앞으로 30일', ds.length + '일'], ['만실', cnt.full + '일'], ['평소보다 빠름', cnt.fast + '일'], ['평소보다 느림', cnt.slow + '일']].forEach(function (x) { add(sm, add(el('div'), el('span', '', x[0]), el('b', '', x[1]))); }); main.append(sm);
+
+    /* 구조 설명 */
+    var how = el('details', 'how'); how.open = !localStorage.getItem('cms.how'); how.addEventListener('toggle', function () { if (!how.open) localStorage.setItem('cms.how', '1'); });
+    var st = el('ol', 'steps');
+    [['호스택스에서 읽기', '매시간 10분에 호스택스에서 날짜별 판매 가격과 예약을 읽어옵니다.'],
+     ['평소 이맘때 계산', '최근 6주 예약' + (B.recent ? ' ' + B.recent + '건' : '') + '으로 "숙박 며칠 전에 보통 몇 % 차 있었나"를 매일 다시 계산합니다. 다음 날이 쉬는 날(금·토·공휴일 전날)과 평일은 손님이 예약하는 시기가 달라 따로 계산합니다.'],
+     ['지금과 비교', '날짜마다 지금 찬 비율(팔린 방 ÷ 5실)과 평소 비율의 차이를 봅니다. 그 차이가 이 화면의 막대입니다.'],
+     ['가격 정하기', '차이와 남은 날짜, 성수기·비수기, 평일·주말·연휴에 따라 정해진 규칙으로 올리기·내리기·그대로를 정합니다. 최저가 아래로는 절대 내리지 않습니다.'],
+     ['호스택스에 반영', D.auto ? '자동 수정이 켜져 있어 매일 오전 9시 20분, 오후 5시 20분에 네 채널 가격을 같은 비율로 바꿉니다.' : '지금은 자동 수정이 꺼져 있어 추천만 합니다. 요금표에서 직접 바꾸거나 설정에서 자동 수정을 켜면 됩니다.'],
+     ['기록과 확인', '바꾼 가격과 이유는 요금표·기록에 남고, 그 방이 실제로 팔렸는지 맞춰 봅니다. 바꾼 날짜는 하루 이상 지켜봅니다.']]
+    .forEach(function (x) { add(st, add(el('li'), el('b', '', x[0]), el('span', '', x[1]))); });
+    var exp = null;
+    if (ex) {
+      var r = ex.r[0], s0 = state(r), a0 = act(ex.r), g = Math.round(r.pace - r.usual);
+      exp = add(el('div', 'eg'), el('b', '', '예시 · ' + day(ex.d) + ' (' + kind(ex.d) + ')'),
+        el('p', '', r.lead + '일 남았습니다. 최근 6주 동안 ' + (D.kinds && D.kinds[ex.d] && D.kinds[ex.d].k !== 'wd' ? '쉬는 날 전날' : '평일') + '은 ' + r.lead + '일 전에 보통 ' + Math.round(r.usual) + '%가 차 있었습니다.'),
+        el('p', '', '지금은 5실 중 ' + r.sold + '실, ' + Math.round(r.pace) + '%입니다. 평소보다 ' + (g >= 0 ? g + '%p 빠르고' : -g + '%p 느리고') + ', 그래서 ' + (a0 ? a0[1] + '를 추천합니다.' : '그대로 둡니다. (' + (ex.r.filter(function (x) { return x.state === 'open'; })[0] || {}).reason + ')')));
+    }
+    add(main, add(how, el('summary', '', '이 시스템은 이렇게 돌아갑니다'), st, exp, el('p', 'src', '자료: 예약 ' + (B.total || '-') + '건 (' + (B.from ? md(B.from) : '-') + '부터, 다가올 예약 ' + (B.future || 0) + '건 포함). 손님 이름·연락처는 쓰지 않고 날짜·객실·금액만 씁니다.')));
+
+    /* 보는 법 */
+    var lg = el('div', 'key pk'); add(lg, add(el('span'), el('i', 'p1'), '지금 찬 비율'), add(el('span'), el('i', 'p2'), '평소 이맘때'), add(el('span'), el('i', 'p3'), '느림 (20%p 이상)'), add(el('span'), el('i', 'p4'), '빠름 (15%p 이상)'));
+    add(main, el('h2', '', '날짜별 진도율'), lg);
+
+    var w = el('div', 'wrap pl');
+    ds.forEach(function (x) {
+      var r = x.r[0], s = state(r), a = act(x.r), b = el('div', 'bar ' + s[0]), i = el('i'), u = el('u'), k = D.kinds && D.kinds[x.d];
+      i.style.width = r.pace + '%'; u.style.left = r.usual + '%'; b.append(i, u); b.setAttribute('role', 'img'); b.setAttribute('aria-label', '지금 ' + Math.round(r.pace) + '%, 평소 ' + Math.round(r.usual) + '%');
+      add(w, add(el('div', 'pace ' + s[0]),
+        add(el('div', 'pd'), el('b', k && k.h ? 'up' : wk(x.d) === 'su' ? 'up' : wk(x.d) === 'we' ? 'down' : '', day(x.d)), el('small', '', (k && k.h ? k.h + ' · ' : '') + kind(x.d) + ' · ' + (r.lead ? r.lead + '일 남음' : '오늘'))),
+        add(el('div', 'pb'), b, el('small', '', '지금 ' + Math.round(r.pace) + '% · 평소 ' + Math.round(r.usual) + '%')),
+        add(el('div', 'ps'), el('b', '', r.sold + '/' + r.total + '실'), el('em', s[0], s[1]), a ? el('span', 'tag ' + a[0], a[1] + ' 추천') : null)));
     });
     main.append(w);
   }
