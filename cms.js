@@ -344,13 +344,13 @@
   function set() {
     var skip = D.skip.slice().sort(), sea = Object.assign({}, D.seasons), F = { low: D.floors_low, mid: D.floors, high: D.floors_high }, inp = { low: {}, mid: {}, high: {} }, K = ['low', 'mid', 'high'];
     add(main, el('h1', '', '설정'), el('p', 'lead', '여기서 정한 범위 안에서만 가격을 추천하고 바꿉니다.'), el('h2', '', '자동 가격 수정'));
-    var au = el('div', 'auto ' + (D.auto ? 'on' : 'off')), ab = el('button', D.auto ? 'btn' : 'btn main', D.auto ? '자동 수정 끄기' : '자동 수정 켜기'), as = el('div', 'pinf'), am = el('p', 'msg'), sure = false; ab.type = 'button'; am.setAttribute('role', 'status');
+    var au = el('div', 'auto ' + (D.auto ? 'on' : 'off')), ab = el('button', 'tg'), as = el('div', 'pinf'), am = el('p', 'msg'), sure = false; ab.type = 'button'; ab.setAttribute('role', 'switch'); ab.setAttribute('aria-checked', D.auto ? 'true' : 'false'); ab.setAttribute('aria-label', '자동 가격 수정'); ab.append(el('span', 'tg-t', 'ON'), el('span', 'tg-f', 'OFF'), el('i')); am.setAttribute('role', 'status');
     ab.addEventListener('click', async function () {
-      if (!D.auto && !sure) { sure = true; ab.textContent = '네, 켜기'; am.className = 'msg'; am.textContent = '켜면 판매 가격이 자동으로 변경됩니다.'; return; }
+      if (!D.auto && !sure) { sure = true; ab.classList.add('ask'); am.className = 'msg'; am.textContent = '켜면 판매 가격이 자동으로 변경됩니다. 한 번 더 누르면 켜집니다.'; return; }
       ab.disabled = true; am.textContent = ''; if (!(await may(as))) return; var r; try { r = await db.rpc('cms_auto_set', { p_on: !D.auto }); } catch (e) { r = { error: e }; } ab.disabled = false;
       if (r.error) { am.className = 'msg up'; am.textContent = '바꾸지 못했습니다. 다시 눌러주세요.'; return; } D.auto = !D.auto; draw();
     });
-    add(main, add(au, add(el('p'), add(el('b'), el('i', 'sw', D.auto ? 'ON' : 'OFF'), D.auto ? '켜져 있습니다' : '꺼져 있습니다'), el('span', '', D.auto ? '판매 가격이 자동으로 변경됩니다. 매일 오전 9시, 오후 9시에 진도율을 보고 바꿉니다. 컴퓨터가 꺼져 있어도 서버에서 돌고, 바꾼 내용과 근거는 기록에 남습니다.' : '지금은 추천만 하고 판매 가격은 바뀌지 않습니다.')), ab), as, am);
+    add(main, add(au, add(el('div', 'auto-h'), el('b', '', D.auto ? '켜져 있습니다' : '꺼져 있습니다'), ab), add(el('p'), el('span', '', D.auto ? '판매 가격이 자동으로 변경됩니다. 매일 오전 9시, 오후 9시에 진도율을 보고 바꿉니다. 컴퓨터가 꺼져 있어도 서버에서 돌고, 바꾼 내용과 근거는 기록에 남습니다.' : '지금은 추천만 하고 판매 가격은 바뀌지 않습니다.'))), as, am);
     var ft = el('table', 'fl'), fh = el('tr'); fh.append(el('th', '', '객실')); K.forEach(function (k) { fh.append(el('th', '', SN[k])); }); ft.append(fh);
     Object.keys(D.floors).sort().forEach(function (n) {
       var q = el('tr'), th = el('th', '', n + '호'); th.scope = 'row'; q.append(th);
