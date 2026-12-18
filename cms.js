@@ -88,7 +88,7 @@
   function days() { var o = {}; D.rows.forEach(function (r) { (o[r.stay_date] = o[r.stay_date] || []).push(r); }); return Object.keys(o).sort().map(function (d) { return { d: d, r: o[d] }; }); }
   function stale() {
     var t = D.run && D.run.at ? Date.parse(D.run.at) : 0, h = (Date.now() - t) / 3600000;
-    return h > 3 ? el('p', 'warn', t ? '호스택스 가격을 ' + Math.floor(h) + '시간째 읽지 못했습니다. 아래 가격은 그때 기준입니다.' : '아직 호스택스 가격을 읽지 못했습니다.') : null;
+    return h > 3 ? el('p', 'warn', t ? '판매 가격을 ' + Math.floor(h) + '시간째 읽지 못했습니다. 아래 가격은 그때 기준입니다.' : '아직 판매 가격을 읽지 못했습니다.') : null;
   }
   function fixed(r) { return (D.done || []).some(function (x) { return x.ok && x.stay_date === r.stay_date && x.room_number === r.room_number; }); }
   function cell(r) {
@@ -119,7 +119,7 @@
     var ds = days(), mv = D.rows.filter(function (r) { return r.action === 'down' || r.action === 'up'; }), free = D.rows.filter(function (r) { return r.state === 'open' && r.lead < 14; });
     var done = D.done || [], ok = done.filter(function (r) { return r.ok; }), wait = done.length - ok.length;
     add(main, ok.length ? add(el('h1', 'ok'), tick(), el('span', '', '가격 수정 ' + ok.length + '건 완료')) : el('h1', '', mv.length ? '수정할 가격 ' + mv.length + '건' : '오늘 가격 수정 0건'),
-      el('p', 'lead', (mv.length ? (ok.length ? '추가로 수정할 가격이 ' + mv.length + '건 있습니다.' : '아래 표에서 색이 있는 칸입니다.') : (ok.length ? '오늘 더 수정할 가격은 없습니다.' : '수정할 가격이 없습니다.')) + (wait ? ' ' + wait + '건은 호스택스 반영을 확인하고 있습니다.' : '')), stale());
+      el('p', 'lead', (mv.length ? (ok.length ? '추가로 수정할 가격이 ' + mv.length + '건 있습니다.' : '아래 표에서 색이 있는 칸입니다.') : (ok.length ? '오늘 더 수정할 가격은 없습니다.' : '수정할 가격이 없습니다.')) + (wait ? ' ' + wait + '건은 채널 반영을 확인하고 있습니다.' : '')), stale());
     if (ok.length) {
       var by = {}, dl = el('div', 'done'), lim = phone.matches ? 2 : 3; ok.forEach(function (r) { (by[r.stay_date] = by[r.stay_date] || []).push(r); });
       var dk = Object.keys(by).sort();
@@ -395,18 +395,18 @@
     });
     box.append(m);
   }
-  var ERR = { locked: '확인 시간이 지났습니다. 닫고 다시 해주세요. 가격은 그대로입니다.', refused: '호스택스가 가격 수정을 받지 않았습니다. 호스택스 오픈 API 설정에서 쓰기가 켜져 있는지 확인해 주세요. 가격은 그대로입니다.', changed: '그 사이 호스택스 가격이 바뀌었습니다. 닫았다가 다시 열어주세요.', floor: '최저가보다 낮습니다.', step: '한 번에 30%까지만 바꿀 수 있습니다.', same: '지금과 같은 가격입니다.', no_price: '호스택스 가격을 읽지 못했습니다. 잠시 뒤 다시 해주세요.', not_open: '호스택스에서 판매가 닫힌 날입니다.' };
+  var ERR = { locked: '확인 시간이 지났습니다. 닫고 다시 해주세요. 가격은 그대로입니다.', refused: '채널 연동이 가격 수정을 받지 않았습니다. 연동 설정에서 쓰기 권한을 확인해 주세요. 가격은 그대로입니다.', changed: '그 사이 가격이 바뀌었습니다. 닫았다가 다시 열어주세요.', floor: '최저가보다 낮습니다.', step: '한 번에 30%까지만 바꿀 수 있습니다.', same: '지금과 같은 가격입니다.', no_price: '판매 가격을 읽지 못했습니다. 잠시 뒤 다시 해주세요.', not_open: '판매가 닫힌 날입니다.' };
   function floor(r) { var k = D.kinds && D.kinds[r.stay_date], f = k && k.s === 'low' ? D.floors_low : k && k.s === 'high' ? D.floors_high : D.floors; return +f[r.room_number]; }
   function open(r) {
     var mv = r.action === 'down' || r.action === 'up', fl = floor(r), now = r.guest_now, sure = false, busy = false;
     head(day(r.stay_date) + ' · ' + r.room_number + '호');
     add(sheet, el('p', 'why', r.reason + '. ' + r.total + '실 중 ' + r.sold + '실 판매' + (r.lead <= 30 ? ', 평소 이맘때 ' + Math.round(r.usual) + '%.' : '.')), add(el('p', 'big'), el('span', '', won(now)), el('small', '', '지금 손님이 내는 금액')));
-    var lb = el('label', 'pf', '바꿀 금액'), i = el('input'), m = el('p', 'msg'), b = el('button', 'btn main wide', '호스택스에 반영'), t = el('table'), no = el('button', 'btn wide', '취소'), ps = el('div', 'pinf');
+    var lb = el('label', 'pf', '바꿀 금액'), i = el('input'), m = el('p', 'msg'), b = el('button', 'btn main wide', '가격 반영'), t = el('table'), no = el('button', 'btn wide', '취소'), ps = el('div', 'pinf');
     i.inputMode = 'numeric'; i.autocomplete = 'off'; i.value = (mv ? r.guest_new : now).toLocaleString('ko-KR'); lb.append(i); b.type = no.type = 'button'; no.hidden = true; m.setAttribute('role', 'status');
     var ch = el('div', 'chips'); [-10, -5, 5, 10].forEach(function (p) { var c = el('button', '', (p > 0 ? '+' : '') + p + '%'); c.type = 'button'; c.addEventListener('click', function () { if (busy) return; i.value = Math.max(fl, Math.round(now * (1 + p / 100) / 100) * 100).toLocaleString('ko-KR'); calc(); }); ch.append(c); });
     function val() { return +i.value.replace(/[^\d]/g, ''); }
     function calc() {
-      sure = false; no.hidden = true; b.textContent = '호스택스에 반영'; var v = val(), e = v < fl ? '최저가 ' + won(fl) + '보다 낮습니다.' : Math.abs(v / now - 1) > 0.3 ? ERR.step : '';
+      sure = false; no.hidden = true; b.textContent = '가격 반영'; var v = val(), e = v < fl ? '최저가 ' + won(fl) + '보다 낮습니다.' : Math.abs(v / now - 1) > 0.3 ? ERR.step : '';
       m.className = e ? 'msg up' : 'msg'; m.textContent = e; b.disabled = !!e || v === now; t.textContent = '';
       var h = el('tr'); ['채널에 넣는 값', '지금', '바뀐 뒤'].forEach(function (n) { h.append(el('th', '', n)); }); t.append(h);
       (r.prices || []).forEach(function (p) { var n = v === now || e ? p.now : Math.ceil(p.now * v / now / 100 - 1e-6) * 100; t.append(add(el('tr'), el('td', '', CH[p.ch] || p.ch), el('td', '', won(p.now)), el('td', n < p.now ? 'down' : n > p.now ? 'up' : '', won(n)))); });
@@ -420,8 +420,8 @@
       var q, x; try { q = await db.functions.invoke('cms-apply', { body: { date: r.stay_date, room: r.room_number, guest: v, guest_now: now } }); x = q.data; if (q.error) x = q.error.context && q.error.context.json ? await q.error.context.json() : null; } catch (e) { x = null; }
       if (x && x.sent && !x.sent.length) x = { error: 'refused' };
       busy = false; b.hidden = true; ch.hidden = true; H = {};
-      if (x && x.ok) { m.className = 'msg good'; m.textContent = ''; m.append(tick(), '바꿨습니다. 호스택스에서 새 가격을 확인했습니다.'); }
-      else { m.className = 'msg up'; m.textContent = !x ? '결과를 받지 못했습니다. 호스택스에서 가격을 확인해 주세요.' : x.error ? ERR[x.error] || '바꾸지 못했습니다. 호스택스에서 가격을 확인해 주세요.' : x.failed && x.failed.length ? x.failed.map(function (c) { return CH[c] || c; }).join(', ') + '에는 들어가지 않았습니다. 호스택스에서 확인해 주세요.' : '호스택스가 접수했지만 아직 새 가격이 보이지 않습니다. 몇 분 뒤 다시 확인해 주세요.'; }
+      if (x && x.ok) { m.className = 'msg good'; m.textContent = ''; m.append(tick(), '바꿨습니다. 4채널에 새 가격이 들어간 것을 확인했습니다.'); }
+      else { m.className = 'msg up'; m.textContent = !x ? '결과를 받지 못했습니다. 잠시 뒤 가격을 다시 확인해 주세요.' : x.error ? ERR[x.error] || '바꾸지 못했습니다. 잠시 뒤 다시 해주세요.' : x.failed && x.failed.length ? x.failed.map(function (c) { return CH[c] || c; }).join(', ') + '에는 들어가지 않았습니다. 잠시 뒤 다시 확인해 주세요.' : '접수됐지만 아직 새 가격이 보이지 않습니다. 몇 분 뒤 다시 확인해 주세요.'; }
       if (x && x.logged === false) m.append(' 이력 저장은 되지 않았습니다.');
       if (x && !x.error) { var z = await db.rpc('cms_board'); if (!z.error) { D = z.data; draw(); } }
     });
@@ -433,11 +433,11 @@
     var ds = days().filter(function (x) { return x.r[0].lead <= 30; }), B = D.basis || {}, ex = ds.filter(function (x) { return x.r[0].sold < x.r[0].total && x.r[0].lead > 0; })[0];
     var how = el('section', 'how open');
     var st = el('ol', 'steps');
-    [['호스택스에서 읽기', '예약은 매분, 판매 가격은 매시간 10분에 호스택스에서 읽어옵니다.'],
+    [['판매 가격 읽기', '예약은 매분, 채널별 판매 가격은 매시간 10분에 읽어옵니다.'],
      ['평소 이맘때 계산', '최근 6주 예약' + (B.recent ? ' ' + B.recent + '건' : '') + '으로 "숙박 며칠 전에 보통 몇 % 차 있었나"를 판단할 때마다 새로 계산합니다. 다음 날이 쉬는 날(금·토·공휴일 전날)과 평일은 손님이 예약하는 시기가 달라 따로 계산합니다.'],
      ['지금과 비교', '날짜마다 지금 찬 비율(팔린 방 ÷ 5실)과 평소 비율의 차이를 봅니다. 그 차이가 진도율 탭의 막대입니다.'],
      ['가격 정하기', '차이와 남은 날짜, 성수기·비수기, 평일·주말·연휴에 따라 정해진 규칙으로 올리기·내리기·그대로를 정합니다. 최저가 아래로는 절대 내리지 않습니다.'],
-     ['호스택스에 반영', D.auto ? '판매 가격이 자동으로 변경됩니다. 매일 오전 9시, 오후 9시에 네 채널 가격을 같은 비율로 바꿉니다.' : '지금은 자동 수정이 꺼져 있어 추천만 합니다. 요금표에서 직접 바꾸거나 설정에서 자동 수정을 켜면 됩니다.'],
+     ['가격 반영', D.auto ? '판매 가격이 자동으로 변경됩니다. 매일 오전 9시, 오후 9시에 네 채널 가격을 같은 비율로 바꿉니다.' : '지금은 자동 수정이 꺼져 있어 추천만 합니다. 요금표에서 직접 바꾸거나 설정에서 자동 수정을 켜면 됩니다.'],
      ['기록과 확인', '바꾼 가격과 이유는 요금표·기록에 남고, 그 방이 실제로 팔렸는지 맞춰 봅니다. 바꾼 날짜는 하루 이상 지켜봅니다.']]
     .forEach(function (x) { add(st, add(el('li'), el('b', '', x[0]), el('span', '', x[1]))); });
     var exp = null;
