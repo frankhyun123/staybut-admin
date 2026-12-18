@@ -118,14 +118,24 @@
   }
   function morning() {
     var m = X && X.morning; if (!m) return null;
-    var c = m.changes || [], cl = m.clean || {}, mo = m.month || {}, pct = mo.target ? Math.round(mo.secured / mo.target * 100) : null;
-    var first = c.length ? c.slice(0, 2).map(function (x) { return md(x[0]) + ' ' + x[1] + '호 ' + man(x[2]) + '→' + man(x[3]); }).join(' · ') + (c.length > 2 ? ' 외 ' + (c.length - 2) + '칸' : '') : '어젯밤 바꾼 가격이 없습니다';
-    var s = add(el('section', 'am'), add(el('div', 'am-h'), el('h2', '', '오늘 아침 요약'), el('span', '', md(m.today) + ' · 판매 가격 ' + (m.read_at ? hm(m.read_at) + ' 기준' : '확인 전'))),
+    var c = m.changes || [], mo = m.month || {}, pct = mo.target ? Math.round(mo.secured / mo.target * 100) : null;
+    var dn = c.filter(function (x) { return x[3] < x[2]; }).length, up = c.filter(function (x) { return x[3] > x[2]; }).length;
+    var s = add(el('section', 'am'), add(el('div', 'am-h'), el('h2', '', '오늘 아침 가격 정리'), el('span', '', md(m.today) + ' · 지난 24시간 · 판매 가격 ' + (m.read_at ? hm(m.read_at) + ' 기준' : '확인 전'))),
       kpis([
-        { l: '지난 24시간 가격 수정', v: c.length + '칸', s: first, c: c.length ? 'good' : '' },
-        { l: '오늘 객실', v: '입실 ' + m.checkin + ' · 퇴실 ' + m.checkout, s: '묵는 방 ' + m.stay + '개 · 청소 ' + (cl.n || 0) + '건 (배정 ' + (cl.assigned || 0) + ', 완료 ' + (cl.done || 0) + ')' },
+        { l: '내린 칸', v: dn + '칸', s: dn ? '덜 팔리는 날짜' : '내린 가격 없음', c: dn ? 'dn' : '' },
+        { l: '올린 칸', v: up + '칸', s: up ? '잘 팔리는 날짜' : '올린 가격 없음', c: up ? 'upc' : '' },
         { l: +String(mo.ym).slice(5) + '월 매출 (확정)', v: Math.round((mo.secured || 0) / 1e4).toLocaleString('ko-KR') + '만', s: (mo.target ? '목표 ' + Math.round(mo.target / 1e4).toLocaleString('ko-KR') + '만의 ' + pct + '%' : '목표 미정') + ' · 남은 빈 방 ' + mo.empty + '박', c: pct != null && pct >= 100 ? 'good' : '' }
       ]));
+    if (c.length) {
+      var t = el('table', 'am-l'), o = c.slice().sort(function (p, q) { return p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : p[1] < q[1] ? -1 : 1; });
+      function row(x) {
+        var pc = x[2] ? Math.round((x[3] / x[2] - 1) * 100) : 0, by = x[6] && x[6] !== 'StayBUT 자동' ? x[6] : x[5] === 'StayBUT 자동' ? '자동' : 'CMS';
+        t.append(add(el('tr'), el('td', 'd', day(x[0])), el('td', '', x[1] + '호'), add(el('td', 'p'), el('s', '', man(x[2])), ' → ', el('b', '', man(x[3]))),
+          el('td', pc < 0 ? 'down' : 'up', (pc > 0 ? '+' : '') + pc + '%'), el('td', 'by', by)));
+      }
+      o.slice(0, 8).forEach(row); s.append(t);
+      if (o.length > 8) { var mb = el('button', 'more', '나머지 ' + (o.length - 8) + '칸 보기'); mb.type = 'button'; mb.addEventListener('click', function () { o.slice(8).forEach(row); mb.remove(); }); s.append(mb); }
+    } else s.append(el('p', 'am-e', '지난 24시간 동안 바꾼 가격이 없습니다. 진도가 평소와 비슷하다는 뜻입니다.'));
     if (m.other) s.append(el('p', 'am-w', 'CMS가 아닌 곳에서 지난 24시간 동안 ' + m.other + '칸의 가격이 바뀌었습니다. 다른 자동 작업이 돌고 있는지 확인해 주세요.'));
     return s;
   }

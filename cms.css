@@ -193,3 +193,13 @@ main{max-width:1120px}h1{font-size:28px}.lead{font-size:15px;margin-top:6px}h2{f
 /* [12/18] 바꾼 사람 */
 .pf.who{margin-top:14px}.pf.who input{font-size:16px}
 .hl td.by{font-weight:600;white-space:nowrap}.hl td.by.sys{color:var(--sub,#5c6470);font-weight:500}
+/* [12/18] 아침 가격 정리 */
+.am .kpi.dn b{color:var(--down)}.am .kpi.upc b{color:var(--up)}
+.am-l{width:100%;border-collapse:collapse;margin-top:14px;font-size:14px}
+.am-l td{padding:9px 6px;border-top:1px solid var(--line);white-space:nowrap}
+.am-l td.d{font-weight:700}.am-l td.p{text-align:right;width:100%}.am-l td.p s{color:var(--sub);margin-right:2px}
+.am-l td.down{color:var(--down);font-weight:700;text-align:right}.am-l td.up{color:var(--up);font-weight:700;text-align:right}
+.am-l td.by{color:var(--sub);font-size:12.5px;text-align:right}
+.am .more{margin-top:8px;border:0;background:none;color:var(--down);font-weight:600;padding:6px 0;cursor:pointer}
+.am-e{margin-top:12px;color:var(--sub);font-size:14px}
+@media(max-width:760px){.am .kpis{grid-template-columns:1fr 1fr}.am .kpi:last-child{grid-column:1/-1}.am-l{font-size:13px}.am-l td{padding:8px 3px}}
