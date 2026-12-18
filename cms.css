@@ -111,3 +111,5 @@ button.pace{width:100%;border-width:0 0 1px;background:none;text-align:left;curs
 .bar{background:var(--sold)}.bar i,.bar.full i{background:var(--ok)}.key .p1{background:var(--ok)}
 @media(max-width:760px){.blk .fl{width:100%;table-layout:fixed}.blk .fl th:first-child{width:46px}.blk .fl td{padding-left:4px}.blk .fl input{width:100%;min-width:0;font-size:15px}}
 @media(max-width:760px){.blk .fl input{padding:0 4px!important;font-size:14px;text-align:center}}
+/* 저장 버튼은 오른쪽 */
+.save{flex-direction:row-reverse;justify-content:flex-start;margin-top:28px}.save .btn{min-width:120px}
