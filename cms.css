@@ -169,3 +169,8 @@ main{max-width:1120px}h1{font-size:28px}.lead{font-size:15px;margin-top:6px}h2{f
 .auto{display:block!important}.auto-h{width:100%}.auto>p{margin:10px 0 0}
 .tg.ask{background:#8a8f98}.tg.ask i{transform:translateX(22px)}
 .auto+.pinf+.msg,.auto~.msg{margin-top:12px}
+/* 어드민으로 버튼 */
+.back{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 16px 0 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:700;text-decoration:none;transition:background .15s,border-color .15s}
+.back svg{width:16px;height:16px}.back:hover{background:var(--soft);border-color:var(--ink);text-decoration:none}
+.back:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+@media(max-width:760px){.back{height:34px;padding:0 12px 0 9px;font-size:13px}}
