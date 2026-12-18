@@ -183,12 +183,12 @@
     if (!dk.length) left.append(el('p', 'pv-empty', '지금은 평소보다 확실히 느리거나 빠른 날짜가 없습니다.'));
     dk.forEach(function (d) {
       var rs = by[d], up = rs[0].action === 'up', p = Math.round(rs.reduce(function (s, r) { return s + Math.abs(r.guest_new / r.guest_now - 1); }, 0) / rs.length * 100);
-      var c = el('div', 'pv-card'), rm = el('div', 'pv-rm'), y = el('button', 'btn main', D.auto ? '지금 반영' : p + '% ' + (up ? '올리기' : '내리기')), n = D.auto ? null : el('button', 'btn', '그대로 두기'); c.dataset.d = d; y.type = 'button'; if (n) n.type = 'button';
+      var c = el('div', 'pv-card'), rm = el('div', 'pv-rm'), y = el('button', 'btn main', (D.auto ? '지금 반영 · ' : '') + p + '% ' + (up ? '올리기' : '내리기')), n = D.auto ? el('span', 'pv-plan', '반영 예정 · ' + nextRun()) : el('button', 'btn', '그대로 두기'); c.dataset.d = d; y.type = 'button'; if (!D.auto) n.type = 'button';
       rs.forEach(function (r) { rm.append(add(el('span', ''), r.room_number + '호 ', el('s', '', man(r.guest_now)), el('b', up ? 'up' : 'down', man(r.guest_new)))); });
-      add(c, add(el('div', 'pv-ch'), add(el('div', 'pv-d'), el('b', '', String(+d.slice(8))), el('span', wk(d) === 'su' ? 'up' : wk(d) === 'we' ? 'down' : '', WD[wd(d)])), add(el('div'), el('b', '', day(d) + (kind(d) ? ' · ' + kind(d) : '')), el('p', '', why(d)))), rm, D.auto ? el('p', 'pv-auto', nextRun() + ' 자동으로 ' + p + '% ' + (up ? '올립니다' : '내립니다') + '. 기다리지 않으려면 지금 반영하세요.') : null, add(el('div', 'pv-act'), y, n));
+      add(c, add(el('div', 'pv-ch'), add(el('div', 'pv-d'), el('b', '', String(+d.slice(8))), el('span', wk(d) === 'su' ? 'up' : wk(d) === 'we' ? 'down' : '', WD[wd(d)])), add(el('div'), el('b', '', day(d) + (kind(d) ? ' · ' + kind(d) : '')), el('p', '', why(d)))), rm, add(el('div', 'pv-act'), y, n));
       c.addEventListener('click', function () { mark(d); });
       y.addEventListener('click', function (e) { e.stopPropagation(); batch(rs); });
-      if (n) n.addEventListener('click', function (e) { e.stopPropagation(); skip(d); draw(); });
+      if (!D.auto) n.addEventListener('click', function (e) { e.stopPropagation(); skip(d); draw(); });
       left.append(c);
     });
     if (hid.length) { var rb = el('button', 'more', '오늘 그대로 두기로 한 날짜 ' + hid.length + '개 다시 보기'); rb.type = 'button'; rb.addEventListener('click', function () { skip(null); draw(); }); left.append(rb); }
@@ -209,7 +209,7 @@
     add(side, add(el('div', 'pv-h'), add(el('div'), el('h2', '', '요금표 · 손님 결제 금액'), el('p', 'note', '칸을 누르면 바로 고칩니다. 옆으로 밀면 ' + md(ds[ds.length - 1].d) + '까지 나옵니다.')), nv), w, k);
     w.scrollLeft = left_;
     // 아래: 객실별 흐름
-    add(tr, add(el('div', 'pv-h'), add(el('div'), el('h2', '', '객실별 가격 흐름'), el('p', 'note', '앞으로 30일 · 선은 지금 손님 결제 금액, 점선은 최저가, 주황 점은 팔린 날입니다.')))); tr.append(trend(ds.slice(0, 30)));
+    add(tr, add(el('div', 'pv-h'), add(el('div'), el('h2', '', '객실별 가격 흐름'), el('p', 'note', '앞으로 30일 · 손님 결제 금액')))); tr.append(trend(ds.slice(0, 30)));
 
     // 휴대폰: 달력과 흐름은 눌러서 펼친다
     var t1 = el('button', 'pv-tg', '전체 요금표 보기'), t2 = el('button', 'pv-tg', '객실별 가격 흐름'); t1.type = t2.type = 'button';
@@ -219,27 +219,46 @@
     add(pv, left, side); add(main, pv, tr);
     if (dk.length && !phone.matches) mark(dk[0]);
   }
-  /* 객실마다 30일 가격 선. 팔린 날은 아래쪽 주황 점, 최저가는 점선 */
+  /* 객실마다 30일 가격 흐름. 팔린 날은 옅은 띠, 빈방 가격은 면 그래프, 최저가는 점선 */
   function trend(ds) {
-    var box = el('div', 'pv-trs'), W = 600, H = 92, NS = 'http://www.w3.org/2000/svg';
+    var box = el('div', 'pv-trs'), W = 600, H = 120, T = 14, B = 22, NS = 'http://www.w3.org/2000/svg', gid = 0;
     function sv(t, a) { var e = document.createElementNS(NS, t); for (var k in a) e.setAttribute(k, a[k]); return e; }
     RM.forEach(function (rn) {
       var rs = ds.map(function (x) { return x.r.filter(function (r) { return r.room_number === rn; })[0]; }), n = rs.length; if (!n) return;
       var vs = rs.map(function (r) { return r && r.state === 'open' && r.guest_now ? r.guest_now : null; }), fs = rs.map(function (r) { return r ? floor(r) : null; });
       var all = vs.concat(fs).filter(function (v) { return v > 0; }); if (!all.length) return;
-      var lo = Math.min.apply(null, all) * .94, hi = Math.max.apply(null, all) * 1.04, X = function (i) { return n > 1 ? i / (n - 1) * W : W / 2; }, Y = function (v) { return 8 + (1 - (v - lo) / (hi - lo || 1)) * (H - 26); };
-      var g = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', 'aria-hidden': 'true' }), pf = '', pl = '', fill = '', seg = [];
-      fs.forEach(function (v, i) { if (v) pf += (pf ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); });
-      vs.forEach(function (v, i) { if (v) { pl += (pl ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); } });
-      g.append(sv('path', { d: pf, fill: 'none', stroke: '#aab1bc', 'stroke-dasharray': '5 4', 'vector-effect': 'non-scaling-stroke' }), sv('path', { d: pl, fill: 'none', stroke: 'var(--down)', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' }));
-      var dots = sv('g', {}); vs.forEach(function (v, i) { if (v) dots.append(sv('rect', { x: X(i) - 1.5, y: Y(v) - 1.5, width: 3, height: 3, fill: 'var(--down)' })); }); g.append(dots);
-      rs.forEach(function (r, i) { if (r && r.state === 'sold') g.append(sv('circle', { cx: X(i), cy: H - 5, r: 3.2, fill: '#ea580c' })); });
-      var now = vs.filter(Boolean)[0], f = el('div', 'pv-tr1');
-      add(f, add(el('div', 'pv-trh'), el('b', '', rn + '호'), el('span', '', '팔린 날 ' + rs.filter(function (r) { return r && r.state === 'sold'; }).length + '/' + n), el('em', '', now ? '가장 가까운 빈방 ' + man(now) : '빈방 없음')), g,
-        add(el('div', 'pv-ax'), el('span', '', md(ds[0].d)), el('span', '', md(ds[Math.floor(n / 2)].d)), el('span', '', md(ds[n - 1].d))));
+      var lo = Math.min.apply(null, all) * .9, hi = Math.max.apply(null, all) * 1.06, step = W / n, X = function (i) { return (i + .5) * step; }, Y = function (v) { return T + (1 - (v - lo) / (hi - lo || 1)) * (H - T - B); };
+      var g = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, preserveAspectRatio: 'none', 'aria-hidden': 'true' }), id = 'pvg' + rn + (gid++);
+      var df = sv('defs', {}), lg = sv('linearGradient', { id: id, x1: 0, x2: 0, y1: 0, y2: 1 }); lg.append(sv('stop', { offset: 0, 'stop-color': '#2563eb', 'stop-opacity': .22 }), sv('stop', { offset: 1, 'stop-color': '#2563eb', 'stop-opacity': 0 })); df.append(lg); g.append(df);
+      // 팔린 날 띠 + 주말 표시
+      rs.forEach(function (r, i) { if (r && r.state === 'sold') g.append(sv('rect', { x: i * step + .5, y: T - 6, width: step - 1, height: H - T - B + 6, fill: '#fde7d6', rx: 2 })); });
+      rs.forEach(function (r, i) { var w = wd(ds[i].d); if (w === 5 || w === 6) g.append(sv('rect', { x: i * step + 1, y: H - B + 6, width: step - 2, height: 3, rx: 1.5, fill: '#cbd2dc' })); });
+      // 최저가 점선
+      var pf = ''; fs.forEach(function (v, i) { if (v) pf += (pf ? 'L' : 'M') + (i * step).toFixed(1) + ' ' + Y(v).toFixed(1) + 'L' + ((i + 1) * step).toFixed(1) + ' ' + Y(v).toFixed(1); });
+      g.append(sv('path', { d: pf, fill: 'none', stroke: '#9aa3af', 'stroke-width': 1.2, 'stroke-dasharray': '3 4', 'vector-effect': 'non-scaling-stroke' }));
+      // 빈방 가격: 계단식 선과 아래 면
+      var segs = [], cur = null; vs.forEach(function (v, i) { if (v) { if (!cur) { cur = []; segs.push(cur); } cur.push([i, v]); } else cur = null; });
+      segs.forEach(function (sg) {
+        var d = ''; sg.forEach(function (q, k) { var x0 = q[0] * step, x1 = x0 + step, y = Y(q[1]).toFixed(1); d += (k ? 'L' + x0.toFixed(1) + ' ' + y : 'M' + x0.toFixed(1) + ' ' + y) + 'L' + x1.toFixed(1) + ' ' + y; });
+        var x0 = sg[0][0] * step, x1 = (sg[sg.length - 1][0] + 1) * step;
+        g.append(sv('path', { d: d + 'L' + x1.toFixed(1) + ' ' + (H - B) + 'L' + x0.toFixed(1) + ' ' + (H - B) + 'Z', fill: 'url(#' + id + ')' }), sv('path', { d: d, fill: 'none', stroke: '#2563eb', 'stroke-width': 2.2, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
+      });
+      g.append(sv('line', { x1: 0, x2: W, y1: H - B, y2: H - B, stroke: '#e5e8ec', 'vector-effect': 'non-scaling-stroke' }));
+      var wrap = el('div', 'pv-cv'), lastX = -1, lastV = null, lastX0 = null; wrap.append(g);
+      vs.forEach(function (v, i) {
+        if (!v || v === lastV) return; if (i - lastX < 4 && lastX >= 0) return; lastX = i; lastV = v;
+        var pv0 = lastX0, t = el('span', 'pv-lb' + (pv0 && v < pv0 ? ' dn' : pv0 && v > pv0 ? ' up' : ''), man(v)); lastX0 = v;
+        t.style.left = Math.min(92, i / n * 100) + '%'; t.style.top = (Y(v) / H * 100) + '%'; wrap.append(t);
+      });
+      var fv = fs.filter(Boolean), fl0 = fv[fv.length - 1]; if (fl0) { var ft = el('span', 'pv-fl', '최저 ' + man(fl0)); ft.style.top = (Y(fl0) / H * 100) + '%'; wrap.append(ft); }
+      var sold = rs.filter(function (r) { return r && r.state === 'sold'; }).length, now = vs.filter(Boolean)[0], lw = Math.min.apply(null, vs.filter(Boolean).concat([Infinity])), f = el('div', 'pv-tr1');
+      var occ = el('i', 'pv-occ'); occ.append(el('em')); occ.firstChild.style.width = Math.round(sold / n * 100) + '%';
+      add(f, add(el('div', 'pv-trh'), add(el('div'), el('b', '', rn + '호'), el('span', '', n + '일 중 ' + sold + '일 판매')), add(el('div', 'pv-trv'), el('strong', '', now ? man(now) : '만실'), el('small', '', now ? '가장 가까운 빈방' + (lw < now ? ' · 최저 ' + man(lw) : '') : '앞으로 30일'))), occ, wrap,
+        add(el('div', 'pv-ax'), el('span', '', md(ds[0].d)), el('span', '', md(ds[Math.floor(n / 3)].d)), el('span', '', md(ds[Math.floor(n * 2 / 3)].d)), el('span', '', md(ds[n - 1].d))));
       box.append(f);
     });
-    return box;
+    var lgd = add(el('div', 'pv-lgd'), add(el('span'), el('i', 'a')), '빈방 가격', add(el('span'), el('i', 'b')), '팔린 날', add(el('span'), el('i', 'c')), '최저가', add(el('span'), el('i', 'd')), '금·토');
+    return add(el('div'), lgd, box);
   }
   /* 결정 카드의 '내리기/올리기': 그 날짜의 추천 객실을 한 번에. 한도 확인은 서버(cms-apply)가 객실마다 한다 */
   function whoField() { var wl = el('label', 'pf who', '바꾸는 사람'), wi = el('input'); wi.maxLength = 12; wi.autocomplete = 'off'; wi.placeholder = '예: 사장님, 팀장님'; try { wi.value = localStorage.getItem('staybut.cms.by') || ''; } catch (e) {} wl.append(wi); wl.i = wi; return wl; }
