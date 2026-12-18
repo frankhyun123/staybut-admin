@@ -165,3 +165,7 @@ main{max-width:1120px}h1{font-size:28px}.lead{font-size:15px;margin-top:6px}h2{f
 .tg[aria-checked=true]{background:#1e8e4e}.tg[aria-checked=true] i{transform:translateX(44px)}.tg[aria-checked=true] .tg-t{opacity:1}.tg[aria-checked=true] .tg-f{opacity:0}
 .tg.ask{background:#1e8e4e}.tg.ask i{transform:translateX(22px)}.tg.ask span{opacity:0}
 .tg:disabled{opacity:.6;cursor:wait}.tg:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+/* 스위치 오른쪽 끝 · 확인 대기 상태 */
+.auto{display:block!important}.auto-h{width:100%}.auto>p{margin:10px 0 0}
+.tg.ask{background:#8a8f98}.tg.ask i{transform:translateX(22px)}
+.auto+.pinf+.msg,.auto~.msg{margin-top:12px}
