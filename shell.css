@@ -52,3 +52,19 @@ html[data-theme="dark"] .td-t.w { background:#5e3a1f; color:#fbdcc0; } html[data
 #bk-export-csv, #cleaning-week-excel-btn, #cleaning-bulk-btn, #cleaning-refresh-btn, #ops-refresh-btn, #analysis-sheet .as-hbtn[onclick^="sheetExportExcel"] { display:none !important; }
 /* 마우스용 설명 상자는 터치 기기에서 창 위에 남으므로 끕니다. */
 @media (hover:none) { #tl-tooltip { display:none !important; } }
+/* [2026-12-18] 메뉴 위 글자 로고 + 접기 */
+.sidebar-brand{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sb-logo{font-size:21px;font-weight:800;letter-spacing:-.03em;line-height:1;color:var(--sidebar-fg);text-decoration:none;white-space:nowrap}.sb-logo b{font-weight:800}
+.sb-fold{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border:0;border-radius:8px;background:none;color:var(--sidebar-fg);opacity:.6;cursor:pointer}
+.sb-fold svg{width:20px;height:20px}.sb-fold:hover{opacity:1;background:rgba(127,127,127,.14)}.sb-fold:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(min-width:769px){
+  .app-shell{transition:grid-template-columns .18s}
+  .app-shell.sb-mini{grid-template-columns:64px 1fr}
+  .sb-mini .sidebar{padding-left:8px;padding-right:8px}
+  .sb-mini .sb-logo,.sb-mini .user-info{display:none}
+  .sb-mini .sidebar-brand{justify-content:center;padding-left:0;padding-right:0}
+  .sb-mini .sidebar .nav-item{justify-content:center;font-size:0;gap:0;padding-left:0;padding-right:0}
+  .sb-mini .sidebar .nav-item .nav-ico{margin:0}
+  .sb-mini .sidebar .nav-item span{display:none!important}
+}
+@media(max-width:768px){.sb-fold{display:none}}

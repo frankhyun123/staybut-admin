@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var db = window.__mockdb || supabase.createClient('https://ijvfwajtotbqfxpdlcal.supabase.co', 'sb_publishable_NMLr44iM9YQ7QsswludEqA_QSVes1IE', { auth: { experimental: { passkey: true } } });
-  var $ = function (i) { return document.getElementById(i); }, main = $('main'), sheet = $('sheet'), D = null, phone = matchMedia('(max-width:760px)');
+  var $ = function (i) { return document.getElementById(i); }, main = $('main'), sheet = $('sheet'), D = null, X = null, phone = matchMedia('(max-width:760px)');
   var CH = { 'booking.com': '부킹닷컴', airbnb: '에어비앤비', agoda: '아고다', expedia: '익스피디아' }, WD = '일월화수목금토';
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function add(p) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.append(arguments[i]); return p; }
@@ -79,6 +79,7 @@
       lock('불러오지 못했습니다', '인터넷 연결을 확인하고 이 화면을 새로고침해 주세요.', false); return;
     }
     D = r.data; document.body.classList.remove('locked'); draw();
+    db.rpc('cms_extra').then(function (x) { if (x && !x.error && D) { X = x.data; draw(); } }, function () {});
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && D && !dirty()) load(); });
   setInterval(function () { if (!document.hidden && D && !dirty()) load(); }, 300000);
@@ -115,7 +116,33 @@
     var r = D.rows.filter(function (x) { return x.stay_date === d; })[0], n = ((D.notes || {})[d] || '').split(/\.\s/)[0].slice(0, 60), g = r && r.lead <= 30;
     return (r ? r.total + '실 중 ' + r.sold + '실 판매' + (g ? ' (' + Math.round(r.pace) + '%, 평소 이맘때 ' + Math.round(r.usual) + '%)' : '') : '') + (n ? (r ? ' · ' : '') + n : '');
   }
+  function morning() {
+    var m = X && X.morning; if (!m) return null;
+    var c = m.changes || [], cl = m.clean || {}, mo = m.month || {}, pct = mo.target ? Math.round(mo.secured / mo.target * 100) : null;
+    var first = c.length ? c.slice(0, 2).map(function (x) { return md(x[0]) + ' ' + x[1] + '호 ' + man(x[2]) + '→' + man(x[3]); }).join(' · ') + (c.length > 2 ? ' 외 ' + (c.length - 2) + '칸' : '') : '어젯밤 바꾼 가격이 없습니다';
+    var s = add(el('section', 'am'), add(el('div', 'am-h'), el('h2', '', '오늘 아침 요약'), el('span', '', md(m.today) + ' · 판매 가격 ' + (m.read_at ? hm(m.read_at) + ' 기준' : '확인 전'))),
+      kpis([
+        { l: '지난 24시간 가격 수정', v: c.length + '칸', s: first, c: c.length ? 'good' : '' },
+        { l: '오늘 객실', v: '입실 ' + m.checkin + ' · 퇴실 ' + m.checkout, s: '묵는 방 ' + m.stay + '개 · 청소 ' + (cl.n || 0) + '건 (배정 ' + (cl.assigned || 0) + ', 완료 ' + (cl.done || 0) + ')' },
+        { l: +String(mo.ym).slice(5) + '월 매출 (확정)', v: Math.round((mo.secured || 0) / 1e4).toLocaleString('ko-KR') + '만', s: (mo.target ? '목표 ' + Math.round(mo.target / 1e4).toLocaleString('ko-KR') + '만의 ' + pct + '%' : '목표 미정') + ' · 남은 빈 방 ' + mo.empty + '박', c: pct != null && pct >= 100 ? 'good' : '' }
+      ]));
+    if (m.other) s.append(el('p', 'am-w', 'CMS가 아닌 곳에서 지난 24시간 동안 ' + m.other + '칸의 가격이 바뀌었습니다. 다른 자동 작업이 돌고 있는지 확인해 주세요.'));
+    return s;
+  }
+  function md(d) { return +String(d).slice(5, 7) + '/' + +String(d).slice(8, 10); }
+  function hm(t) { var d = new Date(t); return d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0'); }
+  function results() {
+    var r = X && X.results; if (!r) return null;
+    var nm = ['8만원 미만', '8만원대', '9만원대', '10~11만원', '12~14만원', '15만원 이상'], w = add(el('section', 'rs'), el('h2', '', '가격대별 판매 결과'),
+      el('p', 'hint', md(r.since) + '부터 지난 날짜를 모읍니다. 마지막으로 내놓은 손님 결제액(4채널 중 가장 낮은 값)과 결국 팔렸는지입니다.'));
+    if (!r.total) { w.append(el('p', 'lead', '아직 지난 날짜가 쌓이지 않았습니다. 내일부터 하루씩 채워집니다.')); return w; }
+    var t = el('table', 'tw'), h = el('tr'); ['손님 결제액', '내놓은 칸', '팔린 칸', '판매율'].forEach(function (x) { h.append(el('th', '', x)); }); t.append(h);
+    r.bands.forEach(function (b) { var q = el('tr'); q.append(el('th', '', nm[b.b]), el('td', '', b.cells + '칸'), el('td', '', b.sold + '칸'), el('td', '', Math.round(b.sold / b.cells * 100) + '%')); t.append(q); });
+    w.append(add(el('div', 'doc'), t), el('p', 'hint', '전체 ' + r.total + '칸 중 ' + r.sold + '칸 판매' + (r.changed && r.changed.cells ? ' · CMS로 가격을 바꾼 ' + r.changed.cells + '칸 중 ' + r.changed.sold + '칸 판매' : '')));
+    return w;
+  }
   function price() {
+    main.append(morning() || '');
     var ds = days(), mv = D.rows.filter(function (r) { return r.action === 'down' || r.action === 'up'; }), free = D.rows.filter(function (r) { return r.state === 'open' && r.lead < 14; });
     var done = D.done || [], ok = done.filter(function (r) { return r.ok; }), wait = done.length - ok.length;
     add(main, ok.length ? add(el('h1', 'ok'), tick(), el('span', '', '가격 수정 ' + ok.length + '건 완료')) : el('h1', '', mv.length ? '수정할 가격 ' + mv.length + '건' : '오늘 가격 수정 0건'),
@@ -258,7 +285,7 @@
     var nav = el('div', 'mon'), p = el('button', 'btn', '‹'), n = el('button', 'btn', '›'); p.type = n.type = 'button'; p.setAttribute('aria-label', '이전 달'); n.setAttribute('aria-label', '다음 달');
     p.disabled = m <= '2026-07-01'; n.disabled = m >= mv(D.today.slice(0, 8) + '01', 12);
     p.addEventListener('click', function () { M = mv(m, -1); draw(); }); n.addEventListener('click', function () { M = mv(m, 1); draw(); });
-    var box = el('div'); add(main, add(nav, p, el('b', '', m.slice(0, 4) + '년 ' + +m.slice(5, 7) + '월'), n), box); reco();
+    var box = el('div'); add(main, add(nav, p, el('b', '', m.slice(0, 4) + '년 ' + +m.slice(5, 7) + '월'), n), box); reco(); var rs = results(); if (rs) main.append(rs);
     if (H[m]) return hist(box, H[m]);
     box.append(el('p', 'empty', '불러오는 중입니다.'));
     Promise.resolve(db.rpc('cms_history', { p_month: m })).catch(function (e) { return { error: e }; }).then(function (r) {

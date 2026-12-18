@@ -98,3 +98,17 @@
   setInterval(tick, 15000, false);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) tick(true); });
 })();
+
+/* [2026-12-18] 메뉴 위 글자 로고 + 메뉴 접기 (PC) */
+(function () {
+  var b = document.querySelector('.sidebar-brand'), sh = document.querySelector('.app-shell'); if (!b || !sh) return;
+  b.innerHTML = '<a class="sb-logo" href="/" aria-label="StayBUT 어드민 처음으로">Stay<b>BUT</b></a>' +
+    '<button type="button" class="sb-fold" aria-label="메뉴 접기" aria-expanded="true"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 3.5v13" stroke="currentColor" stroke-width="1.6"/></svg></button>';
+  var f = b.querySelector('.sb-fold');
+  function set(m) { sh.classList.toggle('sb-mini', m); f.setAttribute('aria-expanded', !m); f.setAttribute('aria-label', m ? '메뉴 펼치기' : '메뉴 접기'); try { localStorage.setItem('staybut.sidebar', m ? 'mini' : ''); } catch (e) {} }
+  var saved = ''; try { saved = localStorage.getItem('staybut.sidebar') || ''; } catch (e) {}
+  set(saved === 'mini');
+  f.addEventListener('click', function () { set(!sh.classList.contains('sb-mini')); });
+  side_titles();
+  function side_titles() { document.querySelectorAll('.sidebar .nav-item').forEach(function (n) { if (!n.title) n.title = n.textContent.trim(); }); }
+})();
