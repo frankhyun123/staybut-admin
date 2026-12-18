@@ -182,32 +182,30 @@
     add(sheet, t, el('h3', '', '판단'), el('p', 'why', v + (c ? ' ' + c : '')));
     sheet.showModal();
   }
+  function kpis(list) {
+    var k = el('div', 'kpis' + (list[0] && list[0].slim ? ' slim' : ''));
+    list.forEach(function (x) { add(k, add(el('div', 'kpi ' + (x.c || '')), add(el('span', '', x.l), x.bang ? el('i', 'bang', '!') : null), el('b', '', x.v), x.s ? el('small', '', x.s) : null)); });
+    return k;
+  }
+  function nextRun() {
+    var n = new Date(Date.now() + 9 * 3600000), h = n.getUTCHours() + n.getUTCMinutes() / 60;
+    return h < 9 ? '오늘 오전 9시' : h < 21 ? '오늘 오후 9시' : '내일 오전 9시';
+  }
   function pace() {
     var ds = days().filter(function (x) { return x.r[0].lead <= 30; }), B = D.basis || {}, ex = ds.filter(function (x) { return x.r[0].sold < x.r[0].total && x.r[0].lead > 0; })[0];
     add(main, el('h1', '', '진도율'), el('p', 'lead', '날짜마다 방이 얼마나 찼는지, 평소 이맘때와 비교해 봅니다. 이 차이로 가격을 올릴지 내릴지 정합니다.'), stale());
 
     /* 요약 */
     var cnt = { slow: 0, fast: 0, full: 0 }; ds.forEach(function (x) { var k = state(x.r[0])[0]; if (k) cnt[k]++; });
-    var sm = el('div', 'sum'); [['앞으로 30일', ds.length + '일'], ['만실', cnt.full + '일'], ['평소보다 빠름', cnt.fast + '일'], ['평소보다 느림', cnt.slow + '일', cnt.slow > 0]].forEach(function (x) { add(sm, add(el('div', x[2] ? 'alert' : ''), add(el('span', '', x[0]), x[2] ? el('i', 'bang', '!') : null), el('b', '', x[1]))); }); main.append(sm);
+    var open = ds.filter(function (x) { return x.r[0].lead > 0; }), ap = 0, au = 0; open.forEach(function (x) { ap += x.r[0].pace; au += x.r[0].usual; });
+    ap = open.length ? Math.round(ap / open.length) : 0; au = open.length ? Math.round(au / open.length) : 0;
+    var slow = ds.filter(function (x) { return state(x.r[0])[0] === 'slow'; }).map(function (x) { return md(x.d); }), dn = (D.done || []).filter(function (r) { return r.ok; }).length;
+    main.append(kpis([
+      { l: '앞으로 30일 평균', v: ap + '%', s: '평소 ' + au + '% · ' + (ap - au >= 0 ? '+' : '') + (ap - au) + '%p', c: ap - au >= 0 ? 'good' : '' },
+      { l: '평소보다 느린 날', v: cnt.slow + '일', s: slow.length ? slow.slice(0, 4).join(', ') + (slow.length > 4 ? ' 외' : '') : '없음', c: cnt.slow ? 'slow' : '', bang: cnt.slow > 0 },
+      { l: '만실 · 빠른 날', v: cnt.full + '일 · ' + cnt.fast + '일', s: '앞으로 30일 중' },
+      { l: '다음 자동 수정', v: D.auto ? nextRun().replace('오늘 ', '').replace('내일 ', '내일 ') : '꺼짐', s: (D.auto ? '켜짐' : '추천만 함') + ' · 오늘 ' + dn + '칸 바꿈', c: D.auto ? 'on' : 'off' }]));
 
-    /* 구조 설명 */
-    var how = el('details', 'how'); how.open = !localStorage.getItem('cms.how'); how.addEventListener('toggle', function () { if (!how.open) localStorage.setItem('cms.how', '1'); });
-    var st = el('ol', 'steps');
-    [['호스택스에서 읽기', '매시간 10분에 호스택스에서 날짜별 판매 가격과 예약을 읽어옵니다.'],
-     ['평소 이맘때 계산', '최근 6주 예약' + (B.recent ? ' ' + B.recent + '건' : '') + '으로 "숙박 며칠 전에 보통 몇 % 차 있었나"를 매일 다시 계산합니다. 다음 날이 쉬는 날(금·토·공휴일 전날)과 평일은 손님이 예약하는 시기가 달라 따로 계산합니다.'],
-     ['지금과 비교', '날짜마다 지금 찬 비율(팔린 방 ÷ 5실)과 평소 비율의 차이를 봅니다. 그 차이가 이 화면의 막대입니다.'],
-     ['가격 정하기', '차이와 남은 날짜, 성수기·비수기, 평일·주말·연휴에 따라 정해진 규칙으로 올리기·내리기·그대로를 정합니다. 최저가 아래로는 절대 내리지 않습니다.'],
-     ['호스택스에 반영', D.auto ? '판매 가격이 자동으로 변경됩니다. 매일 오전 9시 20분, 오후 5시 20분에 네 채널 가격을 같은 비율로 바꿉니다.' : '지금은 자동 수정이 꺼져 있어 추천만 합니다. 요금표에서 직접 바꾸거나 설정에서 자동 수정을 켜면 됩니다.'],
-     ['기록과 확인', '바꾼 가격과 이유는 요금표·기록에 남고, 그 방이 실제로 팔렸는지 맞춰 봅니다. 바꾼 날짜는 하루 이상 지켜봅니다.']]
-    .forEach(function (x) { add(st, add(el('li'), el('b', '', x[0]), el('span', '', x[1]))); });
-    var exp = null;
-    if (ex) {
-      var r = ex.r[0], s0 = state(r), a0 = act(ex.r), g = Math.round(r.pace - r.usual);
-      exp = add(el('div', 'eg'), el('b', '', '예시 · ' + day(ex.d) + ' (' + kind(ex.d) + ')'),
-        el('p', '', r.lead + '일 남았습니다. 최근 6주 동안 ' + (D.kinds && D.kinds[ex.d] && D.kinds[ex.d].k !== 'wd' ? '쉬는 날 전날' : '평일') + '은 ' + r.lead + '일 전에 보통 ' + Math.round(r.usual) + '%가 차 있었습니다.'),
-        el('p', '', '지금은 5실 중 ' + r.sold + '실, ' + Math.round(r.pace) + '%입니다. 평소보다 ' + (g >= 0 ? g + '%p 빠르고' : -g + '%p 느리고') + ', 그래서 ' + (a0 ? a0[1] + '를 추천합니다.' : '그대로 둡니다. (' + (ex.r.filter(function (x) { return x.state === 'open'; })[0] || {}).reason + ')')));
-    }
-    var hw = add(el('div', 'later'), add(how, el('summary', '', '이 시스템은 이렇게 돌아갑니다'), st, exp, el('p', 'src', '자료: 예약 ' + (B.total || '-') + '건 (' + (B.from ? md(B.from) : '-') + '부터, 다가올 예약 ' + (B.future || 0) + '건 포함). 손님 이름·연락처는 쓰지 않고 날짜·객실·금액만 씁니다.')));
 
     /* 보는 법 */
     var lg = el('div', 'key pk'); add(lg, add(el('span'), el('i', 'p1'), '지금 찬 비율'), add(el('span'), el('i', 'p2'), '평소 이맘때'), add(el('span'), el('i', 'p3'), '느림 (20%p 이상)'), add(el('span'), el('i', 'p4'), '빠름 (15%p 이상)'));
@@ -221,7 +219,7 @@
     }
     add(main, el('h2', '', '날짜별 진도율'), el('p', 'hint', '날짜를 누르면 같은 유형의 지난 날짜와 비교한 근거가 나옵니다.'), lg);
 
-    var w = el('div', 'wrap pl');
+    var w = el('div', 'wrap pl panel');
     ds.forEach(function (x) {
       var r = x.r[0], s = state(r), a = act(x.r), b = el('div', 'bar ' + s[0]), i = el('i'), u = el('u'), k = D.kinds && D.kinds[x.d];
       i.style.width = r.pace + '%'; u.style.left = r.usual + '%'; b.append(i, u); b.setAttribute('role', 'img'); b.setAttribute('aria-label', '지금 ' + Math.round(r.pace) + '%, 평소 ' + Math.round(r.usual) + '%');
@@ -231,7 +229,7 @@
         add(el('div', 'pb'), b, el('small', '', '지금 ' + Math.round(r.pace) + '% · 평소 ' + Math.round(r.usual) + '%'), ev(x.d) ? el('small', 'evl', evLine(r, ev(x.d))) : null),
         add(el('div', 'ps'), el('b', '', r.sold + '/' + r.total + '실'), el('em', s[0], s[1]), a ? el('span', 'tag ' + a[0], a[1] + ' 추천') : null)));
     });
-    main.append(w); if (vb) main.append(vb); main.append(hw);
+    main.append(w); if (vb) main.append(vb);
   }
   /* ── 기록: 월 달력과 가격 변경 이력(예전 프라이싱 탭). 손님가는 아고다(또는 공통)에 넣은 값 × 0.9 ── */
   var RM = ['101', '102', '201', '202', '301'], H = {}, M = null, DT = { weekday: '평일', weekend: '금·토', sunday: '일', holiday: '연휴' };
@@ -352,7 +350,7 @@
       ab.disabled = true; am.textContent = ''; if (!(await may(as))) return; var r; try { r = await db.rpc('cms_auto_set', { p_on: !D.auto }); } catch (e) { r = { error: e }; } ab.disabled = false;
       if (r.error) { am.className = 'msg up'; am.textContent = '바꾸지 못했습니다. 다시 눌러주세요.'; return; } D.auto = !D.auto; draw();
     });
-    add(main, add(au, add(el('p'), add(el('b'), el('i', 'sw', D.auto ? 'ON' : 'OFF'), D.auto ? '켜져 있습니다' : '꺼져 있습니다'), el('span', '', D.auto ? '판매 가격이 자동으로 변경됩니다. 매일 오전 9시 20분, 오후 5시 20분에 진도율을 보고 바꾸고, 바꾼 내용과 근거는 기록에 남습니다.' : '지금은 추천만 하고 판매 가격은 바뀌지 않습니다.')), ab), as, am);
+    add(main, add(au, add(el('p'), add(el('b'), el('i', 'sw', D.auto ? 'ON' : 'OFF'), D.auto ? '켜져 있습니다' : '꺼져 있습니다'), el('span', '', D.auto ? '판매 가격이 자동으로 변경됩니다. 매일 오전 9시, 오후 9시에 진도율을 보고 바꿉니다. 컴퓨터가 꺼져 있어도 서버에서 돌고, 바꾼 내용과 근거는 기록에 남습니다.' : '지금은 추천만 하고 판매 가격은 바뀌지 않습니다.')), ab), as, am);
     var ft = el('table', 'fl'), fh = el('tr'); fh.append(el('th', '', '객실')); K.forEach(function (k) { fh.append(el('th', '', SN[k])); }); ft.append(fh);
     Object.keys(D.floors).sort().forEach(function (n) {
       var q = el('tr'), th = el('th', '', n + '호'); th.scope = 'row'; q.append(th);
@@ -380,7 +378,7 @@
     var hl = el('p', 'note', (D.holidays || []).map(function (h) { return md(h.d) + ' ' + h.n; }).join(' · '));
     var dv = el('div', 'rows'), pb = el('div'), pg = el('button', 'btn', '간편비밀번호 바꾸기'); pg.type = 'button'; pb.append(pg);
     pg.addEventListener('click', function () { pb.textContent = ''; pb.append(pinForm(function () { pb.textContent = ''; pb.append(pg, el('p', 'note', '간편비밀번호를 정했습니다.')); })); });
-    add(main, el('h2', '', '객실별 최저가'), el('p', 'hint', '손님 결제액(원) 기준입니다. 4채널 중 손님 결제액이 가장 낮은 채널도 이 금액 아래로는 내려가지 않습니다.'), ft, el('h2', '', '성수기와 비수기'), el('p', 'hint', '달을 누르면 비수기, 보통 시기, 성수기로 바뀝니다.'), mo, el('h2', '', '직접 정할 날'), el('p', 'hint', '이 날짜는 추천도 자동 수정도 하지 않습니다.'), c, bs, add(el('div', 'save'), b, m), el('h2', '', '가격 규칙'), ul, el('h2', '', '미리 반영한 공휴일'), hl, el('h2', '', '간편비밀번호'), el('p', 'hint', '처음 열 때와 가격이나 설정을 바꿀 때 누르는 숫자 6자리입니다. 5번 틀리면 잠깁니다.'), pb, el('h2', '', '번호를 정할 수 있는 기기'), el('p', 'hint', '간편비밀번호는 승인한 기기에서만 새로 정할 수 있습니다. 승인할 때 얼굴이나 지문을 확인합니다.'), dv); devs(dv);
+    add(main, el('h2', '', '객실별 최저가'), el('p', 'hint', '손님 결제액(원) 기준입니다. 4채널 중 손님 결제액이 가장 낮은 채널도 이 금액 아래로는 내려가지 않습니다. 비수기 8만원, 301호는 12만원이 가장 낮은 선입니다.'), ft, el('h2', '', '성수기와 비수기'), el('p', 'hint', '달을 누르면 비수기, 보통 시기, 성수기로 바뀝니다.'), mo, el('h2', '', '직접 정할 날'), el('p', 'hint', '이 날짜는 추천도 자동 수정도 하지 않습니다.'), c, bs, add(el('div', 'save'), b, m), el('h2', '', '가격 규칙'), ul, el('h2', '', '미리 반영한 공휴일'), hl, el('h2', '', '간편비밀번호'), el('p', 'hint', '처음 열 때와 가격이나 설정을 바꿀 때 누르는 숫자 6자리입니다. 5번 틀리면 잠깁니다.'), pb, el('h2', '', '번호를 정할 수 있는 기기'), el('p', 'hint', '간편비밀번호는 승인한 기기에서만 새로 정할 수 있습니다. 승인할 때 얼굴이나 지문을 확인합니다.'), dv); devs(dv);
   }
   async function devs(box, note) {
     var r; try { r = await db.rpc('cms_devices'); } catch (e) { r = { error: e }; } if (!box.isConnected) return; box.textContent = '';
@@ -431,11 +429,34 @@
   }
   sheet.addEventListener('click', function (e) { if (e.target === sheet) sheet.close(); });
   /* 운영 규칙: 서버(cms_doc)에 저장된 문서를 그린다. 공개 저장소에 내용이 남지 않도록 코드에 넣지 않는다 */
+  function howBox() {
+    var ds = days().filter(function (x) { return x.r[0].lead <= 30; }), B = D.basis || {}, ex = ds.filter(function (x) { return x.r[0].sold < x.r[0].total && x.r[0].lead > 0; })[0];
+    var how = el('section', 'how open');
+    var st = el('ol', 'steps');
+    [['호스택스에서 읽기', '예약은 매분, 판매 가격은 매시간 10분에 호스택스에서 읽어옵니다.'],
+     ['평소 이맘때 계산', '최근 6주 예약' + (B.recent ? ' ' + B.recent + '건' : '') + '으로 "숙박 며칠 전에 보통 몇 % 차 있었나"를 판단할 때마다 새로 계산합니다. 다음 날이 쉬는 날(금·토·공휴일 전날)과 평일은 손님이 예약하는 시기가 달라 따로 계산합니다.'],
+     ['지금과 비교', '날짜마다 지금 찬 비율(팔린 방 ÷ 5실)과 평소 비율의 차이를 봅니다. 그 차이가 진도율 탭의 막대입니다.'],
+     ['가격 정하기', '차이와 남은 날짜, 성수기·비수기, 평일·주말·연휴에 따라 정해진 규칙으로 올리기·내리기·그대로를 정합니다. 최저가 아래로는 절대 내리지 않습니다.'],
+     ['호스택스에 반영', D.auto ? '판매 가격이 자동으로 변경됩니다. 매일 오전 9시, 오후 9시에 네 채널 가격을 같은 비율로 바꿉니다.' : '지금은 자동 수정이 꺼져 있어 추천만 합니다. 요금표에서 직접 바꾸거나 설정에서 자동 수정을 켜면 됩니다.'],
+     ['기록과 확인', '바꾼 가격과 이유는 요금표·기록에 남고, 그 방이 실제로 팔렸는지 맞춰 봅니다. 바꾼 날짜는 하루 이상 지켜봅니다.']]
+    .forEach(function (x) { add(st, add(el('li'), el('b', '', x[0]), el('span', '', x[1]))); });
+    var exp = null;
+    if (ex) {
+      var r = ex.r[0], s0 = state(r), a0 = act(ex.r), g = Math.round(r.pace - r.usual);
+      exp = add(el('div', 'eg'), el('b', '', '예시 · ' + day(ex.d) + ' (' + kind(ex.d) + ')'),
+        el('p', '', r.lead + '일 남았습니다. 최근 6주 동안 ' + (D.kinds && D.kinds[ex.d] && D.kinds[ex.d].k !== 'wd' ? '쉬는 날 전날' : '평일') + '은 ' + r.lead + '일 전에 보통 ' + Math.round(r.usual) + '%가 차 있었습니다.'),
+        el('p', '', '지금은 5실 중 ' + r.sold + '실, ' + Math.round(r.pace) + '%입니다. 평소보다 ' + (g >= 0 ? g + '%p 빠르고' : -g + '%p 느리고') + ', 그래서 ' + (a0 ? a0[1] + '를 추천합니다.' : '그대로 둡니다. (' + (ex.r.filter(function (x) { return x.state === 'open'; })[0] || {}).reason + ')')));
+    }
+    return add(how, el('h2', '', '이 시스템은 이렇게 돌아갑니다'), st, exp, el('p', 'src', '자료: 예약 ' + (B.total || '-') + '건 (' + (B.from ? md(B.from) : '-') + '부터, 다가올 예약 ' + (B.future || 0) + '건 포함). 손님 이름·연락처는 쓰지 않고 날짜·객실·금액만 씁니다.'));
+  }
   function rule() {
     add(main, el('h1', '', '운영 규칙'), el('p', 'lead', '가격을 정하는 전제와 자동 수정이 따르는 규칙입니다. 자동 수정은 이 규칙 그대로 돌아갑니다.'));
-    var fl = el('ol', 'flow');
-    [['읽기', '매시간 호스텍스 가격·예약'], ['계산', '최근 6주 평소 진도'], ['비교', '지금 vs 평소'], ['판단', '규칙표로 올리기·내리기'], ['반영', '09:20·17:20, 4채널'], ['기록', '이력과 이유 저장']].forEach(function (x) { add(fl, add(el('li'), el('b', '', x[0]), el('span', '', x[1]))); });
-    main.append(fl);
+    main.append(kpis([
+      { slim: 1, l: '하한선 (손님 결제액)', v: '8만원', s: '비수기 기준 · 301호 12만' },
+      { l: '자동 수정', v: '오전 9시 · 오후 9시', s: D.auto ? '켜짐 · 서버에서 자동' : '꺼짐 · 추천만 함', c: D.auto ? 'on' : 'off' },
+      { l: '한 번에 움직이는 폭', v: '−15% ~ +10%', s: '한 번에 최대 12칸' },
+      { l: '바꾼 뒤 지켜보기', v: '1~2일', s: '바꾼 칸은 잠시 대기' }]));
+    main.append(howBox());
     var b = D.doc && D.doc.body; if (!b) { main.append(el('p', 'hint', '아직 저장된 규칙이 없습니다.')); return; }
     var box = el('article', 'doc'), ls = b.split('\n'), i = 0;
     function cells(l) { return l.trim().replace(/^\||\|$/g, '').split('|').map(function (c) { return c.trim(); }); }
@@ -452,7 +473,9 @@
       if (/^- /.test(l)) { var u = el('ul'); while (i < ls.length && /^- /.test(ls[i])) { u.append(el('li', '', ls[i].slice(2))); i++; } box.append(u); continue; }
       var ps = []; while (i < ls.length && ls[i].trim() && !/^(#|\||- )/.test(ls[i])) { ps.push(ls[i]); i++; } box.append(el('p', '', ps.join(' ')));
     }
-    main.append(box);
+    var toc = el('nav', 'toc'); toc.setAttribute('aria-label', '목차'); toc.append(el('b', '', '목차'));
+    box.querySelectorAll('h2').forEach(function (h, j) { h.id = 'r' + j; var a = el('a', '', h.textContent); a.href = '#rule'; a.addEventListener('click', function (e) { e.preventDefault(); h.scrollIntoView({ behavior: 'smooth' }); }); toc.append(a); });
+    main.append(add(el('div', 'docw'), toc, box));
     if (D.doc.at) main.append(el('p', 'src', '마지막 수정 ' + new Date(D.doc.at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })));
   }
   /* 설정 화면은 소제목마다 칸으로 나눈다 */
