@@ -3,7 +3,7 @@
    데이터: public.ops_logs (Supabase, 전역 db 클라이언트 사용) */
 (function () {
   'use strict';
-  var HIDE = ['#nav-console', '#nav-cleaning-photos', '.sidebar [data-view="goals"]'];
+  var HIDE = ['#nav-cleaning-photos', '.sidebar [data-view="goals"]'];
   var CAT = {
     '업체 방문·수리': '#151B26', '수리·시설': '#151B26',
     '청소': '#6B7280', '세탁': '#6B7280', '이불·비품 정리': '#6B7280',
