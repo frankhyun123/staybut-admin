@@ -93,7 +93,7 @@
       var cin = bs.filter(function (b) { return dd(b.checkin_date) === 0; })[0], stay = bs.filter(function (b) { return dd(b.checkin_date) < 0 && dd(b.checkout_date) > 0; })[0], cout = bs.filter(function (b) { return dd(b.checkout_date) === 0; })[0];
       var lit = !!(cin || stay), st = cin ? '오늘 체크인' : stay ? '투숙 중 · ~' + md(stay.checkout_date) : cout ? '오늘 체크아웃' : '오늘 빈 방';
       var cs = L.filter(function (c) { return c.room_number === r && here(c) && !gone(c); });
-      var w = cs.filter(wants).sort(function (x, y) { return Date.parse(x.last_guest_at) - Date.parse(y.last_guest_at); }), t = cs.filter(todayMsg);
+      var w = cs.filter(wants).sort(function (x, y) { return Date.parse(x.last_guest_at) - Date.parse(y.last_guest_at); }), t = cs.filter(function (c) { return todayMsg(c) && !handled(c); });
       var top = w[0] || t[0] || null, pick = top || cs[0] || null;
       var b = el('button', 'ib-rm' + (lit ? '' : cout ? '' : ' empty') + (cur && pick && cur.id === pick.id ? ' on' : '')); b.type = 'button'; pos(b, h[1]);
       if (lit) { var lw = el('i', 'ib-lw'); pos(lw, h[2]); b.append(lw); }
@@ -188,7 +188,7 @@
     var k = kind(c), b = el('button', 'ib-i' + (unread(c) ? ' new' : '') + (cur && cur.id === c.id ? ' on' : '')); b.type = 'button';
     var t = el('div', 'ib-t'); if (unread(c)) t.append(el('i', 'ib-d'));
     t.append(el('b', '', c.room_number ? c.room_number + '호' : '객실 미정'), chip(c),
-      el('span', 'ib-p' + (wants(c) ? ' need' : gone(c) ? ' x' : ''), wants(c) ? '답장 필요' : gone(c) ? '취소됨' : unread(c) ? '새 메시지' : c.last_sender === 'guest' ? '답장 안 해도 됨' : '답장함'),
+      el('span', 'ib-p' + (wants(c) ? ' need' : gone(c) ? ' x' : ''), wants(c) ? '답장 필요' : gone(c) ? '취소됨' : unread(c) ? '새 메시지' : c.last_sender === 'guest' ? (handled(c) ? '해결' : '답장 안 해도 됨') : '답장함'),
       el('time', '', wants(c) && c.last_guest_at ? ago(c.last_guest_at).replace(' 전', '째 기다림') : c.last_message_at ? ago(c.last_message_at) : ''));
     var w = when(c), kk = el('div', 'ib-k');
     if (typeof w === 'string') kk.append(el('span', '', w));
@@ -236,8 +236,8 @@
     var h = el('div', 'ib-rh'), bk = el('button', 'ib-back', '‹'); bk.type = 'button'; bk.setAttribute('aria-label', '목록으로');
     bk.addEventListener('click', function () { wrap.classList.remove('open'); cur = null; paint(); });
     h.append(bk, chip(c), el('b', '', c.room_number ? c.room_number + '호' : '객실 미정'), el('span', '', (c.checkin_date ? wd(c.checkin_date) + ' ~ ' + wd(c.checkout_date) : '') + (c.reservation_code ? ' · 예약번호 ' + c.reservation_code : '')));
-    if (wants(c)) {
-      var dn = el('button', 'btn btn-secondary', '답장 안 해도 됨'); dn.type = 'button'; dn.style.marginLeft = 'auto'; dn.style.whiteSpace = 'nowrap';
+    if (wants(c) || (todayMsg(c) && !handled(c))) {
+      var dn = el('button', 'btn btn-secondary', '해결'); dn.type = 'button'; dn.style.marginLeft = 'auto'; dn.style.whiteSpace = 'nowrap';
       dn.addEventListener('click', async function () {
         dn.disabled = true; var now = new Date().toISOString();
         var r = await db.from('hostex_conversations').update({ done_at: now }).eq('id', c.id);
