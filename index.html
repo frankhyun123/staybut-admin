@@ -360,7 +360,7 @@
         <div class="nav-item" data-view="analysis"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-6M22 20h-20"/></svg><span class="nl-full">매출 분석</span><span class="nl-short">매출</span></div>
         <div class="nav-item" data-view="cleaning"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 3.5 9 9"/><path d="M7.5 7.5 4 11l9 9 3.5-3.5z"/><path d="M13 5.5 18.5 11"/></svg><span class="nl-full">청소 관리</span><span class="nl-short">청소</span></div>
         <a class="nav-item" href="/cleaning-photos.html" id="nav-cleaning-photos" style="text-decoration:none;"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="nl-full">청소 사진·링크</span><span class="nl-short">사진</span></a>
-        <a class="nav-item" href="/console.html" id="nav-console" style="text-decoration:none;"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5c0 4.1-3.8 7.5-8.5 7.5-1.1 0-2.2-.2-3.1-.5L4 20.5l1.2-3.4A7.1 7.1 0 0 1 3.5 11.5C3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.5z"/></svg><span class="nl-full">상담</span><span class="nl-short">상담</span><span id="chat-tab-badge" style="display:none;margin-left:auto;font-size:9.5px;font-weight:800;background:#b85c3f;color:#fff;border-radius:9px;padding:1px 6px;"></span></a>
+        <div class="nav-item" data-view="inbox" id="nav-console"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 11.5c0 4.1-3.8 7.5-8.5 7.5-1.1 0-2.2-.2-3.1-.5L4 20.5l1.2-3.4A7.1 7.1 0 0 1 3.5 11.5C3.5 7.4 7.3 4 12 4s8.5 3.4 8.5 7.5z"/></svg><span class="nl-full">상담</span><span class="nl-short">상담</span><span id="chat-tab-badge" style="display:none;margin-left:auto;font-size:9.5px;font-weight:800;background:#b85c3f;color:#fff;border-radius:9px;padding:1px 6px;"></span></div>
         <div class="nav-item" data-view="import"><svg class="nav-ico" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v3.5h16V16"/></svg>데이터 가져오기</div>
         <div class="sidebar-footer">
           <div class="user-info" id="user-info"></div>
@@ -787,6 +787,7 @@
             </div>
           </div>
         </div>
+        <section id="view-inbox" style="display:none;"></section>
         <section id="view-import" style="display:none;">
           <div class="page-header">
             <div>
@@ -11656,7 +11657,7 @@ checkAuth();
     function updChatBadge(){
       try{
         if(typeof db==='undefined'||!db) return;
-        db.from('chat_conversations').select('unread_staff').eq('status','open').then(function(r){
+        if(window.__inboxBadge){ window.__inboxBadge(); return; } db.from('chat_conversations').select('unread_staff').eq('status','open').then(function(r){
           if(!r||r.error||!r.data) return;
           var n=r.data.reduce(function(s,c){return s+(c.unread_staff||0);},0);
           /* [2026-08-27] id 가 어긋나 뱃지가 한 번도 뜬 적이 없었습니다. · HTML 은 chat-tab-badge 인데 여기서는 tb-chat-badge 를 찾고 있었습니다. */
@@ -12154,5 +12155,6 @@ async function renderDashChannelRevenue() {
 <script src="/shell.js?v=20261218b"></script>
 <script src="/cms-link.js?v=20261217a"></script>
 <script src="/guide.js?v=20261217c"></script>
+<script src="/inbox.js?v=20261218a"></script>
 </body>
 </html>

@@ -1,0 +1,113 @@
+/* [2026-12-18] 상담 탭 — 호스텍스 메시지 받아보기 (읽기 전용)
+   - 서버(hostex-messages, 1분마다)가 부킹·에어비앤비·아고다·익스피디아 메시지를 모아 저장한다. 이름·전화·이메일·비밀번호는 저장 전에 가려진다.
+   - 이 화면은 그 저장본을 읽기만 한다. 답장 보내기는 아직 연결하지 않았다.
+   - 손님 글은 모두 textContent 로 넣는다 (HTML 로 넣지 않는다). */
+(function () {
+  'use strict';
+  var nav = document.querySelector('.nav-item[data-view="inbox"]'), box = document.getElementById('view-inbox');
+  if (!nav || !box || typeof db === 'undefined') return;
+  var CH = { 'airbnb': ['에어비앤비', '#ff5a5f'], 'booking.com': ['부킹닷컴', '#003b95'], 'agoda': ['아고다', '#7c3aed'], 'expedia': ['익스피디아', '#d97706'] };
+  var L = [], cur = null, filt = 'all', timer = null;
+
+  var css = '#view-inbox{word-break:keep-all}' +
+    '.ib-h{display:flex;align-items:flex-end;gap:12px;margin-bottom:14px}.ib-h .page-title{margin:0}.ib-h p{font-size:13px;color:var(--text-muted)}.ib-h button{margin-left:auto}' +
+    '.ib{display:grid;grid-template-columns:340px minmax(0,1fr);border:1px solid var(--border);border-radius:16px;background:var(--surface);overflow:hidden;height:calc(100vh - 190px);min-height:480px}' +
+    '.ib-l{border-right:1px solid var(--border);display:flex;flex-direction:column;min-height:0}' +
+    '.ib-f{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--border);flex-wrap:wrap}' +
+    '.ib-f button{border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:700;cursor:pointer}.ib-f button.on{background:var(--text);color:var(--surface);border-color:var(--text)}' +
+    '.ib-list{overflow:auto;flex:1}' +
+    '.ib-i{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--border);background:none;color:var(--text);padding:12px 14px;cursor:pointer;font:inherit}' +
+    '.ib-i:hover{background:var(--surface-soft)}.ib-i.on{background:var(--surface-soft);box-shadow:inset 3px 0 0 var(--text)}' +
+    '.ib-t{display:flex;align-items:center;gap:6px;font-size:13px}.ib-t b{font-weight:800}.ib-t time{margin-left:auto;font-size:11.5px;color:var(--text-muted)}' +
+    '.ib-c{font-size:10.5px;font-weight:800;color:#fff;border-radius:5px;padding:1px 6px}' +
+    '.ib-d{width:8px;height:8px;border-radius:50%;background:#dc2626;flex:none}' +
+    '.ib-s{font-size:13px;color:var(--text-muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ib-i.new .ib-s{color:var(--text);font-weight:600}' +
+    '.ib-r{display:flex;flex-direction:column;min-width:0;min-height:0}' +
+    '.ib-rh{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border)}.ib-rh b{font-size:15px}.ib-rh span{font-size:12.5px;color:var(--text-muted)}' +
+    '.ib-back{display:none;border:0;background:none;font-size:22px;line-height:1;padding:0 6px 0 0;color:var(--text);cursor:pointer}' +
+    '.ib-m{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--surface-soft)}' +
+    '.ib-b{max-width:72%;padding:9px 12px;border-radius:14px;font-size:14px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}' +
+    '.ib-b.guest{align-self:flex-start;background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:4px}' +
+    '.ib-b.host{align-self:flex-end;background:var(--text);color:var(--surface);border-bottom-right-radius:4px}' +
+    '.ib-b.system{align-self:center;background:none;color:var(--text-muted);font-size:12px;max-width:90%;text-align:center}' +
+    '.ib-b small{display:block;font-size:11px;opacity:.6;margin-top:3px}' +
+    '.ib-day{align-self:center;font-size:11.5px;color:var(--text-muted);font-weight:700;margin:6px 0}' +
+    '.ib-w{border-top:1px solid var(--border);padding:12px 16px;display:flex;gap:8px;align-items:center}' +
+    '.ib-w textarea{flex:1;resize:none;height:44px;border:1px solid var(--border);border-radius:10px;padding:10px 12px;font:inherit;font-size:14px;background:var(--surface-soft);color:var(--text-muted)}' +
+    '.ib-w button{border:0;border-radius:10px;padding:0 16px;height:44px;font-weight:700;background:var(--border);color:var(--text-muted)}' +
+    '.ib-e{margin:auto;color:var(--text-muted);font-size:14px;text-align:center;padding:30px}' +
+    '@media(max-width:768px){.ib{grid-template-columns:1fr;height:calc(100vh - 210px)}.ib.open .ib-l{display:none}.ib:not(.open) .ib-r{display:none}.ib-back{display:block}.ib-b{max-width:86%}}';
+  var st = document.createElement('style'); st.textContent = css; document.head.append(st);
+
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function ago(s) { var m = Math.round((Date.now() - Date.parse(s)) / 6e4); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; }
+  function md(s) { if (!s) return ''; var p = String(s).slice(5, 10).split('-'); return +p[0] + '/' + +p[1]; }
+  function kst(s) { return new Date(Date.parse(s) + 9 * 36e5).toISOString(); }
+  function hm(s) { var t = kst(s), h = +t.slice(11, 13); return (h < 12 ? '오전 ' : '오후 ') + ((h + 11) % 12 + 1) + ':' + t.slice(14, 16); }
+  function unread(c) { return c.last_guest_at && (!c.staff_read_at || Date.parse(c.last_guest_at) > Date.parse(c.staff_read_at)); }
+  function chip(c) { var k = CH[c.channel_type] || [c.channel_type || '기타', '#6b7280'], s = el('span', 'ib-c', k[0]); s.style.background = k[1]; return s; }
+
+  var head = el('div', 'ib-h'), sub = el('p', '', ''), rf = el('button', 'btn btn-secondary', '새로고침');
+  var tt = el('div'); tt.append(el('div', 'page-title', '상담'), sub); head.append(tt, rf);
+  var wrap = el('div', 'ib'), left = el('div', 'ib-l'), fl = el('div', 'ib-f'), list = el('div', 'ib-list'), right = el('div', 'ib-r');
+  [['all', '전체'], ['need', '답장 필요'], ['airbnb', '에어비앤비'], ['booking.com', '부킹닷컴'], ['agoda', '아고다'], ['expedia', '익스피디아']].forEach(function (x) {
+    var b = el('button', x[0] === filt ? 'on' : '', x[1]); b.type = 'button';
+    b.addEventListener('click', function () { filt = x[0]; fl.querySelectorAll('button').forEach(function (y) { y.classList.toggle('on', y === b); }); paint(); }); fl.append(b);
+  });
+  left.append(fl, list); right.append(el('p', 'ib-e', '왼쪽에서 대화를 고르세요.')); wrap.append(left, right); box.append(head, wrap);
+  rf.addEventListener('click', function () { load(); });
+
+  function paint() {
+    list.textContent = '';
+    var a = L.filter(function (c) { return filt === 'all' ? true : filt === 'need' ? c.last_sender === 'guest' : c.channel_type === filt; });
+    if (!a.length) { list.append(el('p', 'ib-e', filt === 'need' ? '답장이 필요한 대화가 없습니다.' : '대화가 없습니다.')); return; }
+    a.forEach(function (c) {
+      var b = el('button', 'ib-i' + (unread(c) ? ' new' : '') + (cur && cur.id === c.id ? ' on' : '')); b.type = 'button';
+      var t = el('div', 'ib-t'); if (unread(c)) t.append(el('i', 'ib-d'));
+      t.append(chip(c), el('b', '', c.room_number ? c.room_number + '호' : '객실 미정'), el('span', '', (c.checkin_date ? md(c.checkin_date) + '~' + md(c.checkout_date) : '')), el('time', '', c.last_message_at ? ago(c.last_message_at) : ''));
+      b.append(t, el('div', 'ib-s', (c.last_sender === 'host' ? '나: ' : '') + (c.last_message || '')));
+      b.addEventListener('click', function () { open(c); });
+      list.append(b);
+    });
+  }
+
+  async function load() {
+    var r = await db.from('hostex_conversations').select('id,channel_type,reservation_code,room_number,checkin_date,checkout_date,last_message_at,last_message,last_sender,last_guest_at,staff_read_at').order('last_message_at', { ascending: false }).limit(200);
+    if (r.error) { list.textContent = ''; list.append(el('p', 'ib-e', '대화를 불러오지 못했습니다. 상담 권한이 있는 계정인지 확인해 주세요.')); return; }
+    L = r.data || []; var n = L.filter(unread).length, need = L.filter(function (c) { return c.last_sender === 'guest'; }).length;
+    sub.textContent = '부킹닷컴 · 에어비앤비 · 아고다 · 익스피디아 메시지를 1분마다 모읍니다. 안 읽은 대화 ' + n + '개 · 답장 필요 ' + need + '개';
+    paint(); badge(n);
+    if (cur) { var c = L.filter(function (x) { return x.id === cur.id; })[0]; if (c && c.last_message_at !== cur.last_message_at) open(c, true); }
+  }
+
+  async function open(c, keep) {
+    cur = c; wrap.classList.add('open'); paint();
+    right.textContent = '';
+    var h = el('div', 'ib-rh'), bk = el('button', 'ib-back', '‹'); bk.type = 'button'; bk.setAttribute('aria-label', '목록으로');
+    bk.addEventListener('click', function () { wrap.classList.remove('open'); cur = null; paint(); });
+    h.append(bk, chip(c), el('b', '', c.room_number ? c.room_number + '호' : '객실 미정'), el('span', '', (c.checkin_date ? md(c.checkin_date) + ' 체크인 · ' + md(c.checkout_date) + ' 체크아웃' : '') + (c.reservation_code ? ' · ' + c.reservation_code : '')));
+    var m = el('div', 'ib-m'); m.append(el('p', 'ib-e', '불러오는 중…'));
+    var w = el('div', 'ib-w'), ta = el('textarea'); ta.disabled = true;
+    ta.placeholder = c.channel_type === 'agoda' ? '아고다는 메일로 답장합니다 (다음 단계에서 연결)' : '답장 보내기는 다음 단계에서 연결합니다. 지금은 Hostex에서 보내주세요.';
+    var sb = el('button', '', '보내기'); sb.disabled = true; w.append(ta, sb);
+    right.append(h, m, w);
+    var r = await db.from('hostex_messages').select('id,sender,body,has_attachment,created_at').eq('conversation_id', c.id).order('created_at', { ascending: true }).limit(500);
+    if (cur !== c) return; m.textContent = '';
+    if (r.error) { m.append(el('p', 'ib-e', '메시지를 불러오지 못했습니다.')); return; }
+    var last = '';
+    (r.data || []).forEach(function (x) {
+      var d = kst(x.created_at).slice(0, 10); if (d !== last) { last = d; m.append(el('div', 'ib-day', md(d))); }
+      var b = el('div', 'ib-b ' + (x.sender === 'guest' || x.sender === 'host' ? x.sender : 'system'), x.body || (x.has_attachment ? '[첨부파일]' : ''));
+      b.append(el('small', '', (x.sender === 'host' ? '보냄 · ' : '') + hm(x.created_at))); m.append(b);
+    });
+    if (!(r.data || []).length) m.append(el('p', 'ib-e', '저장된 메시지가 없습니다.'));
+    m.scrollTop = m.scrollHeight;
+    if (unread(c)) { var now = new Date().toISOString(); c.staff_read_at = now; db.from('hostex_conversations').update({ staff_read_at: now }).eq('id', c.id).then(function () {}); paint(); badge(L.filter(unread).length); }
+  }
+
+  function badge(n) { var e = document.getElementById('chat-tab-badge'); if (!e) return; if (n > 0) { e.textContent = n > 99 ? '99+' : n; e.style.display = 'inline-block'; } else e.style.display = 'none'; }
+  window.__inboxBadge = async function () { var r = await db.from('hostex_conversations').select('last_guest_at,staff_read_at'); if (!r.error) badge((r.data || []).filter(unread).length); };
+
+  nav.addEventListener('click', function () { load(); clearInterval(timer); timer = setInterval(function () { if (box.style.display !== 'none' && !document.hidden) load(); }, 60000); });
+  if (box.style.display === 'block') nav.click();
+})();
