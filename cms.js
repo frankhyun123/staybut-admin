@@ -521,11 +521,11 @@
     var wl = el('label', 'pf who', '바꾸는 사람'), wi = el('input'); wi.maxLength = 12; wi.autocomplete = 'off'; wi.placeholder = '예: 사장님, 팀장님'; try { wi.value = localStorage.getItem('staybut.cms.by') || ''; } catch (e) {} wl.append(wi);
     var lb = el('label', 'pf', '바꿀 금액'), i = el('input'), m = el('p', 'msg'), b = el('button', 'btn main wide', '가격 반영'), t = el('table'), no = el('button', 'btn wide', '취소'), ps = el('div', 'pinf');
     i.inputMode = 'numeric'; i.autocomplete = 'off'; i.value = (mv ? r.guest_new : now).toLocaleString('ko-KR'); lb.append(i); b.type = no.type = 'button'; no.hidden = true; m.setAttribute('role', 'status');
-    var ch = el('div', 'chips'); [-10, -5, 5, 10].forEach(function (p) { var c = el('button', '', (p > 0 ? '+' : '') + p + '%'); c.type = 'button'; c.addEventListener('click', function () { if (busy) return; i.value = Math.max(fl, Math.round(now * (1 + p / 100) / 100) * 100).toLocaleString('ko-KR'); calc(); }); ch.append(c); });
+    var ch = el('div', 'chips'); [-10, -5, 5, 10].forEach(function (p) { var c = el('button', '', (p > 0 ? '+' : '') + p + '%'); c.type = 'button'; c.addEventListener('click', function () { if (busy) return; i.value = Math.max(70000, Math.round(now * (1 + p / 100) / 100) * 100).toLocaleString('ko-KR'); calc(); }); ch.append(c); });
     function val() { return +i.value.replace(/[^\d]/g, ''); }
     function calc() {
-      sure = false; no.hidden = true; b.textContent = '가격 반영'; var v = val(), e = v < fl ? '최저가 ' + won(fl) + '보다 낮습니다.' : Math.abs(v / now - 1) > 0.3 ? ERR.step : '';
-      m.className = e ? 'msg up' : 'msg'; m.textContent = e; b.disabled = !!e || v === now; t.textContent = '';
+      sure = false; no.hidden = true; b.textContent = '가격 반영'; var v = val(), e = v < 70000 ? '7만 원보다 낮게는 바꿀 수 없습니다.' : Math.abs(v / now - 1) > 0.3 ? ERR.step : '';
+      m.className = e ? 'msg up' : 'msg'; m.textContent = e || (v < fl ? '최저가 ' + won(fl) + '보다 낮습니다. 직접 고치는 것이라 그대로 반영할 수 있습니다.' : ''); b.disabled = !!e || v === now; t.textContent = '';
       var h = el('tr'); ['채널에 넣는 값', '지금', '바뀐 뒤'].forEach(function (n) { h.append(el('th', '', n)); }); t.append(h);
       (r.prices || []).forEach(function (p) { var n = v === now || e ? p.now : Math.ceil(p.now * v / now / 100 - 1e-6) * 100; t.append(add(el('tr'), el('td', '', CH[p.ch] || p.ch), el('td', '', won(p.now)), el('td', n < p.now ? 'down' : n > p.now ? 'up' : '', won(n)))); });
     }
@@ -534,7 +534,7 @@
       if (busy) return; var v = val(), who = wi.value.trim();
       if (!who) { m.className = 'msg up'; m.textContent = '바꾸는 사람 이름을 적어주세요. 가격 기록에 남습니다.'; wi.focus(); return; }
       try { localStorage.setItem('staybut.cms.by', who); } catch (e) {}
-      if (!sure) { sure = true; no.hidden = false; b.textContent = '바꾸기'; m.className = 'msg'; m.textContent = won(now) + '에서 ' + won(v) + '으로 바꿉니다. 네 채널에 바로 반영됩니다.'; return; }
+      if (!sure) { sure = true; no.hidden = false; b.textContent = '바꾸기'; m.className = 'msg'; m.textContent = won(now) + '에서 ' + won(v) + '으로 바꿉니다.' + (v < fl ? ' 최저가 ' + won(fl) + '보다 낮은 값입니다.' : '') + ' 네 채널에 바로 반영됩니다.'; return; }
       busy = true; b.disabled = i.disabled = true; no.hidden = true; if (!(await may(ps))) return;
       b.textContent = '보내는 중입니다'; m.textContent = '채널에 들어갔는지 확인까지 20초쯤 걸립니다.';
       var q, x; try { q = await db.functions.invoke('cms-apply', { body: { date: r.stay_date, room: r.room_number, guest: v, guest_now: now, by: who } }); x = q.data; if (q.error) x = q.error.context && q.error.context.json ? await q.error.context.json() : null; } catch (e) { x = null; }
