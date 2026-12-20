@@ -468,10 +468,10 @@
       if (r.error) { am.className = 'msg up'; am.textContent = '바꾸지 못했습니다. 다시 눌러주세요.'; return; } D.auto = !D.auto; draw();
     });
     add(main, add(au, add(el('div', 'auto-h'), el('b', '', D.auto ? '켜져 있습니다' : '꺼져 있습니다'), ab), add(el('p'), el('span', '', D.auto ? '판매 가격이 자동으로 변경됩니다. 매일 오전 9시, 오후 9시에 진도율을 보고 바꿉니다. 컴퓨터가 꺼져 있어도 서버에서 돌고, 바꾼 내용과 근거는 기록에 남습니다.' : '지금은 추천만 하고 판매 가격은 바뀌지 않습니다.'))), as, am);
-    var ft = el('table', 'fl'), fh = el('tr'); fh.append(el('th', '', '객실'), el('th', '', '최저가 (시기 상관없이)')); ft.append(fh);
+    var ft = el('table', 'fl'), fh = el('tr'); fh.append(el('th', '', '객실')); K.forEach(function (k) { fh.append(el('th', '', SN[k])); }); ft.append(fh);
     Object.keys(D.floors).sort().forEach(function (n) {
       var q = el('tr'), th = el('th', '', n + '호'); th.scope = 'row'; q.append(th);
-      ['low'].forEach(function (k) { var i = el('input'); i.inputMode = 'numeric'; i.setAttribute('aria-label', n + '호 최저가'); i.value = (+F[k][n]).toLocaleString('ko-KR'); inp[k][n] = i; q.append(add(el('td'), i)); }); ft.append(q);
+      K.forEach(function (k) { var i = el('input'); i.inputMode = 'numeric'; i.setAttribute('aria-label', n + '호 ' + SN[k] + ' 최저가'); i.value = (+F[k][n]).toLocaleString('ko-KR'); inp[k][n] = i; q.append(add(el('td'), i)); }); ft.append(q);
     });
     var mo = el('div', 'mo'); for (var j = 1; j <= 12; j++) (function (j) {
       var x = el('button'); x.type = 'button'; function p() { x.textContent = ''; x.className = sea[j]; add(x, el('b', '', j + '월'), el('span', '', SN[sea[j]])); } x.addEventListener('click', function () { sea[j] = K[(K.indexOf(sea[j]) + 1) % 3]; p(); }); p(); mo.append(x);
@@ -485,7 +485,6 @@
     b.addEventListener('click', async function () {
       var o = { low: {}, mid: {}, high: {} }, bad = false; K.forEach(function (k) { Object.keys(inp[k]).forEach(function (n) { var v = +inp[k][n].value.replace(/[^\d]/g, ''); o[k][n] = v; if (v < 70000 || v > 2000000) bad = true; }); });
       if (bad) { m.className = 'up'; m.textContent = '최저가는 7만 원 이상으로 적어주세요.'; return; }
-      o.mid = Object.assign({}, o.low); o.high = Object.assign({}, o.low); // 최저가는 시기와 상관없이 하나 (2026-12-20)
       b.disabled = true; m.className = ''; m.textContent = ''; if (!(await may(bs))) return; m.textContent = '저장하는 중입니다.';
       var r; try { r = await db.rpc('cms_save_all', { p_low: o.low, p_mid: o.mid, p_high: o.high, p_skip: skip, p_seasons: sea }); } catch (e) { r = { error: e }; } b.disabled = false;
       if (r.error && /cms_locked/.test(r.error.message || '')) return ask();
@@ -496,7 +495,7 @@
     var hl = el('p', 'note', (D.holidays || []).map(function (h) { return md(h.d) + ' ' + h.n; }).join(' · '));
     var dv = el('div', 'rows'), pb = el('div'), pg = el('button', 'btn', '간편비밀번호 바꾸기'); pg.type = 'button'; pb.append(pg);
     pg.addEventListener('click', function () { pb.textContent = ''; pb.append(pinForm(function () { pb.textContent = ''; pb.append(pg, el('p', 'note', '간편비밀번호를 정했습니다.')); })); });
-    add(main, el('h2', '', '객실별 최저가'), el('p', 'hint', '손님 결제액(원) 기준입니다. 4채널 중 손님 결제액이 가장 낮은 채널도 이 금액 아래로는 내려가지 않습니다. 비수기·성수기 상관없이 이 금액 하나만 씁니다. 지금은 301호 12만 원, 나머지 8만 원입니다.'), ft, el('h2', '', '성수기와 비수기'), el('p', 'hint', '달을 누르면 비수기, 보통 시기, 성수기로 바뀝니다.'), mo, el('h2', '', '직접 정할 날'), el('p', 'hint', '이 날짜는 추천도 자동 수정도 하지 않습니다.'), c, bs, add(el('div', 'save'), b, m), el('h2', '', '가격 규칙'), ul, el('h2', '', '미리 반영한 공휴일'), hl, el('h2', '', '간편비밀번호'), el('p', 'hint', '처음 열 때와 가격이나 설정을 바꿀 때 누르는 숫자 6자리입니다. 5번 틀리면 잠깁니다.'), pb, el('h2', '', '번호를 정할 수 있는 기기'), el('p', 'hint', '간편비밀번호는 승인한 기기에서만 새로 정할 수 있습니다. 승인할 때 얼굴이나 지문을 확인합니다.'), dv); devs(dv);
+    add(main, el('h2', '', '객실별 최저가'), el('p', 'hint', '손님 결제액(원) 기준입니다. 4채널 중 손님 결제액이 가장 낮은 채널도 이 금액 아래로는 내려가지 않습니다. 시기별로 따로 정할 수 있습니다. 지금은 모든 시기 같게 301호 12만 원, 나머지 8만 원입니다.'), ft, el('h2', '', '성수기와 비수기'), el('p', 'hint', '달을 누르면 비수기, 보통 시기, 성수기로 바뀝니다.'), mo, el('h2', '', '직접 정할 날'), el('p', 'hint', '이 날짜는 추천도 자동 수정도 하지 않습니다.'), c, bs, add(el('div', 'save'), b, m), el('h2', '', '가격 규칙'), ul, el('h2', '', '미리 반영한 공휴일'), hl, el('h2', '', '간편비밀번호'), el('p', 'hint', '처음 열 때와 가격이나 설정을 바꿀 때 누르는 숫자 6자리입니다. 5번 틀리면 잠깁니다.'), pb, el('h2', '', '번호를 정할 수 있는 기기'), el('p', 'hint', '간편비밀번호는 승인한 기기에서만 새로 정할 수 있습니다. 승인할 때 얼굴이나 지문을 확인합니다.'), dv); devs(dv);
   }
   async function devs(box, note) {
     var r; try { r = await db.rpc('cms_devices'); } catch (e) { r = { error: e }; } if (!box.isConnected) return; box.textContent = '';
