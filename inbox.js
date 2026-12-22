@@ -59,6 +59,8 @@
     '.ib-tl{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--text-muted);padding:0 16px 8px;cursor:pointer}.ib-tl:empty{display:none}' +
     '.ib-pv{margin:0 16px 10px;padding:10px 12px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);font-size:13.5px;white-space:pre-wrap}.ib-pv b{display:block;font-size:11.5px;color:var(--text-muted);margin-bottom:4px}' +
     '.ib-note{border:1px solid var(--border);background:var(--surface);border-radius:12px;padding:12px 14px;margin:-4px 0 12px;font-size:13.5px;line-height:1.6}.ib-note:empty{display:none}.ib-note b{font-weight:800}' +
+    '.ib-td{border:1px solid #fca5a5;background:#fef2f2;color:#1a1a1a;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:13.5px;line-height:1.5}.ib-td[hidden]{display:none}.ib-td>b{font-size:14.5px;font-weight:800;color:#b91c1c}.ib-td>p{margin:2px 0 6px;color:#57534e;font-size:12.5px}' +
+    '.ib-tr1{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid #fecaca}.ib-tr1 b{font-size:15px}.ib-tr1 em{font-style:normal;font-weight:700}.ib-tr1 em.hot{color:#b91c1c}.ib-tr1 span{color:#57534e;font-size:12.5px}.ib-tr1 div{margin-left:auto;display:flex;gap:6px}.ib-tr1 button{border:1px solid #d6d3d1;background:#fff;color:#1a1a1a;border-radius:8px;padding:6px 11px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;white-space:nowrap}.ib-tr1 button.go{background:#1a1a1a;color:#fff;border-color:#1a1a1a}.ib-tr1 button:disabled{opacity:.5}' +
     '.ib-e{margin:auto;color:var(--text-muted);font-size:14px;text-align:center;padding:30px}' +
     '.ib-hs{position:relative;max-width:480px;margin:4px auto 16px;container-type:inline-size}.ib-hs img{display:block;width:100%;height:auto;border-radius:14px}' +
     '.ib-rm{position:absolute;border:0;background:transparent;border-radius:6px;padding:0 0 3% 6%;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;cursor:pointer;font:inherit;color:#151310}' +
@@ -136,7 +138,8 @@
     var b = el('button'); b.type = 'button'; tabBtn[x[0]] = b; b.dataset.k = x[0];
     b.addEventListener('click', function () { filt = x[0]; picked = true; mailOnly = false; paint(); }); fl.append(b);
   });
-  left.append(fl, list); right.append(el('p', 'ib-e', '왼쪽에서 대화를 고르세요.')); wrap.append(left, right); box.append(head, note, house, wrap);
+  var td = el('div', 'ib-td'); td.hidden = true;
+  left.append(fl, list); right.append(el('p', 'ib-e', '왼쪽에서 대화를 고르세요.')); wrap.append(left, right); box.append(head, note, td, house, wrap);
   rf.addEventListener('click', function () { load(); });
 
   /* ── 번역 (DeepL, 상담 권한 계정만) ── 같은 메시지는 한 번만 번역해 이 기기에 기억한다 */
@@ -234,7 +237,35 @@
     } else a.forEach(function (c) { list.append(row(c)); });
   }
 
+  /* ── 아고다 체크인 안내를 직접 보내야 하는 예약 ── 회신할 메일 주소가 없어 자동으로 못 가는 손님 (7일 안) */
+  var WHY = { no_address: '손님이 남긴 메시지가 없어 메일로 못 보냄', failed: '자동 발송 실패', late: '보낼 시간이 지났는데 안 나감' };
+  async function loadTodo() {
+    var r = await db.rpc('agoda_guide_todo'); if (r.error) return;
+    var a = r.data || []; td.textContent = ''; td.hidden = !a.length; if (!a.length) return;
+    td.append(el('b', '', '아고다 체크인 안내 · 직접 보내기 필요 ' + a.length + '건'), el('p', '', '문구를 복사해 아고다에서 보낸 뒤 ‘보냈음’을 누르세요. 손님이 먼저 메시지를 남기면 자동으로 보내고 목록에서 빠집니다.'));
+    a.forEach(function (x) {
+      var n = dd(x.checkin_date), w = el('div', 'ib-tr1'), bs = el('div'), cp = el('button', '', '문구 복사'), ok = el('button', 'go', '보냈음'), sure = false; cp.type = ok.type = 'button';
+      w.append(el('b', '', x.room_number ? x.room_number + '호' : '객실 미정'), el('em', n <= 1 ? 'hot' : '', n <= 0 ? '오늘 체크인' : n === 1 ? '내일 체크인' : n + '일 뒤 체크인'), el('span', '', wd(x.checkin_date) + ' · 예약번호 ' + x.code + ' · ' + (WHY[x.why] || '')), bs);
+      cp.disabled = !x.room_number;
+      cp.addEventListener('click', async function () {
+        cp.disabled = true; var done = false;
+        try { var q = await db.rpc('agoda_guide_text', { p_booking: x.booking_id }); if (!q.error && q.data) { await navigator.clipboard.writeText(q.data); done = true; } } catch (e) {}
+        cp.disabled = false; cp.textContent = done ? '복사됨' : '복사 실패'; setTimeout(function () { cp.textContent = '문구 복사'; }, 2500);
+      });
+      ok.addEventListener('click', async function () {
+        if (!sure) { sure = true; ok.textContent = '보낸 게 맞나요?'; setTimeout(function () { if (sure) { sure = false; ok.textContent = '보냈음'; } }, 4000); return; }
+        sure = false; ok.disabled = true; var q = await db.rpc('agoda_guide_mark', { p_booking: x.booking_id });
+        if (q.error || !q.data) { ok.disabled = false; ok.textContent = '저장 실패 · 다시'; return; }
+        w.textContent = ''; var un = el('button', '', '되돌리기'), d = el('div'); un.type = 'button'; d.append(un);
+        w.append(el('span', '', (x.room_number || '') + '호 · ' + wd(x.checkin_date) + ' 손님은 보낸 것으로 표시했습니다.'), d);
+        un.addEventListener('click', async function () { un.disabled = true; await db.rpc('agoda_guide_mark', { p_booking: x.booking_id, p_undo: true }); loadTodo(); });
+      });
+      bs.append(cp, ok); td.append(w);
+    });
+  }
+
   async function load() {
+    if (!td.contains(document.activeElement)) loadTodo();   // 버튼을 누르는 중에는 목록을 다시 그리지 않는다
     var r = await db.from('hostex_conversations').select('id,channel_type,reservation_code,room_number,checkin_date,checkout_date,last_message_at,last_message,last_sender,last_guest_at,staff_read_at,done_at').order('last_message_at', { ascending: false }).limit(200);
     if (r.error) { list.textContent = ''; list.append(el('p', 'ib-e', '대화를 불러오지 못했습니다. 상담 권한이 있는 계정인지 확인해 주세요.')); return; }
     L = r.data || []; await Promise.all([loadBk(), loadOb()]); var n = L.filter(unread).length, need = L.filter(wants).length;
