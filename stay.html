@@ -498,6 +498,8 @@ a.row .rust, .locsub .rust{ color:var(--ink) !important; }
   .chatcard b{ font-size:17.5px !important; }
   .chatcard p{ font-size:12.5px !important; margin-top:7px !important; }
   .chatcard .arw{ font-size:20px !important; }
+/* [2026-12-22] 폰에서 긴 안내가 오른쪽으로 잘리던 것 */
+.body .box > .row .k{flex:0 0 84px!important}.body .box > .row .v{flex:1 1 0!important;min-width:0}
 </style>
 </head>
 <body>
@@ -824,6 +826,21 @@ const HELLO={
       'STAY BUT quiere ser el amigo que le ayuda a descubrir el barrio donde se aloja.']
 };
 
+/* [2026-12-22] QR 채팅 닫음 — 문의는 예약 채널로 받는다. 자주 묻는 질문은 그대로 보여준다.
+   서버에서도 닫혀 있다 (app_settings.guest_chat_closed). 다시 열려면 둘 다 되돌린다. */
+const NC={"ko": ["자주 묻는 질문", "와이파이 · 온수 · 짐 보관 · 체크아웃", "문의는 예약하신 앱으로 보내주세요", "에어비앤비 · 부킹닷컴 · 아고다 등 예약하신 앱의 메시지로 보내주시면 확인하는 대로 답변드립니다.", "궁금한 항목을 눌러보세요.", "자주 묻는 질문에서 확인", "‘와이파이는 어떻게 쓰나요?’를 눌러주세요", "머무는 동안 필요한 안내"], "en": ["Common questions", "Wi-Fi · hot water · luggage · check-out", "Please message us in your booking app", "Send us a message in the app you booked with (Airbnb, Booking.com, Agoda, etc.) and we will reply as soon as we see it.", "Tap a question to see the answer.", "See common questions", "Tap “Wi-Fi?”", "Everything for your stay"], "ja": ["よくある質問", "Wi-Fi · お湯 · 荷物 · チェックアウト", "お問い合わせはご予約のアプリからお願いします", "Airbnb・Booking.com・Agoda など、ご予約に使ったアプリのメッセージでお送りください。確認次第お返事いたします。", "知りたい項目をタップしてください。", "よくある質問をご覧ください", "「Wi-Fi?」をタップ", "ご滞在のご案内"], "zh": ["常见问题", "Wi-Fi · 热水 · 行李 · 退房", "如需咨询，请通过您预订的应用联系我们", "请在您预订时使用的应用（Airbnb、Booking.com、Agoda 等）中发送消息，我们看到后会尽快回复。", "点击问题即可查看答案。", "请查看常见问题", "点击“Wi-Fi?”", "入住指南"], "de": ["Häufige Fragen", "WLAN · Warmwasser · Gepäck · Check-out", "Bitte schreiben Sie uns in Ihrer Buchungs-App", "Senden Sie uns eine Nachricht in der App, über die Sie gebucht haben (Airbnb, Booking.com, Agoda usw.). Wir antworten, sobald wir sie sehen.", "Tippen Sie auf eine Frage.", "Siehe häufige Fragen", "Auf „Wi-Fi?“ tippen", "Infos zu Ihrem Aufenthalt"], "fr": ["Questions fréquentes", "Wi-Fi · eau chaude · bagages · départ", "Écrivez-nous dans votre application de réservation", "Envoyez-nous un message dans l’application utilisée pour réserver (Airbnb, Booking.com, Agoda, etc.). Nous répondrons dès que possible.", "Touchez une question pour voir la réponse.", "Voir les questions fréquentes", "Touchez « Wi-Fi? »", "Votre guide de séjour"], "es": ["Preguntas frecuentes", "Wi-Fi · agua caliente · equipaje · salida", "Escríbanos en la app donde reservó", "Envíenos un mensaje en la app con la que reservó (Airbnb, Booking.com, Agoda, etc.) y le responderemos en cuanto lo veamos.", "Toque una pregunta para ver la respuesta.", "Ver preguntas frecuentes", "Toque «Wi-Fi?»", "Guía de su estancia"]};
+function nc(){ return NC[LANG]||NC.en; }
+function closedUi(){
+  const n=nc(), set=(q,v)=>{ const e=$(q); if(e) e.textContent=v; };
+  set('#hTtl',n[7]); set('#askT',n[0]); set('#askS',n[1]); set('#csT',n[0]); set('#csSub',n[4]); set('#welcome','');
+  ['#emwrap','#privline','#chSheet .foot','#welcome'].forEach(q=>{ const e=$(q); if(e) e.style.display='none'; });
+  let c=document.getElementById('ncard');
+  if(!c){ c=document.createElement('div'); c.id='ncard'; c.style.cssText='margin:12px 0 0;padding:15px 16px;border:1px solid #d6d3cd;border-radius:14px;background:#fff;color:#3f3c36;line-height:1.6;word-break:keep-all';
+    const a=$('#askCard'); a.parentNode.insertBefore(c,a.nextSibling); }
+  c.innerHTML='<b style="display:block;font-size:15px;margin-bottom:3px">'+esc(n[2])+'</b><span style="font-size:13px;color:#78736b">'+esc(n[3])+'</span>';
+  const w=document.getElementById('fqwrap'); if(w){ $('#chat').querySelectorAll('.crow,.fqwrap').forEach(e=>e.remove()); renderFaqChips(); }
+}
+
 function render(){
   const t=T[LANG]||T.en, i=INFO||{};
   { const hl=$('#hello'), a=HELLO[LANG]||HELLO.en;
@@ -884,9 +901,8 @@ function render(){
         L('공동현관 왼쪽 · 입실 전에도 시간 관계없이 맡기실 수 있습니다',
           'Left of the main entrance · available any time before check-in'));
 
-  h+=RV('Wi-Fi','',L('문의하기에서 안내','Ask in the chat'),
-        L('「와이파이」라고 보내주시면 바로 알려드립니다',
-          'Send us “wifi” and we will reply right away'));
+  h+=RV('Wi-Fi','',nc()[5],
+        nc()[6]);
 
   h+=RV(L('엘리베이터','Elevator'),'',L('없음','None'),
         L('101 · 102호는 외부에서 바로 들어오실 수 있습니다',
@@ -941,6 +957,7 @@ function render(){
   document.querySelectorAll('[data-row]').forEach(b=>b.addEventListener('click',()=>openRow(b.dataset.row)));
 
   try{ emApplyLang(); }catch(e){}
+  closedUi();
 }
 
 
@@ -974,8 +991,8 @@ const FAQ=[
   ae:'The entire place is strictly non-smoking (incl. e-cigarettes). Please smoke outside; indoor smoking sets off the fire alarm and incurs a penalty. For extra nights or an extended stay, message us — it may be possible depending on availability (rates per your OTA booking).'},
  {n:'06',
   q:'물건이 파손되거나 불량일 때', qe:'Something damaged or faulty?',
-  a:'파손이나 불량이 있으면 <b>이 문의로 알려주세요.</b> 확인 후 조치해 드릴게요.',
-  ae:'If something is damaged or faulty, message us here and we will check and take care of it.'},
+  a:'파손이나 불량이 있으면 <b>예약하신 앱의 메시지로 알려주세요.</b> 확인 후 조치해 드릴게요.',
+  ae:'If something is damaged or faulty, message us in your booking app and we will check and take care of it.'},
  {n:'07',
   q:'레이트 체크아웃 되나요?', qe:'Late check-out?',
   a:'체크아웃은 <b>정오 12시</b>예요. 다음 게스트 준비로 어려울 때가 많지만, 미리 말씀 주시면 당일 상황에 따라 도와드릴게요.<br>어려운 경우엔 체크아웃 후에도 1층에 짐을 보관하실 수 있어요.',
@@ -1023,7 +1040,7 @@ function renderFaqChips(){
   const host=$('#chat'); if(!host || document.getElementById('fqwrap')) return;
   const ko=(LANG==='ko'), tt=FQ_T[LANG]||FQ_T.en;
   const w=document.createElement('div'); w.className='fqwrap'; w.id='fqwrap';
-  w.innerHTML='<p class="fqhint">'+tt.hint+'</p><div class="fqchips" id="fqchips"></div>';
+  w.innerHTML='<p class="fqhint">'+nc()[4]+'</p><div class="fqchips" id="fqchips"></div>';
   host.appendChild(w);
   const box=w.querySelector('#fqchips');
   FAQ.forEach((f,i)=>{
@@ -1043,15 +1060,11 @@ function renderFaqChips(){
     });
     box.appendChild(b);
   });
-  const m=document.createElement('button');
-  m.type='button'; m.className='fqchip fqmore'; m.textContent=tt.more;
-  m.addEventListener('click',()=>{ w.remove(); const i=$('#inp'); if(i) i.focus(); });
-  box.appendChild(m);
+
   /* [2026-08-27] 목록에 없는 걸 묻고 싶은 손님을 위한 안내 */
   const ft=document.createElement('p');
-  ft.className='fqfoot'; ft.textContent = tt.foot || FQ_T.en.foot;
+  ft.className='fqfoot'; ft.textContent=nc()[2]+'\n'+nc()[3];
   w.appendChild(ft);
-  down();
 }
 
 function openRow(id){
@@ -1402,10 +1415,8 @@ async function startChat(){
     return true;
   }catch(e){ $('#welcome').textContent='연결에 실패했어요. 잠시 후 다시 시도해 주세요.'; return false; }
 }
-async function openChat(){
-  openSheet($('#chSheet'));
-  if(!chatReady){ chatReady=true; const ok=await startChat(); if(ok!==false) renderFaqChips(); down(); }
-  setTimeout(()=>$('#inp').focus(),260);
+function openChat(){
+  openSheet($('#chSheet')); renderFaqChips(); const b=$('#chat'); if(b) b.scrollTop=0;
 }
 
 /* ---------- 부팅 ---------- */
