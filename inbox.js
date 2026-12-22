@@ -8,7 +8,7 @@
   if (!nav || !box || typeof db === 'undefined') return;
   var CH = { 'airbnb': ['에어비앤비', '#ff385c', 'A'], 'booking.com': ['부킹닷컴', '#003b95', 'B.'], 'agoda': ['아고다', '#5f2eea', 'a'], 'expedia': ['익스피디아', '#f5b301', 'E'] };
   var L = [], cur = null, filt = 'need', picked = false, timer = null, SEND = ['airbnb', 'booking.com', 'agoda'], OB = {};
-  var ERRS = { blocked: '링크·전화번호·이메일·메신저 아이디는 채널 규정상 보낼 수 없습니다. 빼고 다시 보내주세요.', too_fast: '너무 빨리 여러 번 보냈습니다. 1분 뒤 다시 해주세요.', too_long: '2,000자 이하로 줄여주세요.', locked: '보낼 권한이 없는 계정입니다.', channel: '이 채널은 여기서 보낼 수 없습니다.', failed: '호스텍스가 메시지를 받지 않았습니다. Hostex에서 보내주세요.', token_missing: '호스텍스 연결 설정이 없습니다.', no_address: '손님이 먼저 메시지를 보낸 아고다 예약만 답장할 수 있습니다.' };
+  var ERRS = { blocked: '링크와 메신저 아이디(카카오톡 등)는 안전을 위해 막아 두었습니다. 빼고 다시 보내주세요.', too_fast: '너무 빨리 여러 번 보냈습니다. 1분 뒤 다시 해주세요.', too_long: '2,000자 이하로 줄여주세요.', locked: '보낼 권한이 없는 계정입니다.', channel: '이 채널은 여기서 보낼 수 없습니다.', failed: '호스텍스가 메시지를 받지 않았습니다. Hostex에서 보내주세요.', token_missing: '호스텍스 연결 설정이 없습니다.', no_address: '손님이 먼저 메시지를 보낸 아고다 예약만 답장할 수 있습니다.' };
   // 아고다 답장 상태: 최근 24시간, 대화마다 마지막 것 하나. wait = 보내는 중, bad = 못 보냄
   async function loadOb() {
     var r = await db.from('hostex_outbox').select('id,conversation_id,status,error,created_at').gte('created_at', new Date(Date.now() - 864e5).toISOString()).order('created_at', { ascending: true }).limit(500);
@@ -22,6 +22,8 @@
     if (o.status === 'unknown') return { bad: true, msg: '답장이 나갔는지 확인되지 않습니다. 다시 보내기 전에 성수 메일의 보낸편지함을 확인하세요.' };
     return null;
   }
+  /* 서버(hostex-send)와 같은 규칙: 전화번호·이메일은 되고 링크·메신저 아이디는 안 된다 */
+  function hasLink(t) { t = String(t || '').replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+(?![\w\/-]|\.\w)/g, ' '); return /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|kr|io|me|co|org|ly|gl)\b|카카오톡|카톡|kakao|whatsapp|wechat|line\s*id|telegram)/i.test(t); }
   function uid() { return crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
 
   var css = '#view-inbox{word-break:keep-all}' +
@@ -272,7 +274,7 @@
     function reset() { if (sure) { sure = false; sb.textContent = '보내기'; wm.textContent = ''; } pend = null; pv.hidden = true; rid = null; }
     var ag = c.channel_type === 'agoda', can = SEND.indexOf(c.channel_type) >= 0 && (!ag || !!c.last_guest_at), ob = obState(c);
     if (!can) { ta.disabled = sb.disabled = true; ta.placeholder = ag ? '손님이 먼저 메시지를 보내야 답장할 수 있습니다.' : '이 채널은 아직 여기서 보낼 수 없습니다. Hostex에서 보내주세요.'; }
-    else { ta.placeholder = ag ? '답장을 쓰세요. 아고다에서는 줄바꿈이 없어지고 한 줄로 이어집니다.' : '답장을 쓰세요. 링크·전화번호·이메일은 채널 규정상 보낼 수 없습니다.'; ta.maxLength = 2000; w.classList.add('on'); }
+    else { ta.placeholder = ag ? '답장을 쓰세요. 아고다에서는 줄바꿈이 없어지고 한 줄로 이어집니다.' : '답장을 쓰세요. 링크와 메신저 아이디는 보낼 수 없습니다.'; ta.maxLength = 2000; w.classList.add('on'); }
     var sure = false, busy = false, rid = null;
     if (ob && ob.wait) { busy = true; ta.disabled = sb.disabled = true; sb.textContent = '보내는 중'; wm.textContent = ob.msg || '답장을 보내는 중입니다. 1분쯤 걸립니다.'; }
     else if (ob && ob.bad) { wm.className = 'ib-wm up'; wm.textContent = ob.msg; }
@@ -280,14 +282,14 @@
     sb.addEventListener('click', async function () {
       if (!can || busy) return; var t = ta.value.trim();
       if (!t) { wm.className = 'ib-wm up'; wm.textContent = '보낼 내용을 쓰세요.'; ta.focus(); return; }
-      if (/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|kr|io|me|co|org|ly|gl)\b|[\w.+-]+@[\w-]+\.[\w.-]+|01[016789][\s.-]?\d{3,4}[\s.-]?\d{4}|\+\d[\d\s().-]{7,17}\d|카카오톡|카톡|kakao|whatsapp|wechat|telegram)/i.test(t)) { wm.className = 'ib-wm up'; wm.textContent = ERRS.blocked; return; }
+      if (hasLink(t)) { wm.className = 'ib-wm up'; wm.textContent = ERRS.blocked; return; }
       if (!sure) {
         if (tl.firstChild && tc.checked) {
           busy = true; sb.disabled = true; sb.textContent = '번역 중';
           try { var o = await tr(t, glang); pend = o.text; } catch (e) { pend = null; }
           busy = false; sb.disabled = false; sb.textContent = '보내기';
           if (!pend) { wm.className = 'ib-wm up'; wm.textContent = '번역하지 못했습니다. 체크를 끄고 직접 쓰거나 잠시 뒤 다시 해주세요.'; return; }
-          if (/(https?:\/\/|www\.|[\w.+-]+@[\w-]+\.[\w.-]+|01[016789][\s.-]?\d{3,4}[\s.-]?\d{4}|\+\d[\d\s().-]{7,17}\d)/i.test(pend)) { wm.className = 'ib-wm up'; wm.textContent = ERRS.blocked; pend = null; return; }
+          if (hasLink(pend)) { wm.className = 'ib-wm up'; wm.textContent = ERRS.blocked; pend = null; return; }
           pv.textContent = ''; pv.append(el('b', '', '손님에게 이렇게 갑니다 (' + lname(glang) + ')'), document.createTextNode(pend)); pv.hidden = false;
         }
         sure = true; sb.textContent = '정말 보내기'; wm.className = 'ib-wm'; wm.textContent = (CH[c.channel_type] || [''])[0] + (ag ? ' 손님에게 1분 안에 갑니다. 누르면 취소할 수 없습니다.' : ' 손님에게 바로 갑니다. 보낸 뒤에는 취소할 수 없습니다.'); return;
