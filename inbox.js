@@ -1,14 +1,27 @@
-/* [2026-12-18] 상담 탭 — 호스텍스 메시지 받아보기 + 부킹·에어비앤비 답장 (hostex-send, 두 번 눌러야 보냄)
+/* [2026-12-22] 상담 탭 — 호스텍스 메시지 받아보기 + 부킹·에어비앤비·아고다 답장 (hostex-send, 두 번 눌러야 보냄)
    - 서버(hostex-messages, 1분마다)가 부킹·에어비앤비·아고다·익스피디아 메시지를 모아 저장한다. 이름·전화·이메일·비밀번호는 저장 전에 가려진다.
-   - 답장은 부킹닷컴·에어비앤비만. 아고다는 메일. 보낸 메시지는 되돌릴 수 없다.
+   - 아고다 답장은 대기함(hostex_outbox)에 들어가 1분 안에 메일로 회신된다. 손님이 먼저 메시지를 보낸 예약만. 보낸 메시지는 되돌릴 수 없다.
    - 손님 글은 모두 textContent 로 넣는다 (HTML 로 넣지 않는다). */
 (function () {
   'use strict';
   var nav = document.querySelector('.nav-item[data-view="inbox"]'), box = document.getElementById('view-inbox');
   if (!nav || !box || typeof db === 'undefined') return;
   var CH = { 'airbnb': ['에어비앤비', '#ff385c', 'A'], 'booking.com': ['부킹닷컴', '#003b95', 'B.'], 'agoda': ['아고다', '#5f2eea', 'a'], 'expedia': ['익스피디아', '#f5b301', 'E'] };
-  var L = [], cur = null, filt = 'need', picked = false, timer = null, SEND = ['airbnb', 'booking.com'];
-  var ERRS = { blocked: '링크·전화번호·이메일·메신저 아이디는 채널 규정상 보낼 수 없습니다. 빼고 다시 보내주세요.', too_fast: '너무 빨리 여러 번 보냈습니다. 1분 뒤 다시 해주세요.', too_long: '2,000자 이하로 줄여주세요.', locked: '보낼 권한이 없는 계정입니다.', channel: '이 채널은 여기서 보낼 수 없습니다.', failed: '호스텍스가 메시지를 받지 않았습니다. Hostex에서 보내주세요.', token_missing: '호스텍스 연결 설정이 없습니다.' };
+  var L = [], cur = null, filt = 'need', picked = false, timer = null, SEND = ['airbnb', 'booking.com', 'agoda'], OB = {};
+  var ERRS = { blocked: '링크·전화번호·이메일·메신저 아이디는 채널 규정상 보낼 수 없습니다. 빼고 다시 보내주세요.', too_fast: '너무 빨리 여러 번 보냈습니다. 1분 뒤 다시 해주세요.', too_long: '2,000자 이하로 줄여주세요.', locked: '보낼 권한이 없는 계정입니다.', channel: '이 채널은 여기서 보낼 수 없습니다.', failed: '호스텍스가 메시지를 받지 않았습니다. Hostex에서 보내주세요.', token_missing: '호스텍스 연결 설정이 없습니다.', no_address: '손님이 먼저 메시지를 보낸 아고다 예약만 답장할 수 있습니다.' };
+  // 아고다 답장 상태: 최근 24시간, 대화마다 마지막 것 하나. wait = 보내는 중, bad = 못 보냄
+  async function loadOb() {
+    var r = await db.from('hostex_outbox').select('id,conversation_id,status,error,created_at').gte('created_at', new Date(Date.now() - 864e5).toISOString()).order('created_at', { ascending: true }).limit(500);
+    if (r.error) return; var n = {};
+    (r.data || []).forEach(function (o) { n[o.conversation_id] = o; }); OB = n;
+  }
+  function obState(c) {
+    var o = c.channel_type === 'agoda' ? OB[c.id] : null; if (!o) return null;
+    if (o.status === 'queued' || o.status === 'sending') return Date.now() - Date.parse(o.created_at) < 180000 ? { wait: true } : { wait: true, slow: true, msg: o.status === 'queued' ? '답장이 아직 나가지 않았습니다. 15분 안에 못 나가면 자동으로 취소됩니다.' : '답장 결과를 확인하는 중입니다. 다시 보내지 마세요.' };
+    if (o.status === 'failed') return { bad: true, msg: o.error === 'no_address' ? '답장을 못 보냈습니다. 이 예약의 아고다 메일을 찾지 못했습니다.' : o.error === 'expired' ? '답장을 못 보냈습니다. 메일 발송이 멈춰 있어 취소했습니다.' : '답장을 못 보냈습니다. 다시 보내주세요.' };
+    if (o.status === 'unknown') return { bad: true, msg: '답장이 나갔는지 확인되지 않습니다. 다시 보내기 전에 성수 메일의 보낸편지함을 확인하세요.' };
+    return null;
+  }
   function uid() { return crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
 
   var css = '#view-inbox{word-break:keep-all}' +
@@ -188,7 +201,7 @@
     var k = kind(c), b = el('button', 'ib-i' + (unread(c) ? ' new' : '') + (cur && cur.id === c.id ? ' on' : '')); b.type = 'button';
     var t = el('div', 'ib-t'); if (unread(c)) t.append(el('i', 'ib-d'));
     t.append(el('b', '', c.room_number ? c.room_number + '호' : '객실 미정'), chip(c),
-      el('span', 'ib-p' + (wants(c) ? ' need' : gone(c) ? ' x' : ''), wants(c) ? '답장 필요' : gone(c) ? '취소됨' : unread(c) ? '새 메시지' : c.last_sender === 'guest' ? (handled(c) ? '해결' : '답장 안 해도 됨') : '답장함'),
+      el('span', 'ib-p' + ((obState(c) || {}).bad || wants(c) ? ' need' : gone(c) ? ' x' : ''), (obState(c) || {}).bad ? '답장 못 보냄' : (obState(c) || {}).wait ? '보내는 중' : wants(c) ? '답장 필요' : gone(c) ? '취소됨' : unread(c) ? '새 메시지' : c.last_sender === 'guest' ? (handled(c) ? '해결' : '답장 안 해도 됨') : '답장함'),
       el('time', '', wants(c) && c.last_guest_at ? ago(c.last_guest_at).replace(' 전', '째 기다림') : c.last_message_at ? ago(c.last_message_at) : ''));
     var w = when(c), kk = el('div', 'ib-k');
     if (typeof w === 'string') kk.append(el('span', '', w));
@@ -224,7 +237,7 @@
   async function load() {
     var r = await db.from('hostex_conversations').select('id,channel_type,reservation_code,room_number,checkin_date,checkout_date,last_message_at,last_message,last_sender,last_guest_at,staff_read_at,done_at').order('last_message_at', { ascending: false }).limit(200);
     if (r.error) { list.textContent = ''; list.append(el('p', 'ib-e', '대화를 불러오지 못했습니다. 상담 권한이 있는 계정인지 확인해 주세요.')); return; }
-    L = r.data || []; await loadBk(); var n = L.filter(unread).length, need = L.filter(wants).length;
+    L = r.data || []; await Promise.all([loadBk(), loadOb()]); var n = L.filter(unread).length, need = L.filter(wants).length;
     sub.textContent = '부킹닷컴 · 에어비앤비 · 아고다 · 익스피디아 손님 메시지를 1분마다 가져옵니다.' + (need ? ' 답장할 메시지 ' + need + '개' : '');
     paint(); badge(n);
     if (cur) { var c = L.filter(function (x) { return x.id === cur.id; })[0]; if (c && c.last_message_at !== cur.last_message_at) open(c, true); }
@@ -252,10 +265,12 @@
     function paintTl() { tl.textContent = ''; if (!can || !glang || glang.slice(0, 2) === 'KO') return; tc.checked = mem('ibtx') !== '0'; tl.append(tc, document.createTextNode('한국어로 쓰면 ' + lname(glang) + '로 번역해서 보내기')); }
     tc.addEventListener('change', function () { mem('ibtx', tc.checked ? '1' : '0'); reset(); });
     function reset() { if (sure) { sure = false; sb.textContent = '보내기'; wm.textContent = ''; } pend = null; pv.hidden = true; rid = null; }
-    var can = SEND.indexOf(c.channel_type) >= 0;
-    if (!can) { ta.disabled = sb.disabled = true; ta.placeholder = c.channel_type === 'agoda' ? '아고다는 메일로 답장합니다 (다음 단계에서 연결)' : '이 채널은 아직 여기서 보낼 수 없습니다. Hostex에서 보내주세요.'; }
-    else { ta.placeholder = '답장을 쓰세요. 링크·전화번호·이메일은 채널 규정상 보낼 수 없습니다.'; ta.maxLength = 2000; w.classList.add('on'); }
+    var ag = c.channel_type === 'agoda', can = SEND.indexOf(c.channel_type) >= 0 && (!ag || !!c.last_guest_at), ob = obState(c);
+    if (!can) { ta.disabled = sb.disabled = true; ta.placeholder = ag ? '손님이 먼저 메시지를 보내야 답장할 수 있습니다.' : '이 채널은 아직 여기서 보낼 수 없습니다. Hostex에서 보내주세요.'; }
+    else { ta.placeholder = ag ? '답장을 쓰세요. 아고다에서는 줄바꿈이 없어지고 한 줄로 이어집니다.' : '답장을 쓰세요. 링크·전화번호·이메일은 채널 규정상 보낼 수 없습니다.'; ta.maxLength = 2000; w.classList.add('on'); }
     var sure = false, busy = false, rid = null;
+    if (ob && ob.wait) { busy = true; ta.disabled = sb.disabled = true; sb.textContent = '보내는 중'; wm.textContent = ob.msg || '답장을 보내는 중입니다. 1분쯤 걸립니다.'; }
+    else if (ob && ob.bad) { wm.className = 'ib-wm up'; wm.textContent = ob.msg; }
     ta.addEventListener('input', reset);
     sb.addEventListener('click', async function () {
       if (!can || busy) return; var t = ta.value.trim();
@@ -270,14 +285,18 @@
           if (/(https?:\/\/|www\.|[\w.+-]+@[\w-]+\.[\w.-]+|01[016789][\s.-]?\d{3,4}[\s.-]?\d{4}|\+\d[\d\s().-]{7,17}\d)/i.test(pend)) { wm.className = 'ib-wm up'; wm.textContent = ERRS.blocked; pend = null; return; }
           pv.textContent = ''; pv.append(el('b', '', '손님에게 이렇게 갑니다 (' + lname(glang) + ')'), document.createTextNode(pend)); pv.hidden = false;
         }
-        sure = true; sb.textContent = '정말 보내기'; wm.className = 'ib-wm'; wm.textContent = (CH[c.channel_type] || [''])[0] + ' 손님에게 바로 갑니다. 보낸 뒤에는 취소할 수 없습니다.'; return;
+        sure = true; sb.textContent = '정말 보내기'; wm.className = 'ib-wm'; wm.textContent = (CH[c.channel_type] || [''])[0] + (ag ? ' 손님에게 1분 안에 갑니다. 누르면 취소할 수 없습니다.' : ' 손님에게 바로 갑니다. 보낸 뒤에는 취소할 수 없습니다.'); return;
       }
       var orig = t; if (pend) t = pend;
       busy = true; sb.disabled = ta.disabled = true; sb.textContent = '보내는 중'; rid = rid || uid();
       var x = null, q;
       try { q = await db.functions.invoke('hostex-send', { body: { id: rid, conversation_id: c.id, message: t } }); x = q.data; if (q.error) x = q.error.context && q.error.context.json ? await q.error.context.json().catch(function () { return null; }) : null; } catch (e) { x = null; }
-      busy = false; sure = false; sb.disabled = ta.disabled = false; sb.textContent = '보내기';
       var st = x && (x.status || (x.dup ? x.status : null));
+      if (ag && (st === 'queued' || st === 'sending')) {
+        sb.textContent = '보내는 중'; wm.className = 'ib-wm'; wm.textContent = '답장을 보내는 중입니다. 1분쯤 걸립니다. 다른 대화를 봐도 괜찮습니다.'; pv.hidden = true;
+        OB[c.id] = { id: rid, conversation_id: c.id, status: 'queued', created_at: new Date().toISOString() }; paint(); watch(c.id, rid, t); return;
+      }
+      busy = false; sure = false; sb.disabled = ta.disabled = false; sb.textContent = '보내기';
       if (st === 'sent') {
         wm.className = 'ib-wm good'; wm.textContent = '보냈습니다. 1분 안에 대화에 반영됩니다.'; ta.value = ''; rid = null; pv.hidden = true; pend = null;
         var bb = el('div', 'ib-b host', t); if (orig !== t) bb.append(el('span', 'ib-tr', orig)); bb.append(el('small', '', '보냄 · 방금')); m.append(bb); m.scrollTop = m.scrollHeight;
@@ -317,6 +336,20 @@
       if (!glang && g.length) { glang = hasKo(g[g.length - 1].body) ? 'KO' : 'EN'; paintTl(); }
     })();
     if (unread(c)) { var now = new Date().toISOString(); c.staff_read_at = now; db.from('hostex_conversations').update({ staff_read_at: now }).eq('id', c.id).then(function () {}); paint(); badge(L.filter(unread).length); }
+  }
+
+  // 아고다 답장 결과를 5초마다 확인 (최대 4분). 못 보내면 쓴 글을 되돌려 준다.
+  async function watch(cid, id, text) {
+    for (var i = 0; i < 48; i++) {
+      await new Promise(function (z) { setTimeout(z, 5000); });
+      var r = await db.from('hostex_outbox').select('status,error').eq('id', id).maybeSingle();
+      if (r.error || !r.data || r.data.status === 'queued' || r.data.status === 'sending') continue;
+      break;
+    }
+    await load(); var n = L.filter(function (x) { return x.id === cid; })[0];
+    if (!n || !cur || cur.id !== cid) return;
+    await open(n, true); var o = obState(n), ta = right.querySelector('.ib-w textarea'), wm = right.querySelector('.ib-wm');
+    if (!o && wm) { wm.className = 'ib-wm good'; wm.textContent = '보냈습니다.'; } else if (o && o.bad && ta && !ta.value) ta.value = text;
   }
 
   function badge(n) { var e = document.getElementById('chat-tab-badge'); if (!e) return; if (n > 0) { e.textContent = n > 99 ? '99+' : n; e.style.display = 'inline-block'; } else e.style.display = 'none'; }
