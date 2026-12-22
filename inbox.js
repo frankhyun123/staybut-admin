@@ -138,6 +138,11 @@
   });
   left.append(fl, list); right.append(el('p', 'ib-e', '왼쪽에서 대화를 고르세요.')); wrap.append(left, right); box.append(head, note, house, wrap);
   rf.addEventListener('click', function () { load(); });
+  /* 집 그림 켜기·끄기: 기본은 꺼짐(일반 채팅 화면). 고른 상태는 이 기기에 기억한다 */
+  var hb = el('button', rf.className); hb.type = 'button'; hb.style.marginLeft = '0'; head.insertBefore(hb, rf);
+  function showHouse(on) { house.style.display = on ? '' : 'none'; hb.textContent = on ? '집 그림 끄기' : '집 그림 켜기'; hb.setAttribute('aria-pressed', on ? 'true' : 'false'); if (!on && mailOnly) { mailOnly = false; paint(); } }
+  hb.addEventListener('click', function () { var on = house.style.display === 'none'; mem('ib-house', on ? '1' : '0'); showHouse(on); });
+  showHouse(mem('ib-house') === '1');
 
   /* ── 번역 (DeepL, 상담 권한 계정만) ── 같은 메시지는 한 번만 번역해 이 기기에 기억한다 */
   var LN = { EN: '영어', JA: '일본어', ZH: '중국어', DE: '독일어', FR: '프랑스어', ES: '스페인어', IT: '이탈리아어', RU: '러시아어', ID: '인도네시아어', TH: '태국어', VI: '베트남어', PT: '포르투갈어', NL: '네덜란드어', KO: '한국어' };
