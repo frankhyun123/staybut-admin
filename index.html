@@ -10454,9 +10454,18 @@ function weekCardDays_(staffName, monDs){
     const ds = ymd_(d);
     const tasks = (cleaningTasksByDate[ds] || [])
       .filter(t => t.status !== 'not_needed' && (t.assigned_staff?.name || '') === staffName)
-      .map(t => ({ room: t.rooms?.room_number || '?', sup: cleaningShareSupplies(t) }));
+      .map(t => ({ room: t.rooms?.room_number || '?', sup: cleaningShareSupplies(t), xbed: memoExtraBedding_(t.memo) }));
     return { dow, md: `${d.getMonth()+1}/${d.getDate()}`, tasks };
   });
+}
+/* [2026-12-24] 메모에 「이불 … 추가」라고 적으면 주간 카드에도 이불 그림과 느낌표를 띄웁니다.
+   주간 카드에는 메모가 안 나와서, 주간 카드만 받으신 분은 추가 이불을 놓칠 수 있었습니다.
+   개수를 안 적으면 1개로 봅니다. 「이불 폐기물 처리」처럼 추가가 아닌 메모는 세지 않습니다. */
+function memoExtraBedding_(memo){
+  const s = String(memo || '');
+  if (!/이불/.test(s) || !/추가/.test(s)) return 0;
+  const m = s.match(/이불\s*(?:세트)?\s*(\d{1,2})/);
+  return m ? Number(m[1]) : 1;
 }
 function renderWeekCardCanvas_(staffName, monDs){
   const days = weekCardDays_(staffName, monDs);
@@ -10538,13 +10547,20 @@ function renderWeekCardCanvas_(staffName, monDs){
       ctx.fillStyle = '#ffffff'; ctx.font = '700 16px ' + WK_FT;
       /* [2026-11-19] 주간 카드에도 차렵이불 표시 — 필요할 때만 객실 띠 오른쪽에 이불 아이콘과 개수.
          전에는 일별 카드에만 있어서 주간 카드로 받으신 날은 이불을 못 챙길 수 있었습니다. */
-      const _bd = (t.sup && t.sup.bedding > 0) ? t.sup.bedding : 0;
-      ctx.fillText(RH(t.room), _bd ? cx - 12 : cx, y + 26);
+      const _xb = t.xbed || 0;
+      const _bd = ((t.sup && t.sup.bedding > 0) ? t.sup.bedding : 0) + _xb;
+      ctx.fillText(RH(t.room), _xb ? cx - 22 : _bd ? cx - 12 : cx, y + 26);
       if (_bd) {
-        const bx = x0 + COLW - 30;
+        const bx = x0 + COLW - (_xb ? 44 : 30);
         ctx.save(); ctx.translate(bx, y + 8); ctx.scale(0.62, 0.62); drawBeddingIcon_(ctx, 0, 0); ctx.restore();
         ctx.textAlign = 'left'; ctx.fillStyle = '#ffffff'; ctx.font = '700 13px ' + WK_FT;
-        ctx.fillText(String(_bd), bx + 9, y + 25);
+        ctx.fillText(String(_bd), bx + (_xb ? 27 : 9), y + 25);
+        if (_xb) {   /* 따로 요청한 이불 — 빨간 동그라미 느낌표 */
+          ctx.beginPath(); ctx.arc(bx + 17, y + 19, 7.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#e5372a'; ctx.fill();
+          ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.font = '800 12px ' + WK_FT;
+          ctx.fillText('!', bx + 17, y + 23.5);
+        }
         ctx.textAlign = 'center';
       }
       /* [2026-11-02] 연한 회색이라 폰에서 안 읽혀서 진하게·굵게 바꿨습니다.
