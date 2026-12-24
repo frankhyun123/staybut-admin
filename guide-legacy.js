@@ -8,16 +8,26 @@
   if (!seg || !main || typeof db === 'undefined') return;
   var BUCKET = 'guidebook', ready = false, busy = false, frameUrl = '';
 
+  /* [2026-12-24] 스테이봇 버튼은 운영대행 계정에만 띄웁니다.
+     사장님 화면에는 아예 만들지 않습니다. 쓸 사람이 늘면 아래 줄에 메일 주소를 더하면 됩니다. */
+  var SHOW_TO = ['manager@gohe.kr'];
+  db.auth.getUser().then(function (r) {
+    var em = ((r && r.data && r.data.user && r.data.user.email) || '').toLowerCase();
+    if (SHOW_TO.indexOf(em) < 0) return;
+    mount();
+  }).catch(function () {});
+
+  function mount() {
+
   var st = document.createElement('style');
   st.textContent =
     '#view-guide .gb-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}' +
     '#view-guide .gb-top h1{margin:0;font-size:22px;font-weight:700}' +
     '#view-guide .gb-btns{display:flex;gap:8px;flex:none}#view-guide .gb-btns button{min-height:44px}' +
-    '#guide-go{display:inline-flex;align-items:center;min-height:34px;padding:0 13px;margin-left:auto;margin-right:8px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}' +
-    '#guide-go:hover{background:var(--surface-soft)}#guide-go[aria-pressed=true]{background:var(--text);color:var(--bg);border-color:var(--text)}body.cleaner-mode #guide-go{display:none}' +
-    '#guide-go~#cms-go,#guide-go~#theme-seg{margin-left:0!important}' +
-    // 휴대폰은 자리가 좁아 화면 밝기 단추를 하나로 줄입니다 (누르면 반대로 바뀜)
-    '@media(max-width:768px){#guide-go{padding:0 6px;margin-right:0}.admin-topbar:has(#guide-go){gap:5px!important}.admin-topbar:has(#guide-go) .tb-admin{display:none}#guide-go~#theme-seg button.on{display:none}#guide-go~#theme-seg{padding:0;border-radius:9px}#guide-go~#theme-seg button{padding:0;width:34px;min-height:34px;justify-content:center}.admin-topbar:has(#guide-go) :is(#theme-seg,#pk-top,#topbar-logout){margin:0!important}}' +
+    '#guide-go{position:fixed;right:20px;bottom:20px;z-index:60;display:inline-flex;align-items:center;gap:7px;min-height:50px;padding:0 20px;border:0;border-radius:999px;background:var(--text);color:var(--bg);font:inherit;font-size:15px;font-weight:700;white-space:nowrap;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.2)}' +
+    '#guide-go:hover{opacity:.9}#guide-go[aria-pressed=true]{opacity:.85}' +
+    'body.cleaner-mode #guide-go{display:none}' +
+    '@media(max-width:768px){#guide-go{right:14px;bottom:14px;min-height:46px;padding:0 16px;font-size:14px}}' +
     '#gb-frame{display:block;width:100%;border:1px solid var(--border);border-radius:10px;background:#fff;height:400px}' +
     '#gb-msg{padding:40px 0;text-align:center;font-size:15px;line-height:1.7}#gb-msg button{margin-top:12px;min-height:44px}' +
     '#view-guide [hidden]{display:none!important}' +
@@ -26,12 +36,12 @@
 
   var btn = document.createElement('button');
   btn.type = 'button'; btn.id = 'guide-go'; btn.setAttribute('aria-pressed', 'false');
-  btn.innerHTML = '매뉴얼북';
-  (document.getElementById('cms-go') || seg).before(btn);
+  btn.innerHTML = '스테이봇';
+  document.body.append(btn);
 
   var sec = document.createElement('section');
   sec.id = 'view-guide'; sec.style.display = 'none';
-  sec.innerHTML = '<div class="gb-top"><h1>매뉴얼북</h1><div class="gb-btns"><button type="button" class="btn btn-secondary" id="gb-close">닫기</button></div></div><div id="gb-msg"></div><iframe id="gb-frame" title="StayBUT 매뉴얼북" hidden></iframe>';
+  sec.innerHTML = '<div class="gb-top"><h1>스테이봇</h1><div class="gb-btns"><button type="button" class="btn btn-secondary" id="gb-close">닫기</button></div></div><div id="gb-msg"></div><iframe id="gb-frame" title="StayBUT 매뉴얼북" hidden></iframe>';
   main.append(sec);
   var msg = sec.querySelector('#gb-msg'), frame = sec.querySelector('#gb-frame');
 
@@ -114,4 +124,5 @@
     frame.removeAttribute('src'); frame.hidden = true; ready = false;
     if (frameUrl) { URL.revokeObjectURL(frameUrl); frameUrl = ''; }
   });
+  }
 })();
