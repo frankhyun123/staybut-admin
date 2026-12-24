@@ -55,6 +55,16 @@
   }, { passive: true });
 
   async function get(name) {
+    // [2026-12-24] 고친 매뉴얼이 바로 보이도록, 브라우저가 쥐고 있는 사본을 쓰지 않습니다.
+    //   download() 는 한 시간짜리 캐시를 타서 수정이 늦게 반영됐습니다.
+    try {
+      var s = await db.storage.from(BUCKET).createSignedUrl(name, 60);
+      if (!s.error && s.data && s.data.signedUrl) {
+        var u = s.data.signedUrl + (s.data.signedUrl.indexOf('?') < 0 ? '?' : '&') + 'v=' + Date.now();
+        var res = await fetch(u, { cache: 'no-store' });
+        if (res.ok) return await res.blob();
+      }
+    } catch (x) {}
     var r = await db.storage.from(BUCKET).download(name);
     if (r.error || !r.data) throw r.error || new Error('empty');
     return r.data;
