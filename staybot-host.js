@@ -138,8 +138,11 @@
   window.addEventListener('message', function (e) {
     var m = e.data;
     if (!m || m.type !== 'staybot' || !m.id) return;
+    // [보안 2026-12-24] 어드민 안의 매뉴얼북 틀(#gb-frame)이 보낸 질문에만 답한다. 다른 사이트·다른 창의 질문은 무시한다.
+    var gb = document.getElementById('gb-frame');
+    if (!gb || !gb.contentWindow || e.source !== gb.contentWindow || e.origin !== location.origin) return;
     var src = e.source;
-    function back(o) { try { src.postMessage(Object.assign({ type: 'staybot:res', id: m.id }, o), '*'); } catch (x) {} }
+    function back(o) { try { src.postMessage(Object.assign({ type: 'staybot:res', id: m.id }, o), location.origin); } catch (x) {} }
     var fn = HANDLERS[m.kind];
     if (!fn) { back({ ok: false, err: 'unknown' }); return; }
     var db = client();
