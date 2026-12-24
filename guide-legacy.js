@@ -10,7 +10,7 @@
 
   /* [2026-12-24] 스테이봇 버튼은 운영대행 계정에만 띄웁니다.
      사장님 화면에는 아예 만들지 않습니다. 쓸 사람이 늘면 아래 줄에 메일 주소를 더하면 됩니다. */
-  var SHOW_TO = ['manager@gohe.kr'];
+  var SHOW_TO = ['manager@gohe.kr', 'seongsu@staybut.net'];
   db.auth.getUser().then(function (r) {
     var em = ((r && r.data && r.data.user && r.data.user.email) || '').toLowerCase();
     if (SHOW_TO.indexOf(em) < 0) return;
