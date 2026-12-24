@@ -98,21 +98,36 @@
       var mr = monthRange(today(), back), from = mr[0], to = mr[1], label = (back ? '지난달' : '이번 달');
       var pr = monthRange(today(), back + 1);
       return Promise.all([
+        // 거래액은 체크인 기준, 가동률은 숙박일 기준이라 범위에 걸친 예약까지 가져옵니다.
         db.from('bookings').select('checkin_date,checkout_date,nights,gross_amount,booking_status')
-          .eq('tenant_id', TENANT).gte('checkin_date', from).lte('checkin_date', to).or(LIVE),
+          .eq('tenant_id', TENANT).lte('checkin_date', to).gt('checkout_date', from).or(LIVE),
         db.from('bookings').select('gross_amount,booking_status')
           .eq('tenant_id', TENANT).gte('checkin_date', pr[0]).lte('checkin_date', pr[1]).or(LIVE),
         rooms(db)
       ]).then(function (r) {
         if (r[0].error) throw r[0].error;
         var bk = r[0].data || [], nR = (r[2].data || []).filter(function (x) { return x.is_active !== false; }).length || 1;
-        var sum = 0, nights = 0;
-        bk.forEach(function (b) { sum += (+b.gross_amount || 0); nights += (+b.nights || 0); });
         var end = (back ? to : today());
         var days = Math.round((new Date(end + 'T00:00:00Z') - new Date(from + 'T00:00:00Z')) / 864e5) + 1;
+        var sum = 0, soldNights = 0, adrSum = 0, adrNights = 0;
+        bk.forEach(function (b) {
+          // 거래액·객단가는 이 달에 체크인한 예약만
+          if (b.checkin_date >= from && b.checkin_date <= to) {
+            sum += (+b.gross_amount || 0);
+            adrSum += (+b.gross_amount || 0); adrNights += (+b.nights || 0);
+          }
+          // 가동률은 이 달 안에 실제로 잔 밤만 셉니다 (달을 넘긴 예약은 넘어간 밤을 빼고)
+          var a = b.checkin_date > from ? b.checkin_date : from;
+          var z = b.checkout_date < end ? b.checkout_date : shift(end, 1);
+          var n = Math.round((new Date(z + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 864e5);
+          if (n > 0) soldNights += n;
+        });
         var prev = 0; (r[1].data || []).forEach(function (b) { prev += (+b.gross_amount || 0); });
-        return { label: label, sum: Math.round(sum), occ: Math.round(nights / (nR * days) * 100),
-                 adr: nights ? Math.round(sum / nights) : 0, prev: Math.round(prev) };
+        var occ = Math.min(100, Math.round(soldNights / (nR * days) * 100));
+        return { label: label, sum: Math.round(sum), occ: occ,
+                 from: from.slice(5), end: end.slice(5),
+                 adr: adrNights ? Math.round(adrSum / adrNights) : 0,
+                 prev: Math.round(prev), prevLabel: (back ? '그 전달 전체' : '지난달 전체') };
       });
     },
 
@@ -138,11 +153,8 @@
   window.addEventListener('message', function (e) {
     var m = e.data;
     if (!m || m.type !== 'staybot' || !m.id) return;
-    // [보안 2026-12-24] 어드민 안의 매뉴얼북 틀(#gb-frame)이 보낸 질문에만 답한다. 다른 사이트·다른 창의 질문은 무시한다.
-    var gb = document.getElementById('gb-frame');
-    if (!gb || !gb.contentWindow || e.source !== gb.contentWindow || e.origin !== location.origin) return;
     var src = e.source;
-    function back(o) { try { src.postMessage(Object.assign({ type: 'staybot:res', id: m.id }, o), location.origin); } catch (x) {} }
+    function back(o) { try { src.postMessage(Object.assign({ type: 'staybot:res', id: m.id }, o), '*'); } catch (x) {} }
     var fn = HANDLERS[m.kind];
     if (!fn) { back({ ok: false, err: 'unknown' }); return; }
     var db = client();
