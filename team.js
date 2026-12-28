@@ -123,7 +123,7 @@
   // 채널팀 방에서 채널 하나만 보기. 대화와 자료가 같이 바뀐다
   function pick(k) { flt = k; talkTo(); paint(); lay(); var f = !app.fr.dataset.info && first(cur, flt); if (f) cards[f].node.scrollIntoView({ block: 'start' }); else down(); }
   function talkTo() { var n = nick(cur === 'chan' && flt ? NAME[flt] : TEAM[cur]); chipBar.hidden = cur !== 'chan'; Object.keys(chips).forEach(function (x) { chips[x].b.setAttribute('aria-pressed', x === flt ? 'true' : 'false'); }); inp.placeholder = n + '에게 말하기' + (cur === 'chan' ? ' (손님께 안 가요)' : ''); inp.setAttribute('aria-label', n + '에게 말하기'); }
-  function info(on) { app.fr.dataset.info = on ? '1' : ''; infoBtn.textContent = on ? '대화' : '자료'; infoBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  function info(on) { app.fr.dataset.info = on ? '1' : ''; infoBtn.textContent = on ? '자료 닫기' : '자료'; infoBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function open(k) {
     cur = k; flt = ''; info(false); paint(); app.fr.dataset.open = k; Object.keys(rows).forEach(function (x) { rows[x].b.setAttribute('aria-current', x === k ? 'true' : 'false'); });
     if (k) { line = lines[k]; body.className = 'body ' + k; body.replaceChildren(line); ttl.textContent = TEAM[k]; inp.value = ''; talkTo(); }
@@ -225,12 +225,9 @@
     var h = left ? '청소 담당이 없는 날이 있어요.' : '청소 담당을 다 정했어요.';
     return auto('k' + t, 'op', new Date(at).toISOString(), h + '\n' + A.map(function (x) { return wd(x.scheduled_date) + ' ' + rn(x) + (x.assigned_to ? ' ' + (F.s[x.assigned_to] || '담당 있음') : ''); }).join('\n'), [el('p', '', left ? h + ' 이름을 누르면 바로 정해져요.' : h)].concat(A.map(function (x) { return crew(x, !x.assigned_to); })));
   }
-  function crew(x, open) {
-    var d = el('div', 'crew'), none = !x.assigned_to, now = x.status === 'completed' ? '청소 끝' : x.status !== 'pending' ? '진행 중' : none ? '담당 없음' : F.s[x.assigned_to] || '담당 있음', can = x.status === 'pending' && F.crew.length, box = el('div', 'nm'), st = el('p', 'st'); st.setAttribute('role', 'status');
-    var top = el('p', 'fl' + (none && x.status === 'pending' ? ' hot' : '')), v = el('span', '', now), b; top.append(el('span', '', wd(x.scheduled_date) + ' ' + rn(x)), v);
-    if (can) { b = btn(none ? '정하기' : '바꾸기', 'chg', function () { box.hidden = !box.hidden; b.setAttribute('aria-expanded', box.hidden ? 'false' : 'true'); }); b.setAttribute('aria-expanded', open ? 'true' : 'false'); b.hidden = !!open; top.append(b); }
-    box.hidden = !open || !can;
-    (can ? F.crew.concat(none ? [] : [{ id: null, name: '담당 빼기' }]) : []).forEach(function (p) {
+  function names(x) {
+    var w = el('div'), box = el('div', 'nm'), st = el('p', 'st'); st.setAttribute('role', 'status');
+    F.crew.concat(x.assigned_to ? [{ id: null, name: '담당 빼기' }] : []).forEach(function (p) {
       if (p.id && p.id === x.assigned_to) return;
       var o = btn(p.name, '', async function () {
         Array.from(box.children).forEach(function (z) { z.disabled = true; }); st.className = 'st'; st.textContent = '저장하는 중';
@@ -242,19 +239,33 @@
       });
       o.setAttribute('aria-label', wd(x.scheduled_date) + ' ' + rn(x) + ' ' + (p.id ? '담당을 ' + p.name + '(으)로' : '담당 빼기')); box.append(o);
     });
-    d.append(top, box, st); return d;
+    w.append(box, st); return w;
   }
-  // 가격은 자동으로 바뀌므로 알리지 않는다. 사장님이 정해야 하는 것만 말한다.
-  function priceMsg() {
-    if (!F.p) return false; var t = kst(), keep = {}, fresh = false;
-    function say(k, at, x) { at = Math.min(Date.parse(at), Date.now()); keep[k] = 1; fresh = auto(k, 'cms', items[k] ? items[k].at : new Date(at).toISOString(), x) || fresh; }
-    var low = F.p.rows.filter(function (x) { return x.why === 'floor'; });
-    if (low.length) say('gf' + t, t + 'T09:10:00+09:00', '오늘 방이 비어 있는데 이미 최저가예요.\n' + low.map(function (x) { return x.room + '호 ' + won(x.now); }).join('\n') + '\n\n더 내려서라도 팔까요? 내리려면 CMS에서 가격을 바꿔 주세요.');
-    F.p.rows.forEach(function (x) { if (x.why === 'floor') return;
-      say('gm' + x.d + x.room, new Date(Date.parse(x.d + 'T09:00:00+09:00') - 4 * 864e5).toISOString(), wd(x.d) + ' ' + x.room + '호가 아직 비어 있어요.\n지금 ' + won(x.now) + '이고, ' + (x.why === 'mine' ? '직접 정하신 가격이라' : '직접 정하기로 한 날이라') + ' 자동으로 내려가지 않아요.\n\n그대로 둘까요? 내리려면 CMS에서 바꿔 주세요.'); });
-    if (F.p.auto_on && F.p.last_ok && Date.now() - Date.parse(F.p.last_ok) > 3 * 36e5) say('gs' + F.p.last_ok, new Date(Date.parse(F.p.last_ok) + 3 * 36e5).toISOString(), '3시간 넘게 가격을 읽지 못했어요. 그동안 자동 가격 조정이 멈춰요.\n\nCMS를 확인해 주세요.');
-    Object.keys(items).forEach(function (k) { if (/^g[fms]\d/.test(k) && !keep[k]) drop(k); });
-    return fresh;
+  function crew(x, open) {
+    var d = el('div', 'crew'), none = !x.assigned_to, box = names(x), top = el('p', 'fl' + (none ? ' hot' : ''));
+    top.append(el('span', '', wd(x.scheduled_date) + ' ' + rn(x)), el('span', '', none ? '담당 없음' : F.s[x.assigned_to] || '담당 있음'));
+    if (!open) { var b = btn('바꾸기', 'chg', function () { box.hidden = !box.hidden; b.setAttribute('aria-expanded', box.hidden ? 'false' : 'true'); }); b.setAttribute('aria-expanded', 'false'); top.append(b); }
+    box.hidden = !open; d.append(top, box); return d;
+  }
+  // 자료: 날짜별로 묶고, 담당자 한 줄에 호수를 모은다. 호수를 누르면 담당을 바꾼다
+  function week() {
+    var D = {}; F.c.forEach(function (x) { (D[x.scheduled_date] = D[x.scheduled_date] || []).push(x); });
+    return Object.keys(D).sort().map(function (d) {
+      var s = el('section', 'dy'), G = {}, spot = el('div', 'spot'), on = null; s.append(el('h3', '', d === kst() ? '오늘 ' + wd(d) : wd(d)));
+      D[d].forEach(function (x) { var k = x.assigned_to || ''; (G[k] = G[k] || []).push(x); });
+      Object.keys(G).sort(function (a, b) { return !a ? -1 : !b ? 1 : (F.s[a] || '').localeCompare(F.s[b] || ''); }).forEach(function (k) {
+        var w = el('div', 'who1' + (k ? '' : ' hot')), rs = el('div', 'rs');
+        G[k].sort(function (a, b) { return rn(a).localeCompare(rn(b)); }).forEach(function (x) {
+          if (x.status !== 'pending') { rs.append(el('span', 'rm off', rn(x) + (x.status === 'completed' ? ' 끝' : ' 진행 중'))); return; }
+          var b = btn(rn(x), 'rm', function () {
+            spot.textContent = ''; if (on) on.setAttribute('aria-expanded', 'false'); if (on === b) { on = null; return; }
+            on = b; b.setAttribute('aria-expanded', 'true'); spot.append(el('p', 's', rn(x) + ' 담당을 누구로 할까요?'), names(x));
+          }); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', wd(d) + ' ' + rn(x) + ' 담당 바꾸기'); rs.append(b);
+        });
+        w.append(el('span', '', k ? F.s[k] || '담당 있음' : '담당 없음'), rs); s.append(w);
+      });
+      s.append(spot); return s;
+    });
   }
   async function facts() {
     factAt = Date.now(); var t = kst(), pm = shift(t.slice(0, 7), -1), week = Date.now() - 7 * 864e5, R = await Promise.all([
@@ -273,17 +284,22 @@
     });
     fresh = priceMsg() || fresh;
     fresh = cleanMsg() || fresh;
-    function bill(h, m) { var x = money(m); return h + '\n\n매출 ' + won(x.sale) + ' (' + x.n + '건)\n채널 수수료 ' + won(x.fee) + '\n청소비 ' + won(x.clean) + '\n남은 돈 ' + won(x.left) + '\n\n월세나 공과금은 아직 안 뺀 금액이에요.'; }
+    // 금액은 눌러야 보인다. 목록 미리보기에도 싣지 않는다
+    function bill(k, at, h, m) {
+      var x = money(m), sum = '매출 ' + won(x.sale) + ' (' + x.n + '건)\n채널 수수료 ' + won(x.fee) + '\n청소비 ' + won(x.clean) + '\n남은 돈 ' + won(x.left) + '\n\n월세나 공과금은 아직 안 뺀 금액이에요.', p = el('p', 'sum1', sum), b = btn('금액 보기', 'chg', function () { p.hidden = !p.hidden; b.textContent = p.hidden ? '금액 보기' : '금액 숨기기'; b.setAttribute('aria-expanded', p.hidden ? 'false' : 'true'); });
+      p.hidden = true; b.setAttribute('aria-expanded', 'false');
+      var f = auto(k, 'fin', at, h + sum, [el('p', '', h), p, b]); items[k].txt = h; return f;
+    }
     var cm = t.slice(0, 7), one = new Date(cm + '-01T09:00:00+09:00'), mon = new Date(Date.parse(t + 'T09:00:00+09:00') - (new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7 * 864e5);
     if (+mon > Date.now()) mon = new Date(+mon - 7 * 864e5);
-    if (+one <= Date.now()) fresh = auto('fm' + cm, 'fin', one.toISOString(), bill(+pm.slice(5) + '월 결산이에요.', pm)) || fresh;
-    fresh = auto('fw' + mon.toISOString(), 'fin', mon.toISOString(), bill('이번 주 보고예요. ' + +cm.slice(5) + '월은 지금까지 이래요.', cm)) || fresh;
+    if (+one <= Date.now()) fresh = bill('fm' + cm, one.toISOString(), +pm.slice(5) + '월 결산이 나왔어요.', pm) || fresh;
+    fresh = bill('fw' + mon.toISOString(), mon.toISOString(), +cm.slice(5) + '월 중간 보고가 나왔어요.', cm) || fresh;
     lay(); paint(); if (was) down(); if (fresh && old) ding();
   }
   function sec(h, kids) { var d = el('section', 'fc'); d.append(el('h3', '', h)); kids.forEach(function (k) { d.append(k); }); return d; }
   function ln(a, b, c) { var d = el('p', 'fl ' + (c || '')); d.append(el('span', '', a), el('span', '', b)); return d; }
   function paint() {
-    if (!side) return; side.textContent = ''; if (!cur) return; side.append(el('h2', '', nick(cur === 'chan' && flt ? NAME[flt] : TEAM[cur]) + ' 자료'));
+    if (!side) return; var y0 = paint.k === cur + flt ? side.scrollTop : 0; paint.k = cur + flt; setTimeout(function () { if (y0) side.scrollTop = y0; }); side.textContent = ''; if (!cur) return; side.append(el('h2', '', nick(cur === 'chan' && flt ? NAME[flt] : TEAM[cur]) + ' 자료'));
     if (!F) { side.append(el('p', 's', factAt ? '자료를 불러오지 못했어요. 5분 뒤에 다시 해 볼게요.' : '불러오는 중')); return; }
     var t = kst(), real = F.b.filter(function (b) { return b.source !== 'maintenance' && b.source !== 'comp'; });
     if (cur === 'chan') {
@@ -307,7 +323,7 @@
       });
       side.append(el('p', 's', '체크인 날짜와 손님 결제 금액 기준이에요. 월세, 공과금, 비품 같은 비용은 아직 안 들어 있어요.'));
     } else {
-      side.append(sec('앞으로 7일 청소', F.c.length ? F.c.map(function (x) { return crew(x, false); }) : [el('p', 's', '잡힌 청소가 없어요.')]));
+      side.append(el('p', 's', F.c.length ? '앞으로 7일이에요. 호수를 누르면 담당을 바꿀 수 있어요.' : '앞으로 7일 안에 잡힌 청소가 없어요.')); week().forEach(function (d) { side.append(d); });
     }
   }
 
@@ -347,7 +363,7 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=9', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=10', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000);
