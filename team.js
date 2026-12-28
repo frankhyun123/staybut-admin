@@ -48,12 +48,21 @@
     if (v.error) return retry();
     if (v.data.currentLevel !== 'aal2') {
       if (v.data.nextLevel === 'aal2') { try { await window.mfaGate(db); } catch (e) { return retry(); } }
-      else { window.mfaDone = boot; app.textContent = ''; app.append(el('p', 'empty', '이 화면은 2단계 인증을 켜야 쓸 수 있어요. 휴대폰에 인증 앱(Google Authenticator 등)을 준비해 주세요.'), btn('2단계 인증 켜기', 'pri', function () { window.mfaSetup(db); }), btn('로그아웃', '', out)); return; }
+      else {
+        // 어드민에서 쓰는 계정에는 2단계 인증을 켜지 않는다(켜면 같이 쓰는 사람까지 어드민이 안 열린다).
+        var c = await db.rpc('is_console_staff');
+        if (c.error) return retry();
+        if (c.data === true) return refuse();
+        window.mfaDone = boot; app.textContent = ''; app.append(el('p', 'empty', '이 화면은 2단계 인증을 켜야 쓸 수 있어요. 휴대폰에 인증 앱(Google Authenticator 등)을 준비해 주세요.'), btn('2단계 인증 켜기', 'pri', function () { window.mfaSetup(db); }), btn('로그아웃', '', out)); return; }
     }
     var o = await db.rpc('is_owner');
     if (o.error) return retry();
-    if (o.data !== true) { app.textContent = ''; app.append(el('p', 'empty', '이 계정은 아직 연결되지 않았어요. 이 화면은 사장님 계정만 볼 수 있어요.'), btn('다시 확인', '', boot), btn('로그아웃', '', out)); return; }
+    if (o.data !== true) { var k = await db.rpc('is_console_staff'); if (k.data === true) return refuse(); app.textContent = ''; app.append(el('p', 'empty', '이 계정은 아직 연결되지 않았어요. 이 화면은 사장님 계정만 볼 수 있어요.'), btn('다시 확인', '', boot), btn('로그아웃', '', out)); return; }
     clearInterval(timer); frame(); load(); timer = setInterval(tick, 20000);
+  }
+  async function refuse() {
+    await db.auth.signOut({ scope: 'local' }); login();
+    app.prepend(el('p', 'empty', '이 계정은 어드민에서 쓰는 계정이라 여기서는 못 써요. 스테이벗 팀 전용으로 만든 계정으로 로그인해 주세요.'));
   }
   function retry() { app.textContent = ''; app.append(el('p', 'empty', '연결하지 못했어요. 인터넷을 확인하고 다시 열어 주세요.'), btn('다시 열기', '', boot)); }
   async function out() { await db.auth.signOut({ scope: 'local' }); login(); }
