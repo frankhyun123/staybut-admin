@@ -208,11 +208,13 @@
   function auto(k, team, at, txt, kids) { var o = items[k]; if (o && o.full === txt) return false; var a = from(team, at); a.full = txt; a.txt = txt.replace(/\s+/g, ' '); a.said = 1; var bb = bub(kids ? '' : txt); if (kids) { bb.classList.add('asg'); bb.append.apply(bb, kids); } a.col.append(wt(bb, at)); if (F.seen && !o) a.classList.add('new'); put(k, a); return !o; }
   function shift(m, n) { var d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1 + n, 1)); return d.toISOString().slice(0, 7); }
   function paid(b) { return live(b) && b.source !== 'maintenance' && b.source !== 'comp'; }
+  // 청소비가 비어 있으면 같은 호수의 최근 청소비로 셈한다(어드민 정산 화면과 같은 결과)
+  function feeOf(x) { if (x.payout_amount != null) return +x.payout_amount; var r = rn(x), A = F.cl.filter(function (y) { return y.payout_amount != null && rn(y) === r; }); return A.length ? +A[A.length - 1].payout_amount : 0; }
   // 한 달 돈: 매출(체크인·손님 결제 기준) - 채널 수수료 - 끝난 청소비
   function money(m) {
     var A = F.b.filter(function (b) { return paid(b) && b.checkin_date.slice(0, 7) === m; }), g = 0, n = 0, c = 0, by = {};
     A.forEach(function (b) { var v = b.gross_amount || 0, k = CH[(b.channels || {}).code === 'booking' ? 'booking.com' : (b.channels || {}).code] || '직접예약'; g += v; n += b.net_amount == null ? v : b.net_amount; by[k] = (by[k] || 0) + v; });
-    F.cl.forEach(function (x) { if (x.status === 'completed' && x.scheduled_date.slice(0, 7) === m) c += Number(x.payout_amount || 0) + Number(x.extra_pay || 0); });
+    F.cl.forEach(function (x) { if (x.status === 'completed' && x.scheduled_date.slice(0, 7) === m) c += feeOf(x) + Number(x.extra_pay || 0); });
     return { n: A.length, sale: g, fee: g - n, clean: c, left: n - c, by: by };
   }
   function fourteen() { var L = [], e = 0; for (var i = 0; i < 14; i++) { var d = kst(i), fr = F.rooms.filter(function (n) { return !F.b.some(function (b) { return live(b) && b.rooms && b.rooms.room_number === n && b.checkin_date <= d && b.checkout_date > d; }); }); e += fr.length; L.push([d, fr]); } var t = 14 * F.rooms.length; return { L: L, empty: e, pct: t ? Math.round((t - e) / t * 100) : 0 }; }
