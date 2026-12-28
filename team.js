@@ -33,7 +33,7 @@
     var f = el('form', 'login'), e = el('input'), p = el('input'), b = el('button', 'pri', '로그인'), s = el('p', 'st bad', msg || '');
     e.type = 'email'; e.autocomplete = 'username'; e.placeholder = '이메일'; e.setAttribute('aria-label', '이메일'); e.required = true;
     p.type = 'password'; p.autocomplete = 'current-password'; p.placeholder = '비밀번호'; p.setAttribute('aria-label', '비밀번호'); p.required = true; s.setAttribute('role', 'alert');
-    f.append(el('h1', '', '스테이벗 팀'), e, p, b, s);
+    f.append(el('h1', '', '스테이벗 팀'), el('p', 's', '사장님 전용 화면이에요.'), e, p, b, s);
     f.addEventListener('submit', async function (v) {
       v.preventDefault(); b.disabled = true; s.textContent = '';
       var r = await db.auth.signInWithPassword({ email: e.value.trim(), password: p.value }); p.value = ''; b.disabled = false;
@@ -81,11 +81,11 @@
       if (r.error) { inp.setCustomValidity('저장하지 못했어요. 다시 해 주세요.'); inp.reportValidity(); inp.setCustomValidity(''); return; }
       inp.value = ''; reqs(tab);
     });
-    app.append(t, body, form); show('cs');
+    app.append(t, body, form); app.dataset.n = 0; show('cs');
   }
   var panes = {};
   function show(k) {
-    tab = k; Object.keys(tabs).forEach(function (x) { tabs[x].b.setAttribute('aria-selected', x === k ? 'true' : 'false'); });
+    tab = app.dataset.tab = k; Object.keys(tabs).forEach(function (x) { tabs[x].b.setAttribute('aria-selected', x === k ? 'true' : 'false'); });
     if (!panes[k] || !panes[k].isConnected && panes[k].ownerDocument !== body.ownerDocument) panes[k] = null;
     if (!panes[k]) { var p = el('div'); p.list = el('div'); p.req = el('div'); p.append(p.list, p.req); panes[k] = p; if (k !== 'cs') p.list.append(el('p', 'empty', k === 'cms' ? 'CMS팀은 응대팀 다음에 붙일게요.' : '운영팀은 CMS팀 다음에 붙일게요.')); }
     body.textContent = ''; body.append(panes[k]); inp.placeholder = TEAM[k] + '팀에 시키기 (손님께 안 감)'; inp.setAttribute('aria-label', TEAM[k] + '팀에 시키기'); reqs(k);
@@ -93,14 +93,14 @@
   async function reqs(k) {
     var r = await db.from('team_requests').select('id,body,reply,created_at').eq('team', k).order('created_at', { ascending: false }).limit(10); if (r.error || !panes[k]) return;
     var p = panes[k].req; p.textContent = '';
-    (r.data || []).reverse().forEach(function (x) { var d = el('div', 'card'); d.append(el('div', 'msg me', x.body)); d.append(x.reply ? el('div', 'msg', x.reply) : el('p', 's', '팀이 다음에 일할 때 답해요 · ' + ago(x.created_at))); p.append(d); });
+    (r.data || []).reverse().forEach(function (x) { var d = el('div', 'req'); d.append(el('div', 'msg me', x.body)); d.append(x.reply ? el('div', 'msg', x.reply) : el('p', 's', '팀이 다음에 일할 때 답해요 · ' + ago(x.created_at))); p.append(d); });
   }
 
   /* ── 작은 창: 다른 프로그램 위에 계속 떠 있다. 원래 탭은 열어 둬야 한다 ── */
   async function mini() {
     if (pip) { pip.close(); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 380, height: 580 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=1', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=2', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); app.querySelector('#mini').textContent = '원래대로'; host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000);
@@ -118,15 +118,23 @@
       var P = panes.cs.list;
       if (r.error) { if (!Object.keys(cards).length) { P.textContent = ''; P.append(el('p', 'empty', '대화를 불러오지 못했어요. 20초 뒤에 다시 해 볼게요.')); } return; }
       var L = (r.data || []).filter(wants), keep = {}, fresh = false;
-      L.forEach(function (c) { var k = c.id; keep[k] = 1; var o = cards[k]; if (o && o.at === c.last_guest_at) { o.time.textContent = ago(c.last_guest_at); return; } if (o && (o.lock || o.ta && o.ta.dataset.mine)) { more(o, c); fresh = true; return; } fresh = true; if (o) o.node.remove(); cards[k] = card(c); });
+      L.forEach(function (c) { var k = c.id; keep[k] = 1; var o = cards[k]; if (o && o.at === c.last_guest_at) { o.time.textContent = ago(c.last_guest_at); return; } if (o && (o.lock || o.ta && o.ta.dataset.mine)) { more(o, c); fresh = true; return; } fresh = true; var was = o && o.open; if (o) o.node.remove(); cards[k] = card(c); if (was) pick(k); });
       Object.keys(cards).forEach(function (k) { var o = cards[k]; if (!keep[k] && !o.lock && !o.sent) { if (o.ta && o.ta.dataset.mine) { o.say('다른 곳에서 이미 답했거나 처리한 대화예요.', 'bad'); o.sent = true; o.off(); } else { o.node.remove(); delete cards[k]; } } });
       if (P.firstChild && P.firstChild.className === 'empty') P.firstChild.remove();
       L.forEach(function (c) { var n = cards[c.id].node; if (!n.isConnected || n.parentNode !== P) P.append(n); });
-      if (!P.firstChild) P.append(el('p', 'empty', '답할 손님이 없어요.'));
+      if (!P.firstChild) { var z = el('div', 'empty'); z.append(el('b', '', '모두 답했어요'), el('span', '', '새 문의가 오면 여기에 떠요.')); P.append(z); }
+      var ks = L.map(function (c) { return c.id; }), any = Object.keys(cards).some(function (k) { return cards[k].open; }); if (!any && ks.length && !narrow()) pick(ks[0]); if (!any && narrow() && !pip && history.state && history.state.c) history.back();
+      app.dataset.n = Object.keys(cards).length;
       tabs.cs.n.textContent = L.length; tabs.cs.n.hidden = !L.length; document.title = (L.length ? '(' + L.length + ') ' : '') + '스테이벗 팀'; if (pip) pip.document.title = document.title;
       if (seen !== null && fresh) ding(); seen = 1;
     } finally { busy = false; }
   }
+  function narrow() { return (app.ownerDocument.defaultView || window).innerWidth < 820; }
+  function openCard(k) { if (narrow() && !pip && !(history.state && history.state.c)) history.pushState({ c: 1 }, ''); pick(k); }
+  function back() { if (!pip && history.state && history.state.c) history.back(); else pick(null); }
+  window.addEventListener('popstate', function () { if (narrow()) pick(null); });
+  function fit(ta) { if (window.CSS && CSS.supports('field-sizing', 'content')) return; ta.style.height = 'auto'; if (ta.scrollHeight) ta.style.height = ta.scrollHeight + 3 + 'px'; }
+  function pick(k) { Object.keys(cards).forEach(function (x) { var o = cards[x]; o.open = x === k; o.node.classList.toggle('open', o.open); o.row.setAttribute('aria-expanded', o.open ? 'true' : 'false'); if (o.open) { fit(o.ta); o.thr.scrollTop = o.thr.scrollHeight; } }); }
   function more(o, c) { o.at = c.last_guest_at; o.time.textContent = ago(c.last_guest_at); msgs(o, c); if (!o.lock) o.say('손님이 메시지를 더 보냈어요. 보내기 전에 확인해 주세요.', 'bad'); o.reset(); }
 
   async function msgs(o, c) {
@@ -138,17 +146,21 @@
     for (var j = 0; j < S.length; j++) {
       var m = S[j], d = el('div', 'msg' + (m.sender === 'host' ? ' me' : ''), m.body || (m.has_attachment ? '[사진·첨부파일]' : '')); o.box.append(d);
       if (m.sender === 'guest' && m.body && !ko(m.body) && /[^\s\d\p{P}\p{S}]/u.test(m.body)) {
-        var k = mem('ibtr:' + m.id); if (k) d.append(el('small', '', k));
-        else (function (m, d) { tr(m.body, 'KO').then(function (x) { mem('ibtr:' + m.id, x.text); d.append(el('small', '', x.text)); if (x.detected) mem('iblang:' + c.id, x.detected); }).catch(function () {}); })(m, d);
+        var k = mem('ibtr:' + m.id); if (k) { d.append(el('small', '', k)); o.prev.textContent = k; }
+        else (function (m, d) { tr(m.body, 'KO').then(function (x) { mem('ibtr:' + m.id, x.text); d.append(el('small', '', x.text)); o.prev.textContent = x.text; o.thr.scrollTop = o.thr.scrollHeight; if (x.detected) mem('iblang:' + c.id, x.detected); }).catch(function () {}); })(m, d);
       }
     }
     var g = A.filter(function (m) { return m.sender === 'guest' && m.body; })[0]; if (g && ko(g.body)) mem('iblang:' + c.id, 'KO');
-    o.foreign = !!(g && !ko(g.body));
+    o.foreign = !!(g && !ko(g.body)); o.thr.scrollTop = o.thr.scrollHeight;
   }
 
   function card(c) {
     var o = { at: c.last_guest_at, node: el('div', 'card'), all: false }, can = SEND.indexOf(c.channel_type) >= 0, sure = false, out = null, rid = null, orig = null;
-    var h = el('p', 'h', (CH[c.channel_type] || c.channel_type || '') + ' · ' + (c.room_number ? c.room_number + '호' : '객실 미정')); o.time = el('time', '', ago(c.last_guest_at)); h.append(o.time);
+    var ch = CH[c.channel_type] || c.channel_type || '', room = c.room_number ? c.room_number + '호' : '객실 미정', nights = c.checkin_date ? Math.round((Date.parse(c.checkout_date) - Date.parse(c.checkin_date)) / 864e5) : 0;
+    o.node.dataset.ch = String(c.channel_type || '').replace(/[^a-z]/g, '');
+    o.row = btn('', 'row', function () { openCard(c.id); }); o.row.setAttribute('aria-label', ch + ' ' + room + ' 대화 열기'); o.time = el('time', '', ago(c.last_guest_at)); o.prev = el('span', 'prev', c.last_message); o.tag = el('span', 'tag', '준비 중');
+    var t1 = el('span', 'l1'), t2 = el('span', 'l2'); t1.append(el('b', '', ch), o.time); t2.append(o.prev, o.tag); var tx = el('span', 'tx'); tx.append(t1, t2); o.row.append(el('span', 'rm', c.room_number || '?'), tx);
+    o.in = el('div', 'in'); o.thr = el('div', 'thr'); var hd = el('div', 'hd'); var bk = btn('', 'bk', back); bk.setAttribute('aria-label', '목록으로'); hd.append(bk, el('h2', '', room), el('p', 's', ch + (nights ? ' · ' + md(c.checkin_date) + ' ~ ' + md(c.checkout_date) + ' · ' + nights + '박' : '')));
     var ex = btn('이전 대화 보기', 'link', function () { o.all = !o.all; ex.textContent = o.all ? '최근 것만 보기' : '이전 대화 보기'; msgs(o, c); });
     o.box = el('div'); var q = el('p', 's', '답장을 준비하는 중'), ta = o.ta = el('textarea'), basis = el('p', 's'), pv = el('div', 'pv'), a = el('div', 'a'), st = el('p', 'st'); pv.hidden = true; st.setAttribute('role', 'status'); ta.maxLength = 2000; ta.setAttribute('aria-label', '답장'); ta.placeholder = '답장을 쓰세요';
     o.say = function (x, k) { st.className = 'st ' + (k || ''); st.textContent = x || ''; };
@@ -156,7 +168,7 @@
       done = btn('답장 안 함', '', async function () { done.disabled = true; var r = await db.from('hostex_conversations').update({ done_at: new Date().toISOString() }).eq('id', c.id); if (r.error) { done.disabled = false; o.say('저장하지 못했어요. 다시 해 주세요.', 'bad'); return; } o.node.remove(); delete cards[c.id]; load(); });
     o.reset = function () { sure = false; out = null; orig = null; pv.hidden = true; send.textContent = '보내기'; };
     o.off = function () { ta.disabled = send.disabled = redo.disabled = done.disabled = true; };
-    ta.addEventListener('input', function () { ta.dataset.mine = '1'; o.reset(); o.say(''); });
+    ta.addEventListener('input', function () { ta.dataset.mine = '1'; fit(ta); o.reset(); o.say(''); });
     async function go() {
       var t = ta.value.trim(); if (o.lock) return;
       if (!t) { o.say('보낼 내용을 적어 주세요.', 'bad'); ta.focus(); return; }
@@ -198,8 +210,9 @@
       }
       o.sent = true; send.textContent = '보내기'; o.say('나갔는지 아직 확인되지 않았어요. 다시 보내지 말고 어드민 상담 탭에서 확인해 주세요.', 'bad');
     }
-    a.append(send, redo, done); o.node.append(h, el('p', 's', c.checkin_date ? md(c.checkin_date) + ' ~ ' + md(c.checkout_date) : ''), o.box, ex, q);
-    if (can) o.node.append(ta, basis, pv, a, st); else { q.textContent = '이 채널은 여기서 답장할 수 없어요. 호스텍스에서 보내 주세요.'; a.textContent = ''; a.append(done); o.node.append(a, st); }
+    o.box.className = 'box'; q.className = 'q'; basis.className = 'why'; redo.className = done.className = 'txt'; var cp = el('div', 'cp');
+    a.append(send, redo, done); hd.append(ex); o.thr.append(o.box); o.in.append(hd, o.thr, cp); o.node.append(o.row, o.in); cp.append(q);
+    if (can) cp.append(ta, basis, pv, st, a); else { q.textContent = '이 채널은 여기서 답장할 수 없어요. 호스텍스에서 보내 주세요.'; o.tag.textContent = '호스텍스에서'; a.textContent = ''; a.append(done); cp.append(st, a); }
     (async function () {
       await msgs(o, c); if (!can) return;
       var w = await db.from('team_drafts').select('for_guest_at,draft,basis').eq('conversation_id', c.id).maybeSingle(), d = null, b = '';
@@ -208,12 +221,14 @@
         var f = await db.rpc('owner_faq_draft', { p_conv: c.id }), y = f.data;
         if (!f.error && y) { d = y.draft; b = (y.cats || []).length ? '저장된 답변에서 가져옴: ' + y.cats.join(', ') : ''; if ((y.asks || []).length) { b += (b ? '\n' : '') + '직접 확인할 것: ' + y.asks.join(', '); if (d) b += '. 초안에는 이 내용이 없어요.'; } }
       }
-      q.textContent = d ? '이렇게 보낼까요?' : '저장된 답변이 없어요. 직접 쓰거나 응대팀에 맡기세요.'; if (!d) redo.textContent = '초안 써줘';
-      basis.textContent = b; if (d && !ta.dataset.mine) ta.value = d;
+      q.textContent = d ? '이렇게 보낼까요?' : '저장된 답변이 없어요. 직접 쓰거나 응대팀에 맡기세요.'; if (!d) redo.textContent = '초안 써줘'; o.tag.textContent = d ? '답장 준비됨' : '직접 쓰기'; o.tag.className = 'tag' + (d ? ' ok' : '');
+      basis.textContent = b; if (d && !ta.dataset.mine) { ta.value = d; fit(ta); }
     })();
     return o;
   }
 
+  // 휴대폰 자판이 올라오면 보이는 높이에 맞춘다 (보내기 버튼이 자판에 가리지 않게)
+  var vv = window.visualViewport; if (vv) { var vh = function () { document.documentElement.style.setProperty('--vh', vv.height + 'px'); if (narrow() && vv.scale === 1) window.scrollTo(0, 0); }; vv.addEventListener('resize', vh); vh(); }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && tabs.cs) load(); });
   boot();
 })();
