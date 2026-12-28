@@ -7,12 +7,14 @@
   var db = window.__mockdb || supabase.createClient('https://ijvfwajtotbqfxpdlcal.supabase.co', 'sb_publishable_NMLr44iM9YQ7QsswludEqA_QSVes1IE', { auth: { storageKey: 'sb-staybut-team' } });
   var app = document.getElementById('app'), host = document.getElementById('host');
   var CH = { airbnb: '에어비앤비', 'booking.com': '부킹닷컴', agoda: '아고다', expedia: '익스피디아' }, SEND = ['airbnb', 'booking.com', 'agoda'];
-  var TEAM = { chan: '채널팀', cms: '프라이싱팀', op: '청소팀', fin: '재무팀' };
+  var TEAM = { chan: '채널팀', cms: '김미영 팀장 (프라이싱팀)', op: '정다은 팀장 (청소팀)', fin: '오세진 팀장 (재무팀)' };
+  // 이름은 화면에서만 쓰는 가상의 이름이다. 손님에게는 나가지 않는다.
   // 말하는 사람. 채널 담당자는 모두 채널팀 방에서 말한다. cs 는 채널을 고르지 않고 채널팀에게 한 말
-  var NAME = { air: '에어비앤비 담당', book: '부킹닷컴 담당', agd: '아고다 담당', exp: '익스피디아·기타 담당', cs: '채널팀', cms: TEAM.cms, op: TEAM.op, fin: TEAM.fin }, CHIP = { '': '전체', air: '에어비앤비', book: '부킹닷컴', agd: '아고다', exp: '기타' };
+  var NAME = { air: '이서연 매니저 (에어비앤비)', book: '박준호 매니저 (부킹닷컴)', agd: '최하린 매니저 (아고다)', exp: '한지우 매니저 (익스피디아·기타)', cs: '채널팀', cms: TEAM.cms, op: TEAM.op, fin: TEAM.fin }, CHIP = { '': '전체', air: '에어비앤비', book: '부킹닷컴', agd: '아고다', exp: '기타' };
   // 프로필 얼굴: [머리카락 색, 머리 모양, 안경, 모자]
   var HAIR = { bob: 'M12 25C10 11 17 6 24 6s14 5 12 19c0 3-3 5-5 5V20c-5 0-9-2-11-5-1 3-3 5-3 5v10c-2 0-5-2-5-5z', cut: 'M14 21C12 11 18 6 24 6s12 5 10 15c-1-3-2-5-4-6-4 1-9 1-12-1-2 2-3 4-4 7z', side: 'M14 22C11 10 19 5 26 6c7 1 10 7 8 16-1-3-2-5-3-7-6 1-10-1-13-4 0 4-2 7-4 11z', cap: 'M13 17C13 9 18 6 24 6s11 3 11 11l5 2c-9 1-18 0-27-2z' };
-  var LOOK = { air: ['#3a221b', 'bob'], book: ['#1f1f24', 'cut'], agd: ['#5b3420', 'side'], exp: ['#44444c', 'cut'], cms: ['#26190f', 'side', 1], op: ['#ffd23f', 'cap'], fin: ['#1f1f24', 'bob', 1] };
+  var LOOK = { air: ['#3a221b', 'bob'], book: ['#1f1f24', 'cut'], agd: ['#5b3420', 'side'], exp: ['#44444c', 'cut'], cms: ['#26190f', 'bob', 1], op: ['#ffd23f', 'cap'], fin: ['#1f1f24', 'side', 1] };
+  function nick(n) { return n.split(' (')[0]; }
   function face(k) {
     if (k === 'chan' || k === 'cs') { var g = el('span', 'face quad'); ['air', 'book', 'agd'].forEach(function (x) { var i = el('span', x); i.append(face(x)); g.append(i); }); return g; }
     var N = 'http://www.w3.org/2000/svg', v = document.createElementNS(N, 'svg'), d = el('span', 'face'), L = LOOK[k];
@@ -93,7 +95,7 @@
   function frame() {
     app.textContent = ''; cards = {}; items = {}; lines = {}; rows = {}; seen = null; sig = ''; cur = '';
     var w = el('div', 'fr'), L = el('nav', 'list'), R = el('section', 'room');
-    L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); hd.append(el('h1', '', '채팅')); listBox = el('div', 'pg'); L.append(hd, listBox);
+    L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); hd.append(el('h1', '', '스테이벗 컴퍼니')); listBox = el('div', 'pg'); L.append(hd, listBox);
     Object.keys(TEAM).forEach(function (k) {
       var b = btn('', 'rw ' + k, function () { go2(k); }), x = el('span', 'tx'), a = el('span', 'l1'), c = el('span', 'l2'), o = rows[k] = { b: b, last: el('span', 'last', '아직 연락이 없어요'), time: el('time'), n: el('span', 'n') }; o.n.hidden = true;
       a.append(el('b', '', TEAM[k]), o.time); c.append(o.last, o.n); x.append(a, c); b.append(face(k), x); listBox.append(b); lines[k] = el('div', 'line');
@@ -121,7 +123,7 @@
   }
   // 채널팀 방에서 채널 하나만 보기. 대화와 자료가 같이 바뀐다
   function pick(k) { flt = k; talkTo(); paint(); lay(); var f = !app.fr.dataset.info && first(cur, flt); if (f) cards[f].node.scrollIntoView({ block: 'start' }); else down(); }
-  function talkTo() { var n = cur === 'chan' && flt ? NAME[flt] : TEAM[cur]; chipBar.hidden = cur !== 'chan'; Object.keys(chips).forEach(function (x) { chips[x].b.setAttribute('aria-pressed', x === flt ? 'true' : 'false'); }); inp.placeholder = n + '에게 말하기' + (cur === 'chan' ? ' (손님께 안 가요)' : ''); inp.setAttribute('aria-label', n + '에게 말하기'); }
+  function talkTo() { var n = nick(cur === 'chan' && flt ? NAME[flt] : TEAM[cur]); chipBar.hidden = cur !== 'chan'; Object.keys(chips).forEach(function (x) { chips[x].b.setAttribute('aria-pressed', x === flt ? 'true' : 'false'); }); inp.placeholder = n + '에게 말하기' + (cur === 'chan' ? ' (손님께 안 가요)' : ''); inp.setAttribute('aria-label', n + '에게 말하기'); }
   function info(on) { app.fr.dataset.info = on ? '1' : ''; infoBtn.textContent = on ? '대화' : '자료'; infoBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function open(k) {
     cur = k; flt = ''; info(false); paint(); app.fr.dataset.open = k; Object.keys(rows).forEach(function (x) { rows[x].b.setAttribute('aria-current', x === k ? 'true' : 'false'); });
@@ -204,7 +206,7 @@
   function live(b) { return b.booking_status !== 'cancelled'; }
   function rn(b) { return b.rooms && b.rooms.room_number ? b.rooms.room_number + '호' : '객실 미정'; }
   function stay(b) { return md(b.checkin_date) + ' ~ ' + md(b.checkout_date) + ' · ' + b.nights + '박'; }
-  function auto(k, team, at, txt) { var o = items[k]; if (o && o.full === txt) return false; var a = from(team, at); a.full = txt; a.txt = txt.replace(/\s+/g, ' '); a.said = 1; a.col.append(wt(bub(txt), at)); if (F.seen) a.classList.add('new'); put(k, a); return !o; }
+  function auto(k, team, at, txt, kids) { var o = items[k]; if (o && o.full === txt) return false; var a = from(team, at); a.full = txt; a.txt = txt.replace(/\s+/g, ' '); a.said = 1; var bb = bub(kids ? '' : txt); if (kids) { bb.classList.add('asg'); bb.append.apply(bb, kids); } a.col.append(wt(bb, at)); if (F.seen && !o) a.classList.add('new'); put(k, a); return !o; }
   function shift(m, n) { var d = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 1 + n, 1)); return d.toISOString().slice(0, 7); }
   function paid(b) { return live(b) && b.source !== 'maintenance' && b.source !== 'comp'; }
   // 한 달 돈: 매출(체크인·손님 결제 기준) - 채널 수수료 - 끝난 청소비
@@ -215,14 +217,42 @@
     return { n: A.length, sale: g, fee: g - n, clean: c, left: n - c, by: by };
   }
   function fourteen() { var L = [], e = 0; for (var i = 0; i < 14; i++) { var d = kst(i), fr = F.rooms.filter(function (n) { return !F.b.some(function (b) { return live(b) && b.rooms && b.rooms.room_number === n && b.checkin_date <= d && b.checkout_date > d; }); }); e += fr.length; L.push([d, fr]); } var t = 14 * F.rooms.length; return { L: L, empty: e, pct: t ? Math.round((t - e) / t * 100) : 0 }; }
+  // 청소 담당 정하기. 이름을 누르면 바로 저장된다(어드민 청소 탭과 같은 자리에 저장).
+  var picked = {};
+  function cleanMsg() {
+    var t = kst(), A = F.c.filter(function (x) { return x.status === 'pending' && x.scheduled_date <= kst(4) && (!x.assigned_to || picked[x.id]); }).sort(function (a, b) { return (a.scheduled_date + rn(a)).localeCompare(b.scheduled_date + rn(b)); }), left = A.filter(function (x) { return !x.assigned_to; }).length;
+    if (!A.length) { drop('k' + t); return false; }
+    var at = t + 'T08:00:00+09:00'; if (Date.parse(at) > Date.now()) at = t + 'T00:00:00+09:00';
+    var h = left ? '청소 담당이 없는 날이 있어요.' : '청소 담당을 다 정했어요.';
+    return auto('k' + t, 'op', new Date(at).toISOString(), h + '\n' + A.map(function (x) { return wd(x.scheduled_date) + ' ' + rn(x) + (x.assigned_to ? ' ' + (F.s[x.assigned_to] || '담당 있음') : ''); }).join('\n'), [el('p', '', left ? h + ' 이름을 누르면 바로 정해져요.' : h)].concat(A.map(function (x) { return crew(x, !x.assigned_to); })));
+  }
+  function crew(x, open) {
+    var d = el('div', 'crew'), none = !x.assigned_to, now = x.status === 'completed' ? '청소 끝' : x.status !== 'pending' ? '진행 중' : none ? '담당 없음' : F.s[x.assigned_to] || '담당 있음', can = x.status === 'pending' && F.crew.length, box = el('div', 'nm'), st = el('p', 'st'); st.setAttribute('role', 'status');
+    var top = el('p', 'fl' + (none && x.status === 'pending' ? ' hot' : '')), v = el('span', '', now), b; top.append(el('span', '', wd(x.scheduled_date) + ' ' + rn(x)), v);
+    if (can) { b = btn(none ? '정하기' : '바꾸기', 'chg', function () { box.hidden = !box.hidden; b.setAttribute('aria-expanded', box.hidden ? 'false' : 'true'); }); b.setAttribute('aria-expanded', open ? 'true' : 'false'); b.hidden = !!open; top.append(b); }
+    box.hidden = !open || !can;
+    (can ? F.crew.concat(none ? [] : [{ id: null, name: '담당 빼기' }]) : []).forEach(function (p) {
+      if (p.id && p.id === x.assigned_to) return;
+      var o = btn(p.name, '', async function () {
+        Array.from(box.children).forEach(function (z) { z.disabled = true; }); st.className = 'st'; st.textContent = '저장하는 중';
+        // 그사이 어드민에서 바뀌었으면 덮어쓰지 않는다
+        var q = db.from('cleaning_tasks').update({ assigned_to: p.id }).eq('id', x.id).eq('status', 'pending'), e = false, z = null;
+        try { z = await (x.assigned_to ? q.eq('assigned_to', x.assigned_to) : q.is('assigned_to', null)).select('id'); e = !!z.error; } catch (y) { e = true; }
+        if (e || !z.data.length) { st.className = 'st bad'; st.textContent = e ? '저장하지 못했어요. 다시 눌러 주세요.' : '다른 곳에서 먼저 바뀌어서 저장하지 않았어요.'; Array.from(box.children).forEach(function (k) { k.disabled = false; }); if (!e) setTimeout(facts, 1500); return; }
+        x.assigned_to = p.id; picked[x.id] = 1; F.c.forEach(function (y) { if (y.id === x.id) y.assigned_to = p.id; }); cleanMsg(); lay(); paint();
+      });
+      o.setAttribute('aria-label', wd(x.scheduled_date) + ' ' + rn(x) + ' ' + (p.id ? '담당을 ' + p.name + '(으)로' : '담당 빼기')); box.append(o);
+    });
+    d.append(top, box, st); return d;
+  }
   async function facts() {
     factAt = Date.now(); var t = kst(), pm = shift(t.slice(0, 7), -1), week = Date.now() - 7 * 864e5, R = await Promise.all([
       db.from('bookings').select('id,checkin_date,checkout_date,nights,gross_amount,net_amount,payment_status,amount_estimated,booking_status,source,created_at,cancelled_at,channels(code),rooms(room_number)').gte('checkout_date', pm + '-01').order('checkin_date').limit(1000),
       db.from('pricing_log').select('logged_at,stay_from,room_number,guest_price_before,guest_price_after').eq('kind', 'change').eq('source', 'StayBUT 자동').eq('channel', '에어비앤비').gte('logged_at', new Date(week).toISOString()).order('stay_from').limit(500),
       db.from('cleaning_tasks').select('id,scheduled_date,status,assigned_to,payout_amount,extra_pay,rooms(room_number)').gte('scheduled_date', pm + '-01').lte('scheduled_date', kst(7)).order('scheduled_date').limit(1000),
-      db.from('staff').select('id,name'), db.from('rooms').select('room_number').order('room_number')]);
+      db.from('staff').select('id,name,role,is_active'), db.from('rooms').select('room_number').order('room_number')]);
     if (R.some(function (x) { return x.error; })) { if (!F) paint(); return; }
-    var was = near(), fresh = false, old = F; F = { b: R[0].data, p: R[1].data, c: R[2].data.filter(function (x) { return x.scheduled_date >= t; }), cl: R[2].data, s: {}, rooms: R[4].data.map(function (x) { return x.room_number; }), seen: !!old }; R[3].data.forEach(function (x) { F.s[x.id] = x.name; });
+    var was = near(), fresh = false, old = F; F = { b: R[0].data, p: R[1].data, c: R[2].data.filter(function (x) { return x.scheduled_date >= t; }), cl: R[2].data, s: {}, rooms: R[4].data.map(function (x) { return x.room_number; }), seen: !!old }; R[3].data.forEach(function (x) { F.s[x.id] = x.name; }); F.crew = R[3].data.filter(function (x) { return x.is_active && x.role === 'cleaner'; });
     F.b.forEach(function (b) {
       if (b.source === 'maintenance' || b.source === 'comp') return; var k = roomOf(b.channels && b.channels.code);
       if (Date.parse(b.created_at) > week) fresh = auto('n' + b.id, k, b.created_at, '새 예약이 들어왔어요.\n' + rn(b) + ' · ' + stay(b) + '\n' + (b.gross_amount > 0 ? '손님 결제 ' + won(b.gross_amount) + (b.amount_estimated ? ' (추정)' : '') : '금액은 아직 확인 전이에요.')) || fresh;
@@ -234,9 +264,7 @@
     var G = {}; F.p.forEach(function (x) { (G[x.logged_at] = G[x.logged_at] || []).push(x); });
     Object.keys(G).forEach(function (at) { var A = G[at], up = A.filter(function (x) { return x.guest_price_after > x.guest_price_before; }).length;
       fresh = auto('g' + at, 'cms', at, '가격을 ' + A.length + '칸 ' + (up === 0 ? '내렸어요' : up === A.length ? '올렸어요' : '바꿨어요') + '.\n' + A.slice(0, 12).map(function (x) { return wd(x.stay_from) + ' ' + x.room_number + '호 ' + won(x.guest_price_before) + ' → ' + won(x.guest_price_after); }).join('\n') + (A.length > 12 ? '\n외 ' + (A.length - 12) + '칸' : '') + '\n\n에어비앤비 손님 결제 금액 기준이에요.') || fresh; });
-    var N = {}; F.c.forEach(function (x) { if (x.status === 'pending' && !x.assigned_to && x.scheduled_date <= kst(4)) (N[x.scheduled_date] = N[x.scheduled_date] || []).push(rn(x)); });
-    var D = Object.keys(N), at8 = t + 'T08:00:00+09:00'; if (Date.parse(at8) > Date.now()) at8 = t + 'T00:00:00+09:00';
-    if (D.length) fresh = auto('k' + t, 'op', new Date(at8).toISOString(), '청소 담당이 없는 날이 있어요.\n' + D.map(function (d) { return wd(d) + ' ' + N[d].sort().join(', '); }).join('\n') + '\n\n어드민 청소 탭에서 정해 주세요.') || fresh; else drop('k' + t);
+    fresh = cleanMsg() || fresh;
     function bill(h, m) { var x = money(m); return h + '\n\n매출 ' + won(x.sale) + ' (' + x.n + '건)\n채널 수수료 ' + won(x.fee) + '\n청소비 ' + won(x.clean) + '\n남은 돈 ' + won(x.left) + '\n\n월세나 공과금은 아직 안 뺀 금액이에요.'; }
     var cm = t.slice(0, 7), one = new Date(cm + '-01T09:00:00+09:00'), mon = new Date(Date.parse(t + 'T09:00:00+09:00') - (new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7 * 864e5);
     if (+mon > Date.now()) mon = new Date(+mon - 7 * 864e5);
@@ -247,7 +275,7 @@
   function sec(h, kids) { var d = el('section', 'fc'); d.append(el('h3', '', h)); kids.forEach(function (k) { d.append(k); }); return d; }
   function ln(a, b, c) { var d = el('p', 'fl ' + (c || '')); d.append(el('span', '', a), el('span', '', b)); return d; }
   function paint() {
-    if (!side) return; side.textContent = ''; if (!cur) return; side.append(el('h2', '', (cur === 'chan' && flt ? NAME[flt] : TEAM[cur]) + ' 자료'));
+    if (!side) return; side.textContent = ''; if (!cur) return; side.append(el('h2', '', nick(cur === 'chan' && flt ? NAME[flt] : TEAM[cur]) + ' 자료'));
     if (!F) { side.append(el('p', 's', factAt ? '자료를 불러오지 못했어요. 5분 뒤에 다시 해 볼게요.' : '불러오는 중')); return; }
     var t = kst(), real = F.b.filter(function (b) { return b.source !== 'maintenance' && b.source !== 'comp'; });
     if (cur === 'chan') {
@@ -271,7 +299,7 @@
       });
       side.append(el('p', 's', '체크인 날짜와 손님 결제 금액 기준이에요. 월세, 공과금, 비품 같은 비용은 아직 안 들어 있어요.'));
     } else {
-      side.append(sec('앞으로 7일 청소', F.c.length ? F.c.map(function (x) { var none = !x.assigned_to && x.status === 'pending'; return ln(wd(x.scheduled_date) + ' ' + rn(x), x.status === 'completed' ? '청소 끝' : none ? '담당 없음' : F.s[x.assigned_to] || '담당 있음', none ? 'hot' : ''); }) : [el('p', 's', '잡힌 청소가 없어요.')]));
+      side.append(sec('앞으로 7일 청소', F.c.length ? F.c.map(function (x) { return crew(x, false); }) : [el('p', 's', '잡힌 청소가 없어요.')]));
     }
   }
 
@@ -309,7 +337,7 @@
   async function mini() {
     if (pip) { pip.close(); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 380, height: 580 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=7', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=8', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); app.querySelector('#mini').textContent = '작은 창 닫기'; host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000);
