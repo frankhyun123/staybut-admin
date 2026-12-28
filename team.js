@@ -247,25 +247,26 @@
     if (!open) { var b = btn('바꾸기', 'chg', function () { box.hidden = !box.hidden; b.setAttribute('aria-expanded', box.hidden ? 'false' : 'true'); }); b.setAttribute('aria-expanded', 'false'); top.append(b); }
     box.hidden = !open; d.append(top, box); return d;
   }
-  // 자료: 날짜별로 묶고, 담당자 한 줄에 호수를 모은다. 호수를 누르면 담당을 바꾼다
+  // 자료: 하루 한 줄. 날짜를 누르면 그날 호수가 나오고, 호수를 누르면 담당을 바꾼다
   function week() {
-    var D = {}; F.c.forEach(function (x) { (D[x.scheduled_date] = D[x.scheduled_date] || []).push(x); });
-    return Object.keys(D).sort().map(function (d) {
-      var s = el('section', 'dy'), G = {}, spot = el('div', 'spot'), on = null; s.append(el('h3', '', d === kst() ? '오늘 ' + wd(d) : wd(d)));
-      D[d].forEach(function (x) { var k = x.assigned_to || ''; (G[k] = G[k] || []).push(x); });
-      Object.keys(G).sort(function (a, b) { return !a ? -1 : !b ? 1 : (F.s[a] || '').localeCompare(F.s[b] || ''); }).forEach(function (k) {
-        var w = el('div', 'who1' + (k ? '' : ' hot')), rs = el('div', 'rs');
-        G[k].sort(function (a, b) { return rn(a).localeCompare(rn(b)); }).forEach(function (x) {
-          if (x.status !== 'pending') { rs.append(el('span', 'rm off', rn(x) + (x.status === 'completed' ? ' 끝' : ' 진행 중'))); return; }
-          var b = btn(rn(x), 'rm', function () {
-            spot.textContent = ''; if (on) on.setAttribute('aria-expanded', 'false'); if (on === b) { on = null; return; }
-            on = b; b.setAttribute('aria-expanded', 'true'); spot.append(el('p', 's', rn(x) + ' 담당을 누구로 할까요?'), names(x));
-          }); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-label', wd(d) + ' ' + rn(x) + ' 담당 바꾸기'); rs.append(b);
-        });
-        w.append(el('span', '', k ? F.s[k] || '담당 있음' : '담당 없음'), rs); s.append(w);
+    var D = {}, box = el('div', 'wk'), shut = null; F.c.forEach(function (x) { (D[x.scheduled_date] = D[x.scheduled_date] || []).push(x); });
+    Object.keys(D).sort().forEach(function (d) {
+      var A = D[d].sort(function (a, b) { return rn(a).localeCompare(rn(b)); }), G = {}, spot = el('div', 'spot'), can = A.filter(function (x) { return x.status === 'pending'; });
+      A.forEach(function (x) { var k = x.assigned_to || ''; (G[k] = G[k] || []).push(x); });
+      var row = btn('', 'dy', function () {
+        var was = !!spot.firstChild; if (shut) shut(); if (was || !can.length) return;
+        row.setAttribute('aria-expanded', 'true'); shut = function () { spot.textContent = ''; row.setAttribute('aria-expanded', 'false'); shut = null; };
+        var rs = el('div', 'rs'), nm = el('div'); can.forEach(function (x) { var b = btn(rn(x), 'rm', function () { Array.from(rs.children).forEach(function (z) { z.setAttribute('aria-pressed', z === b ? 'true' : 'false'); }); nm.replaceChildren(names(x)); }); b.setAttribute('aria-pressed', 'false'); rs.append(b); });
+        spot.append(el('p', 's', '담당을 바꿀 호수를 고르세요.'), rs, nm); if (can.length === 1) rs.firstChild.click();
       });
-      s.append(spot); return s;
+      row.setAttribute('aria-expanded', 'false');
+      var day = el('span', 'd' + (d === kst() ? ' now' : ''), d === kst() ? '오늘' : wd(d)), L = el('span', 'ls');
+      Object.keys(G).sort(function (a, b) { return !a ? -1 : !b ? 1 : (F.s[a] || '').localeCompare(F.s[b] || ''); }).forEach(function (k) {
+        var l = el('span', 'l' + (k ? '' : ' hot')); l.append(el('span', '', k ? (F.s[k] || '담당 있음').replace(/ 실장님$/, '') : '담당 없음'), el('b', '', G[k].map(function (x) { return (x.rooms && x.rooms.room_number || '미정') + (x.status === 'completed' ? '✓' : ''); }).join('  '))); L.append(l);
+      });
+      row.append(day, L); box.append(row, spot);
     });
+    return box;
   }
   // 가격은 자동으로 바뀌므로 알리지 않는다. 사장님이 정해야 하는 것만 말한다.
   function priceMsg() {
@@ -335,7 +336,7 @@
       });
       side.append(el('p', 's', '체크인 날짜와 손님 결제 금액 기준이에요. 월세, 공과금, 비품 같은 비용은 아직 안 들어 있어요.'));
     } else {
-      side.append(el('p', 's', F.c.length ? '앞으로 7일이에요. 호수를 누르면 담당을 바꿀 수 있어요.' : '앞으로 7일 안에 잡힌 청소가 없어요.')); week().forEach(function (d) { side.append(d); });
+      side.append(F.c.length ? week() : el('p', 's', '앞으로 7일 안에 잡힌 청소가 없어요.')); if (F.c.length) side.append(el('p', 's', '날짜를 누르면 담당을 바꿀 수 있어요.'));
     }
   }
 
@@ -375,7 +376,7 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=10', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=11', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000);
