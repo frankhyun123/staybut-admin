@@ -95,7 +95,7 @@
   function frame() {
     app.textContent = ''; cards = {}; items = {}; lines = {}; rows = {}; seen = null; sig = ''; cur = '';
     var w = el('div', 'fr'), L = el('nav', 'list'), R = el('section', 'room');
-    L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); hd.append(el('h1', '', '스테이벗 컴퍼니')); listBox = el('div', 'pg'); L.append(hd, listBox);
+    L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); hd.append(el('h1', '', '스테이벗 컴퍼니'), btn('작은 창', 'small win', mini)); listBox = el('div', 'pg'); L.append(hd, listBox);
     Object.keys(TEAM).forEach(function (k) {
       var b = btn('', 'rw ' + k, function () { go2(k); }), x = el('span', 'tx'), a = el('span', 'l1'), c = el('span', 'l2'), o = rows[k] = { b: b, last: el('span', 'last', '아직 연락이 없어요'), time: el('time'), n: el('span', 'n') }; o.n.hidden = true;
       a.append(el('b', '', TEAM[k]), o.time); c.append(o.last, o.n); x.append(a, c); b.append(face(k), x); listBox.append(b); lines[k] = el('div', 'line');
@@ -103,7 +103,6 @@
     // 목록 아래 작은 글씨: 알림, 소리, 작은 창, 로그아웃
     var P = el('footer', 'ft'), snd = btn('', '', function () { mem('ibsound', mem('ibsound') === 'off' ? 'on' : 'off'); sndT(); if (mem('ibsound') !== 'off') ding(); }), sndT = function () { snd.textContent = mem('ibsound') === 'off' ? '소리 켜기' : '소리 끄기'; }; sndT();
     P.append(bellBox = el('span', 'bell'), snd);
-    if ('documentPictureInPicture' in window) { var m = btn('작은 창', '', mini); m.id = 'mini'; P.append(m); }
     P.append(btn('로그아웃', '', out)); L.append(P);
     var t = el('header', 'top'), bk = btn('', 'bk', back); bk.setAttribute('aria-label', '채팅 목록으로'); ttl = el('h2'); t.append(bk, ttl, infoBtn = btn('자료', 'small', function () { info(!app.fr.dataset.info); }));
     chipBar = el('div', 'chips'); chipBar.setAttribute('role', 'group'); chipBar.setAttribute('aria-label', '채널 고르기'); chips = {};
@@ -178,7 +177,7 @@
     var line = lines[team], A = Object.keys(items).map(function (k) { return items[k]; }).filter(function (n) { return n.team === team && (team !== 'chan' || !flt || n.sub === flt); }).sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); }), want = [], d = '';
     var act = app.ownerDocument.activeElement, hold = act && act.tagName === 'TEXTAREA' && line.contains(act);
     A.forEach(function (n) { var x = dayOf(n.at); if (x !== d) { d = x; want.push(line['d' + x] || (line['d' + x] = el('p', 'day', x))); } want.push(n); });
-    if (!A.length) want.push(line.none || (line.none = el('p', 'day', team === 'chan' ? '손님 문의나 새 예약이 오면 여기로 연락할게요.' : '아직 연락이 없어요.')));
+    if (!A.length) want.push(line.none || (line.none = el('p', 'day', team === 'chan' ? '손님 문의가 오면 여기로 연락할게요.' : '아직 연락이 없어요.')));
     if (hold) { want.forEach(function (n) { if (!n.isConnected) line.append(n); }); return; }
     Array.from(line.children).forEach(function (n) { if (want.indexOf(n) < 0) n.remove(); });
     want.forEach(function (n, i) { if (line.children[i] !== n) line.insertBefore(n, line.children[i] || null); });
@@ -245,25 +244,34 @@
     });
     d.append(top, box, st); return d;
   }
+  // 가격은 자동으로 바뀌므로 알리지 않는다. 사장님이 정해야 하는 것만 말한다.
+  function priceMsg() {
+    if (!F.p) return false; var t = kst(), keep = {}, fresh = false;
+    function say(k, at, x) { at = Math.min(Date.parse(at), Date.now()); keep[k] = 1; fresh = auto(k, 'cms', items[k] ? items[k].at : new Date(at).toISOString(), x) || fresh; }
+    var low = F.p.rows.filter(function (x) { return x.why === 'floor'; });
+    if (low.length) say('gf' + t, t + 'T09:10:00+09:00', '오늘 방이 비어 있는데 이미 최저가예요.\n' + low.map(function (x) { return x.room + '호 ' + won(x.now); }).join('\n') + '\n\n더 내려서라도 팔까요? 내리려면 CMS에서 가격을 바꿔 주세요.');
+    F.p.rows.forEach(function (x) { if (x.why === 'floor') return;
+      say('gm' + x.d + x.room, new Date(Date.parse(x.d + 'T09:00:00+09:00') - 4 * 864e5).toISOString(), wd(x.d) + ' ' + x.room + '호가 아직 비어 있어요.\n지금 ' + won(x.now) + '이고, ' + (x.why === 'mine' ? '직접 정하신 가격이라' : '직접 정하기로 한 날이라') + ' 자동으로 내려가지 않아요.\n\n그대로 둘까요? 내리려면 CMS에서 바꿔 주세요.'); });
+    if (F.p.auto_on && F.p.last_ok && Date.now() - Date.parse(F.p.last_ok) > 3 * 36e5) say('gs' + F.p.last_ok, new Date(Date.parse(F.p.last_ok) + 3 * 36e5).toISOString(), '3시간 넘게 가격을 읽지 못했어요. 그동안 자동 가격 조정이 멈춰요.\n\nCMS를 확인해 주세요.');
+    Object.keys(items).forEach(function (k) { if (/^g[fms]\d/.test(k) && !keep[k]) drop(k); });
+    return fresh;
+  }
   async function facts() {
     factAt = Date.now(); var t = kst(), pm = shift(t.slice(0, 7), -1), week = Date.now() - 7 * 864e5, R = await Promise.all([
       db.from('bookings').select('id,checkin_date,checkout_date,nights,gross_amount,net_amount,payment_status,amount_estimated,booking_status,source,created_at,cancelled_at,channels(code),rooms(room_number)').gte('checkout_date', pm + '-01').order('checkin_date').limit(1000),
-      db.from('pricing_log').select('logged_at,stay_from,room_number,guest_price_before,guest_price_after').eq('kind', 'change').eq('source', 'StayBUT 자동').eq('channel', '에어비앤비').gte('logged_at', new Date(week).toISOString()).order('stay_from').limit(500),
+      db.rpc('owner_price_alerts').then(function (x) { return { data: x.error ? null : x.data }; }, function () { return { data: null }; }),
       db.from('cleaning_tasks').select('id,scheduled_date,status,assigned_to,payout_amount,extra_pay,rooms(room_number)').gte('scheduled_date', pm + '-01').lte('scheduled_date', kst(7)).order('scheduled_date').limit(1000),
       db.from('staff').select('id,name,role,is_active'), db.from('rooms').select('room_number').order('room_number')]);
     if (R.some(function (x) { return x.error; })) { if (!F) paint(); return; }
     var was = near(), fresh = false, old = F; F = { b: R[0].data, p: R[1].data, c: R[2].data.filter(function (x) { return x.scheduled_date >= t; }), cl: R[2].data, s: {}, rooms: R[4].data.map(function (x) { return x.room_number; }), seen: !!old }; R[3].data.forEach(function (x) { F.s[x.id] = x.name; }); F.crew = R[3].data.filter(function (x) { return x.is_active && x.role === 'cleaner'; });
     F.b.forEach(function (b) {
       if (b.source === 'maintenance' || b.source === 'comp') return; var k = roomOf(b.channels && b.channels.code);
-      if (Date.parse(b.created_at) > week) fresh = auto('n' + b.id, k, b.created_at, '새 예약이 들어왔어요.\n' + rn(b) + ' · ' + stay(b) + '\n' + (b.gross_amount > 0 ? '손님 결제 ' + won(b.gross_amount) + (b.amount_estimated ? ' (추정)' : '') : '금액은 아직 확인 전이에요.')) || fresh;
-      if (!live(b) && b.cancelled_at && Date.parse(b.cancelled_at) > week) {
+      if (!live(b) && b.cancelled_at && Date.parse(b.cancelled_at) > week && b.checkout_date > t && Date.parse(b.checkin_date + 'T15:00:00+09:00') - Date.parse(b.cancelled_at) < 3 * 864e5) {
         var taken = F.b.some(function (z) { return live(z) && z !== b && rn(z) === rn(b) && z.checkin_date < b.checkout_date && z.checkout_date > b.checkin_date; });
-        fresh = auto('x' + b.id, k, b.cancelled_at, '예약이 취소됐어요.\n' + rn(b) + ' · ' + stay(b) + (b.checkout_date <= t ? '' : taken ? '\n그 날짜에 다른 예약이 들어와 있어요.' : '\n방이 다시 비었어요.')) || fresh;
+        if (taken) drop('x' + b.id); else fresh = auto('x' + b.id, k, b.cancelled_at, '예약이 취소됐어요.\n' + rn(b) + ' · ' + stay(b) + '\n며칠 안 남았는데 방이 다시 비었어요.') || fresh;
       }
     });
-    var G = {}; F.p.forEach(function (x) { (G[x.logged_at] = G[x.logged_at] || []).push(x); });
-    Object.keys(G).forEach(function (at) { var A = G[at], up = A.filter(function (x) { return x.guest_price_after > x.guest_price_before; }).length;
-      fresh = auto('g' + at, 'cms', at, '가격을 ' + A.length + '칸 ' + (up === 0 ? '내렸어요' : up === A.length ? '올렸어요' : '바꿨어요') + '.\n' + A.slice(0, 12).map(function (x) { return wd(x.stay_from) + ' ' + x.room_number + '호 ' + won(x.guest_price_before) + ' → ' + won(x.guest_price_after); }).join('\n') + (A.length > 12 ? '\n외 ' + (A.length - 12) + '칸' : '') + '\n\n에어비앤비 손님 결제 금액 기준이에요.') || fresh; });
+    fresh = priceMsg() || fresh;
     fresh = cleanMsg() || fresh;
     function bill(h, m) { var x = money(m); return h + '\n\n매출 ' + won(x.sale) + ' (' + x.n + '건)\n채널 수수료 ' + won(x.fee) + '\n청소비 ' + won(x.clean) + '\n남은 돈 ' + won(x.left) + '\n\n월세나 공과금은 아직 안 뺀 금액이에요.'; }
     var cm = t.slice(0, 7), one = new Date(cm + '-01T09:00:00+09:00'), mon = new Date(Date.parse(t + 'T09:00:00+09:00') - (new Date(t + 'T00:00:00Z').getUTCDay() + 6) % 7 * 864e5);
@@ -336,12 +344,14 @@
   /* ── 작은 창: 다른 프로그램 위에 계속 떠 있다. 원래 탭은 열어 둬야 한다 ── */
   async function mini() {
     if (pip) { pip.close(); return; }
-    try { pip = await documentPictureInPicture.requestWindow({ width: 380, height: 580 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=8', location.href).href;
+    // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
+    if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
+    try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=9', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
-    pip.document.body.append(app); app.querySelector('#mini').textContent = '작은 창 닫기'; host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
+    pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000);
-    pip.addEventListener('pagehide', function () { host.textContent = ''; host.append(app); var b = app.querySelector('#mini'); if (b) b.textContent = '작은 창'; pip = null; });
+    pip.addEventListener('pagehide', function () { host.textContent = ''; host.append(app); pip = null; });
   }
   function ding() { if (mem('ibsound') === 'off') return;
     try { var A = window.AudioContext || window.webkitAudioContext, a = ding.a || (ding.a = new A()), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .4); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .4); } catch (e) {}
