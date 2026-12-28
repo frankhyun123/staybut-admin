@@ -216,14 +216,40 @@
     return { n: A.length, sale: g, fee: g - n, clean: c, left: n - c, by: by };
   }
   function fourteen() { var L = [], e = 0; for (var i = 0; i < 14; i++) { var d = kst(i), fr = F.rooms.filter(function (n) { return !F.b.some(function (b) { return live(b) && b.rooms && b.rooms.room_number === n && b.checkin_date <= d && b.checkout_date > d; }); }); e += fr.length; L.push([d, fr]); } var t = 14 * F.rooms.length; return { L: L, empty: e, pct: t ? Math.round((t - e) / t * 100) : 0 }; }
-  // 청소 담당 정하기. 이름을 누르면 바로 저장된다(어드민 청소 탭과 같은 자리에 저장).
-  var picked = {};
-  function cleanMsg() {
-    var t = kst(), A = F.c.filter(function (x) { return x.status === 'pending' && x.scheduled_date <= kst(4) && (!x.assigned_to || picked[x.id]); }).sort(function (a, b) { return (a.scheduled_date + rn(a)).localeCompare(b.scheduled_date + rn(b)); }), left = A.filter(function (x) { return !x.assigned_to; }).length;
-    if (!A.length) { drop('k' + t); return false; }
-    var at = t + 'T08:00:00+09:00'; if (Date.parse(at) > Date.now()) at = t + 'T00:00:00+09:00';
-    var h = left ? '청소 담당이 없는 날이 있어요.' : '청소 담당을 다 정했어요.';
-    return auto('k' + t, 'op', new Date(at).toISOString(), h + '\n' + A.map(function (x) { return wd(x.scheduled_date) + ' ' + rn(x) + (x.assigned_to ? ' ' + (F.s[x.assigned_to] || '담당 있음') : ''); }).join('\n'), [el('p', '', left ? h + ' 이름을 누르면 바로 정해져요.' : h)].concat(A.map(function (x) { return crew(x, !x.assigned_to); })));
+  // 청소 담당은 먼저 묻고, 사장님이 눌러야만 저장한다. 언제 누구를 제안할지는 서버(owner_clean_plan)가 정한다.
+  // 월요일에는 그 주 주말, 금요일에는 다음 주. 이미 담당이 있는 청소는 건드리지 않는다.
+  var picks = {}, asked = {};
+  function askMsg() {
+    if (!F.plan) return false; var keep = {}, fresh = false;
+    F.plan.forEach(function (P) {
+      var key = 'k' + P.from + (P.kind === 'weekend' ? 'w' : 'd'), A = P.items.filter(function (x) { var y = F.c.filter(function (z) { return z.id === x.id; })[0]; return !mem('ibleft:' + x.id) && (!y || !y.assigned_to && y.status === 'pending'); });
+      if (!A.length) return; if (asked[key]) { delete asked[key]; drop(key); P.at = new Date().toISOString(); } keep[key] = 1; // 묻고 난 뒤 새로 생긴 청소는 다시 묻는다
+      var to = function (x) { return x.id in picks ? picks[x.id] : x.to; }, G = {}, L = [];
+      A.forEach(function (x) { var g = x.d + '|' + (to(x) || ''); if (!G[g]) L.push(G[g] = { d: x.d, to: to(x), a: [] }); G[g].a.push(x); });
+      var h = (P.kind === 'weekend' ? '이번 주말' : P.kind === 'next' ? '다음 주' : '이번 주') + ' 청소, 이렇게 할까요?', box = el('div', 'wk'), st = el('p', 'st'); st.setAttribute('role', 'status');
+      L.forEach(function (g) {
+        var spot = el('div', 'spot'), l = el('span', 'l' + (g.to ? '' : ' hot')), ls = el('span', 'ls'), row = btn('', 'dy', function () {
+          if (spot.firstChild) { spot.textContent = ''; row.setAttribute('aria-expanded', 'false'); return; }
+          row.setAttribute('aria-expanded', 'true'); var nm = el('div', 'nm');
+          F.crew.concat([{ id: null, name: '비워 두기' }]).forEach(function (p) { if (p.id !== g.to) nm.append(btn(p.name, '', function () { g.a.forEach(function (x) { picks[x.id] = p.id; }); askMsg(); lay(); })); }); spot.append(nm);
+        });
+        row.setAttribute('aria-expanded', 'false'); l.append(el('span', '', g.to ? (F.s[g.to] || '담당 있음').replace(/ 실장님$/, '') : '비워 둠'), el('b', '', g.a.map(function (x) { return x.room; }).join('  '))); ls.append(l); row.append(el('span', 'd', wd(g.d)), ls); box.append(row, spot);
+      });
+      var go = A.filter(to), yes = btn('이대로 배정', 'pri', async function () {
+        if (!go.length) { st.className = 'st bad'; st.textContent = '배정할 청소가 없어요.'; return; }
+        yes.disabled = true; st.className = 'st'; st.textContent = '저장하는 중'; box.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+        // 그사이 담당이 정해진 청소는 덮어쓰지 않는다
+        var R = await Promise.all(go.map(function (x) { return db.from('cleaning_tasks').update({ assigned_to: to(x) }).eq('id', x.id).eq('status', 'pending').is('assigned_to', null).select('id').then(function (z) { return z.error ? 'err' : z.data.length ? 'ok' : 'skip'; }, function () { return 'err'; }); }));
+        var n = function (k) { return R.filter(function (z) { return z === k; }).length; };
+        R.forEach(function (z, i) { if (z !== 'err') F.c.forEach(function (y) { if (y.id === go[i].id) y.assigned_to = to(go[i]); }); });
+        if (n('err')) { st.className = 'st bad'; st.textContent = n('ok') + '건은 저장했고 ' + n('err') + '건은 저장하지 못했어요. 남은 것만 다시 물어볼게요.'; setTimeout(facts, 2500); return; }
+        A.forEach(function (x) { if (!to(x)) mem('ibleft:' + x.id, '1'); }); asked[key] = 1; yes.remove(); hint.remove(); box.querySelectorAll('button').forEach(function (b) { b.disabled = false; b.style.pointerEvents = 'none'; b.tabIndex = -1; }); st.textContent = n('ok') + '건 배정했어요.' + (n('skip') ? ' ' + n('skip') + '건은 이미 정해져 있어서 그대로 뒀어요.' : ''); items[key].txt = st.textContent; paint(); count();
+      }), hint = el('p', 's', '줄을 누르면 담당을 바꿀 수 있어요. 누르기 전에는 저장되지 않아요.');
+      var o = items[key], sig = h + ' ' + L.map(function (g) { return g.d + g.to + g.a.map(function (x) { return x.id; }).join(); }).join(' ');
+      fresh = auto(key, 'op', o ? o.at : new Date(Math.min(Date.parse(P.at), Date.now())).toISOString(), sig, [el('p', '', h), box, hint, yes, st]) || fresh; items[key].txt = h;
+    });
+    Object.keys(items).forEach(function (k) { if (/^k\d/.test(k) && !keep[k] && !asked[k]) drop(k); });
+    return fresh;
   }
   function names(x) {
     var w = el('div'), box = el('div', 'nm'), st = el('p', 'st'); st.setAttribute('role', 'status');
@@ -235,17 +261,11 @@
         var q = db.from('cleaning_tasks').update({ assigned_to: p.id }).eq('id', x.id).eq('status', 'pending'), e = false, z = null;
         try { z = await (x.assigned_to ? q.eq('assigned_to', x.assigned_to) : q.is('assigned_to', null)).select('id'); e = !!z.error; } catch (y) { e = true; }
         if (e || !z.data.length) { st.className = 'st bad'; st.textContent = e ? '저장하지 못했어요. 다시 눌러 주세요.' : '다른 곳에서 먼저 바뀌어서 저장하지 않았어요.'; Array.from(box.children).forEach(function (k) { k.disabled = false; }); if (!e) setTimeout(facts, 1500); return; }
-        if (!x.assigned_to) picked[x.id] = 1; x.assigned_to = p.id; F.c.forEach(function (y) { if (y.id === x.id) y.assigned_to = p.id; }); cleanMsg(); lay(); paint();
+        x.assigned_to = p.id; F.c.forEach(function (y) { if (y.id === x.id) y.assigned_to = p.id; }); askMsg(); lay(); paint();
       });
       o.setAttribute('aria-label', wd(x.scheduled_date) + ' ' + rn(x) + ' ' + (p.id ? '담당을 ' + p.name + '(으)로' : '담당 빼기')); box.append(o);
     });
     w.append(box, st); return w;
-  }
-  function crew(x, open) {
-    var d = el('div', 'crew'), none = !x.assigned_to, box = names(x), top = el('p', 'fl' + (none ? ' hot' : ''));
-    top.append(el('span', '', wd(x.scheduled_date) + ' ' + rn(x)), el('span', '', none ? '담당 없음' : F.s[x.assigned_to] || '담당 있음'));
-    if (!open) { var b = btn('바꾸기', 'chg', function () { box.hidden = !box.hidden; b.setAttribute('aria-expanded', box.hidden ? 'false' : 'true'); }); b.setAttribute('aria-expanded', 'false'); top.append(b); }
-    box.hidden = !open; d.append(top, box); return d;
   }
   // 자료: 하루 한 줄. 날짜를 누르면 그날 호수가 나오고, 호수를 누르면 담당을 바꾼다
   function week() {
@@ -285,9 +305,10 @@
       db.from('bookings').select('id,checkin_date,checkout_date,nights,gross_amount,net_amount,payment_status,amount_estimated,booking_status,source,created_at,cancelled_at,channels(code),rooms(room_number)').gte('checkout_date', pm + '-01').order('checkin_date').limit(1000),
       db.rpc('owner_price_alerts').then(function (x) { return { data: x.error ? null : x.data }; }, function () { return { data: null }; }),
       db.from('cleaning_tasks').select('id,scheduled_date,status,assigned_to,payout_amount,extra_pay,rooms(room_number)').gte('scheduled_date', pm + '-01').lte('scheduled_date', kst(7)).order('scheduled_date').limit(1000),
-      db.from('staff').select('id,name,role,is_active'), db.from('rooms').select('room_number').order('room_number')]);
+      db.from('staff').select('id,name,role,is_active'), db.from('rooms').select('room_number').order('room_number'),
+      db.rpc('owner_clean_plan').then(function (x) { return { data: x.error ? null : x.data }; }, function () { return { data: null }; })]);
     if (R.some(function (x) { return x.error; })) { if (!F) paint(); return; }
-    var was = near(), fresh = false, old = F; F = { b: R[0].data, p: R[1].data, c: R[2].data.filter(function (x) { return x.scheduled_date >= t; }), cl: R[2].data, s: {}, rooms: R[4].data.map(function (x) { return x.room_number; }), seen: !!old }; R[3].data.forEach(function (x) { F.s[x.id] = x.name; }); F.crew = R[3].data.filter(function (x) { return x.is_active && x.role === 'cleaner'; });
+    var was = near(), fresh = false, old = F; F = { b: R[0].data, p: R[1].data, c: R[2].data.filter(function (x) { return x.scheduled_date >= t; }), cl: R[2].data, s: {}, rooms: R[4].data.map(function (x) { return x.room_number; }), plan: R[5].data, seen: !!old }; R[3].data.forEach(function (x) { F.s[x.id] = x.name; }); F.crew = R[3].data.filter(function (x) { return x.is_active && x.role === 'cleaner'; });
     F.b.forEach(function (b) {
       if (b.source === 'maintenance' || b.source === 'comp') return; var k = roomOf(b.channels && b.channels.code);
       if (!live(b) && b.cancelled_at && Date.parse(b.cancelled_at) > week && b.checkout_date > t && Date.parse(b.checkin_date + 'T15:00:00+09:00') - Date.parse(b.cancelled_at) < 3 * 864e5) {
@@ -296,7 +317,7 @@
       }
     });
     fresh = priceMsg() || fresh;
-    fresh = cleanMsg() || fresh;
+    fresh = askMsg() || fresh;
     // 금액은 눌러야 보인다. 목록 미리보기에도 싣지 않는다
     function bill(k, at, h, m) {
       var x = money(m), sum = '매출 ' + won(x.sale) + ' (' + x.n + '건)\n채널 수수료 ' + won(x.fee) + '\n청소비 ' + won(x.clean) + '\n남은 돈 ' + won(x.left) + '\n\n월세나 공과금은 아직 안 뺀 금액이에요.', p = el('p', 'sum1', sum), b = btn('금액 보기', 'chg', function () { p.hidden = !p.hidden; b.textContent = p.hidden ? '금액 보기' : '금액 숨기기'; b.setAttribute('aria-expanded', p.hidden ? 'false' : 'true'); });
@@ -376,7 +397,7 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=11', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=12', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000);
