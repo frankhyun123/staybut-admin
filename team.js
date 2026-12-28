@@ -1,4 +1,4 @@
-/* 사장님 전용 팀 화면. 채널팀·프라이싱팀·청소팀·재무팀이 각자 채팅방으로 연락한다. 채널팀 방 안에서 채널별로 골라 본다.
+/* 사장님 전용 팀 화면. 채널운영팀·프라이싱팀·청소팀·재무팀이 각자 채팅방으로 연락한다. 채널운영팀 방 안에서 채널별로 골라 본다.
    - 접근은 서버가 막는다(is_owner). 이 파일에는 비밀값이 없다.
    - 손님 글은 모두 textContent 로 넣는다.
    - 보내기는 상담 탭과 같은 hostex-send 를 쓰고, 두 번 눌러야 나간다. */
@@ -7,16 +7,16 @@
   var db = window.__mockdb || supabase.createClient('https://ijvfwajtotbqfxpdlcal.supabase.co', 'sb_publishable_NMLr44iM9YQ7QsswludEqA_QSVes1IE', { auth: { storageKey: 'sb-staybut-team' } });
   var app = document.getElementById('app'), host = document.getElementById('host');
   var CH = { airbnb: '에어비앤비', 'booking.com': '부킹닷컴', agoda: '아고다', expedia: '익스피디아' }, SEND = ['airbnb', 'booking.com', 'agoda'];
-  var TEAM = { chan: '채널팀', cms: '김미영 팀장 (프라이싱팀)', op: '정다은 팀장 (청소팀)', fin: '오세진 팀장 (재무팀)' };
+  var TEAM = { chan: '채널운영팀', cms: '김미영 팀장 (프라이싱팀)', op: '정다은 팀장 (청소팀)', fin: '오세진 팀장 (재무팀)' };
   // 이름은 화면에서만 쓰는 가상의 이름이다. 손님에게는 나가지 않는다.
-  // 말하는 사람. 채널 담당자는 모두 채널팀 방에서 말한다. cs 는 채널을 고르지 않고 채널팀에게 한 말
-  var NAME = { air: '이서연 매니저 (에어비앤비)', book: '박준호 매니저 (부킹닷컴)', agd: '최하린 매니저 (아고다)', exp: '한지우 매니저 (익스피디아·기타)', cs: '채널팀', cms: TEAM.cms, op: TEAM.op, fin: TEAM.fin }, CHIP = { '': '전체', air: '에어비앤비', book: '부킹닷컴', agd: '아고다', exp: '기타' };
+  // 말하는 사람. 채널 담당자는 모두 채널운영팀 방에서 말한다. cs 는 채널을 고르지 않고 채널운영팀에게 한 말
+  var NAME = { air: '이서연 매니저 (에어비앤비)', book: '박준호 매니저 (부킹닷컴)', agd: '최하린 매니저 (아고다)', exp: '한지우 매니저 (익스피디아·기타)', cs: '채널운영팀', cms: TEAM.cms, op: TEAM.op, fin: TEAM.fin }, CHIP = { '': '전체', air: '에어비앤비', book: '부킹닷컴', agd: '아고다', exp: '기타' };
   // 프로필 얼굴: [머리카락 색, 머리 모양, 안경, 모자]
   var HAIR = { bob: 'M12 25C10 11 17 6 24 6s14 5 12 19c0 3-3 5-5 5V20c-5 0-9-2-11-5-1 3-3 5-3 5v10c-2 0-5-2-5-5z', cut: 'M14 21C12 11 18 6 24 6s12 5 10 15c-1-3-2-5-4-6-4 1-9 1-12-1-2 2-3 4-4 7z', side: 'M14 22C11 10 19 5 26 6c7 1 10 7 8 16-1-3-2-5-3-7-6 1-10-1-13-4 0 4-2 7-4 11z', cap: 'M13 17C13 9 18 6 24 6s11 3 11 11l5 2c-9 1-18 0-27-2z' };
   var LOOK = { air: ['#3a221b', 'bob'], book: ['#1f1f24', 'cut'], agd: ['#5b3420', 'side'], exp: ['#44444c', 'cut'], cms: ['#26190f', 'bob', 1], op: ['#ffd23f', 'cap'], fin: ['#1f1f24', 'side', 1] };
   function nick(n) { return n.split(' (')[0]; }
   function face(k) {
-    if (k === 'chan' || k === 'cs') { var g = el('span', 'face quad'); ['air', 'book', 'agd'].forEach(function (x) { var i = el('span', x); i.append(face(x)); g.append(i); }); return g; }
+    if (k === 'chan' || k === 'cs') { var g = el('span', 'face quad'); GUEST.forEach(function (x) { var i = el('span', x); i.append(face(x)); g.append(i); }); return g; }
     var N = 'http://www.w3.org/2000/svg', v = document.createElementNS(N, 'svg'), d = el('span', 'face'), L = LOOK[k];
     function a(t, o) { var e = document.createElementNS(N, t); Object.keys(o).forEach(function (x) { e.setAttribute(x, o[x]); }); v.append(e); }
     v.setAttribute('viewBox', '0 0 48 48'); v.setAttribute('aria-hidden', 'true');
@@ -98,7 +98,7 @@
     L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); hd.append(el('h1', '', '스테이벗 컴퍼니'), btn('작은 창', 'small win', mini)); listBox = el('div', 'pg'); L.append(hd, listBox);
     Object.keys(TEAM).forEach(function (k) {
       var b = btn('', 'rw ' + k, function () { go2(k); }), x = el('span', 'tx'), a = el('span', 'l1'), c = el('span', 'l2'), o = rows[k] = { b: b, last: el('span', 'last', '아직 연락이 없어요'), time: el('time'), n: el('span', 'n') }; o.n.hidden = true;
-      a.append(el('b', '', TEAM[k]), o.time); c.append(o.last, o.n); x.append(a, c); b.append(face(k), x); listBox.append(b); lines[k] = el('div', 'line');
+      a.append(el('b', '', TEAM[k]), k === 'chan' ? el('span', 'mem', String(GUEST.length)) : '', o.time); c.append(o.last, o.n); x.append(a, c); b.append(face(k), x); listBox.append(b); lines[k] = el('div', 'line');
     });
     // 목록 아래 작은 글씨: 알림, 소리, 작은 창, 로그아웃
     var P = el('footer', 'ft'), snd = btn('', '', function () { mem('ibsound', mem('ibsound') === 'off' ? 'on' : 'off'); sndT(); if (mem('ibsound') !== 'off') ding(); }), sndT = function () { snd.textContent = mem('ibsound') === 'off' ? '소리 켜기' : '소리 끄기'; }; sndT();
@@ -120,7 +120,7 @@
     });
     R.append(t, chipBar, pill, body, form); w.append(L, el('p', 'pick', '채팅을 누르면 여기에 열려요.'), R, side); app.append(w); w.dataset.open = ''; app.fr = w; open('');
   }
-  // 채널팀 방에서 채널 하나만 보기. 대화와 자료가 같이 바뀐다
+  // 채널운영팀 방에서 채널 하나만 보기. 대화와 자료가 같이 바뀐다
   function pick(k) { flt = k; talkTo(); paint(); lay(); var f = !app.fr.dataset.info && first(cur, flt); if (f) cards[f].node.scrollIntoView({ block: 'start' }); else down(); }
   function talkTo() { var n = nick(cur === 'chan' && flt ? NAME[flt] : TEAM[cur]); chipBar.hidden = cur !== 'chan'; Object.keys(chips).forEach(function (x) { chips[x].b.setAttribute('aria-pressed', x === flt ? 'true' : 'false'); }); inp.placeholder = n + '에게 말하기' + (cur === 'chan' ? ' (손님께 안 가요)' : ''); inp.setAttribute('aria-label', n + '에게 말하기'); }
   function info(on) { app.fr.dataset.info = on ? '1' : ''; infoBtn.textContent = on ? '자료 닫기' : '자료'; infoBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
@@ -154,8 +154,8 @@
     Object.keys(chips).forEach(function (k) { var c = waiting('chan', k).length; chips[k].n.textContent = c; chips[k].n.hidden = !c || !k; });
     chips.exp.b.hidden = flt !== 'exp' && !Object.keys(items).some(function (i) { return items[i].sub === 'exp'; });
    
-    // 카톡처럼 최근 연락이 온 방이 위로
-    Object.keys(rows).sort(function (a, b) { return rows[b].at - rows[a].at; }).forEach(function (k, i) { var n = rows[k].b; if (listBox.children[i] !== n) listBox.insertBefore(n, listBox.children[i] || null); });
+    // 채널운영팀은 항상 맨 위, 나머지는 카톡처럼 최근 연락이 온 방이 위로
+    Object.keys(rows).sort(function (a, b) { return (b === 'chan') - (a === 'chan') || rows[b].at - rows[a].at; }).forEach(function (k, i) { var n = rows[k].b; if (listBox.children[i] !== n) listBox.insertBefore(n, listBox.children[i] || null); });
     return all;
   }
   function down() { body.scrollTop = body.scrollHeight; }
@@ -302,15 +302,34 @@
     Object.keys(items).forEach(function (k) { if (/^g[fms]\d/.test(k) && !keep[k]) drop(k); });
     return fresh;
   }
+  // 채널 담당자가 맡는 점검: 예약·금액이 채널과 맞는지, 빈방이 팔리고 있는지, 팔린 방이 또 열려 있지 않은지.
+  // 방금 들어온 예약은 잠깐 어긋나 보이므로 두 번(5분 간격) 이어서 보일 때만 말한다.
+  var once = {};
+  function probs(g) {
+    if (!F.chk) return []; var t = kst();
+    return F.chk.rows.filter(function (x) { return roomOf(x.ch) === g; }).map(function (x) { return { k: x.why + x.room + x['in'], t: (x.room ? x.room + '호 ' : '') + md(x['in']) + '~' + md(x.out) + '\n' + (WHY[x.why] || x.why) + (x.why === '금액 다름' ? ' (채널 ' + won(x.a) + ', 어드민 ' + won(x.b) + ')' : '') }; })
+      .concat(F.chk.sale.filter(function (x) { return roomOf(x.ch) === g && x.d >= t; }).map(function (x) { return { k: x.why + x.room + x.d, t: wd(x.d) + ' ' + x.room + '호\n' + (x.why === 'over' ? '이미 팔렸는데 판매가 열려 있어요. 겹쳐 팔릴 수 있어요.' : '빈방인데 판매가 닫혀 있어요.') }; }));
+  }
+  var WHY = { '어드민에 없음': '채널에는 있는데 어드민에 없는 예약이에요.', '호스택스에 없음': '어드민에는 있는데 채널에서 안 보여요.', '호스택스만 취소': '채널에서 취소됐는데 어드민에는 남아 있어요.', '어드민만 취소': '어드민에서는 취소인데 채널에는 남아 있어요.', '날짜 다름': '숙박 날짜가 서로 달라요.', '객실 다름': '객실이 서로 달라요.', '금액 다름': '금액이 서로 달라요.', '여러 객실 예약 확인': '여러 객실을 한 번에 예약했어요. 객실을 확인해 주세요.', '호스택스 객실 확인': '객실이 정해지지 않았어요.' };
+  function chanMsg() {
+    if (!F.chk) return false; var now = {}, fresh = false;
+    GUEST.forEach(function (g) {
+      var P = probs(g); P.forEach(function (p) { now[g + p.k] = 1; }); var L = P.filter(function (p) { return once[g + p.k]; }), k = 'v' + g;
+      if (!L.length) { if (!P.length) drop(k); return; }
+      fresh = auto(k, g, items[k] ? items[k].at : new Date().toISOString(), '확인할 게 ' + L.length + '건 있어요.\n\n' + L.slice(0, 5).map(function (p) { return p.t; }).join('\n\n') + (L.length > 5 ? '\n\n나머지는 자료에 있어요.' : '')) || fresh;
+    });
+    once = now; return fresh;
+  }
   async function facts() {
     factAt = Date.now(); var t = kst(), pm = shift(t.slice(0, 7), -1), week = Date.now() - 7 * 864e5, R = await Promise.all([
       db.from('bookings').select('id,checkin_date,checkout_date,nights,gross_amount,net_amount,payment_status,amount_estimated,booking_status,source,created_at,cancelled_at,channels(code),rooms(room_number)').gte('checkout_date', pm + '-01').order('checkin_date').limit(1000),
       db.rpc('owner_price_alerts').then(function (x) { return { data: x.error ? null : x.data }; }, function () { return { data: null }; }),
       db.from('cleaning_tasks').select('id,scheduled_date,status,assigned_to,payout_amount,extra_pay,rooms(room_number)').gte('scheduled_date', pm + '-01').lte('scheduled_date', kst(7)).order('scheduled_date').limit(1000),
       db.from('staff').select('id,name,role,is_active'), db.from('rooms').select('room_number').order('room_number'),
-      db.rpc('owner_clean_plan').then(function (x) { return { data: x.error ? null : x.data }; }, function () { return { data: null }; })]);
+      db.rpc('owner_clean_plan').then(function (x) { return { data: x.error ? null : x.data }; }, function () { return { data: null }; }),
+      db.rpc('owner_channel_check').then(function (x) { return { data: x.error ? null : x.data }; }, function () { return { data: null }; })]);
     if (R.some(function (x) { return x.error; })) { if (!F) paint(); return; }
-    var was = near(), fresh = false, old = F; F = { b: R[0].data, p: R[1].data, c: R[2].data.filter(function (x) { return x.scheduled_date >= t; }), cl: R[2].data, s: {}, rooms: R[4].data.map(function (x) { return x.room_number; }), plan: R[5].data, seen: !!old }; R[3].data.forEach(function (x) { F.s[x.id] = x.name; }); F.crew = R[3].data.filter(function (x) { return x.is_active && x.role === 'cleaner'; });
+    var was = near(), fresh = false, old = F; F = { b: R[0].data, p: R[1].data, c: R[2].data.filter(function (x) { return x.scheduled_date >= t; }), cl: R[2].data, s: {}, rooms: R[4].data.map(function (x) { return x.room_number; }), plan: R[5].data, chk: R[6].data, seen: !!old }; R[3].data.forEach(function (x) { F.s[x.id] = x.name; }); F.crew = R[3].data.filter(function (x) { return x.is_active && x.role === 'cleaner'; });
     F.b.forEach(function (b) {
       if (b.source === 'maintenance' || b.source === 'comp') return; var k = roomOf(b.channels && b.channels.code);
       if (!live(b) && b.cancelled_at && Date.parse(b.cancelled_at) > week && b.checkout_date > t && Date.parse(b.checkin_date + 'T15:00:00+09:00') - Date.parse(b.cancelled_at) < 3 * 864e5) {
@@ -318,6 +337,7 @@
         if (taken) drop('x' + b.id); else fresh = auto('x' + b.id, k, b.cancelled_at, '예약이 취소됐어요.\n' + rn(b) + ' · ' + stay(b) + '\n며칠 안 남았는데 방이 다시 비었어요.') || fresh;
       }
     });
+    fresh = chanMsg() || fresh;
     fresh = priceMsg() || fresh;
     fresh = askMsg() || fresh;
     // 금액은 눌러야 보인다. 목록 미리보기에도 싣지 않는다
@@ -340,11 +360,16 @@
     var t = kst(), real = F.b.filter(function (b) { return b.source !== 'maintenance' && b.source !== 'comp'; });
     if (cur === 'chan') {
       var mine = real.filter(function (b) { return !flt || roomOf(b.channels && b.channels.code) === flt; }), m1 = t.slice(0, 7), y = +m1.slice(0, 4), mo = +m1.slice(5), m2 = mo === 12 ? y + 1 + '-01' : y + '-' + String(mo + 1).padStart(2, '0');
+      var none = function (g) { return mine.filter(function (b) { return live(b) && !(b.gross_amount > 0) && (!g || roomOf(b.channels && b.channels.code) === g); }); };
+      if (!F.chk) side.append(sec('점검', [el('p', 's', '점검 결과를 불러오지 못했어요. 5분 뒤에 다시 해 볼게요.')]));
+      else if (flt) { var P = probs(flt), wa = waiting('chan', flt).length, no = none(flt);
+        side.append(sec('점검', [ln('답할 손님', wa ? wa + '명' : '없음', wa ? 'hot' : ''), ln('예약·금액·판매 상태', P.length ? P.length + '건 확인' : '이상 없음', P.length ? 'hot' : '')].concat(P.map(function (p) { return el('p', 's pre', p.t); }), no.length ? [ln('금액 없는 예약', no.length + '건', 'hot')].concat(no.map(function (b) { return ln(md(b.checkin_date) + ' ' + rn(b), b.nights + '박', 'sub'); })) : []))); }
+      else side.append(sec('점검', GUEST.map(function (g) { var n = waiting('chan', g).length + probs(g).length + none(g).length; return ln(CHIP[g], n ? n + '건 확인' : '이상 없음', n ? 'hot' : ''); })));
       [m1, m2].forEach(function (m) {
         var A = mine.filter(function (b) { return b.checkin_date.slice(0, 7) === m; }), ok = A.filter(live), sum = function (L) { return L.reduce(function (n, b) { return n + (b.gross_amount || 0); }, 0); }, v = sum(ok), all = sum(real.filter(function (b) { return live(b) && b.checkin_date.slice(0, 7) === m; }));
         var K = [el('p', 'big', won(v))], pc = function (x) { return (all ? Math.round(x / all * 100) : 0) + '%'; };
         if (flt) K.push(ln('전체 매출에서', pc(v))); else GUEST.map(function (g) { return [g, sum(ok.filter(function (b) { return roomOf(b.channels && b.channels.code) === g; }))]; }).filter(function (x) { return x[1]; }).sort(function (a, b) { return b[1] - a[1]; }).forEach(function (x) { K.push(ln(CHIP[x[0]] + ' ' + pc(x[1]), won(x[1]))); });
-        K.push(ln('예약', ok.length + '건'), ln('취소', A.length - ok.length + '건')); side.append(sec(+m.slice(5) + '월 매출', K));
+        var net = ok.reduce(function (n, b) { return n + (b.net_amount == null ? b.gross_amount || 0 : b.net_amount); }, 0); K.push(ln('채널 수수료', '-' + won(v - net)), ln('수수료 뺀 돈', won(net), 'sum'), ln('예약', ok.length + '건'), ln('취소', A.length - ok.length + '건')); side.append(sec(+m.slice(5) + '월 매출', K));
       });
       side.append(el('p', 's', '체크인 날짜와 손님 결제 금액 기준이에요.'));
       var nx = mine.filter(function (b) { return live(b) && b.checkin_date >= t; }).slice(0, 10);
@@ -399,7 +424,7 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=12', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=13', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000);
@@ -409,7 +434,7 @@
     try { var A = window.AudioContext || window.webkitAudioContext, a = ding.a || (ding.a = new A()), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .4); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .4); } catch (e) {}
   }
 
-  /* ── 손님 문의: 채널팀 방으로 간다 ── */
+  /* ── 손님 문의: 채널운영팀 방으로 간다 ── */
   async function load() {
     if (busy) return; busy = true;
     try {
