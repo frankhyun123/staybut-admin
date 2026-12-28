@@ -235,7 +235,7 @@
         var q = db.from('cleaning_tasks').update({ assigned_to: p.id }).eq('id', x.id).eq('status', 'pending'), e = false, z = null;
         try { z = await (x.assigned_to ? q.eq('assigned_to', x.assigned_to) : q.is('assigned_to', null)).select('id'); e = !!z.error; } catch (y) { e = true; }
         if (e || !z.data.length) { st.className = 'st bad'; st.textContent = e ? '저장하지 못했어요. 다시 눌러 주세요.' : '다른 곳에서 먼저 바뀌어서 저장하지 않았어요.'; Array.from(box.children).forEach(function (k) { k.disabled = false; }); if (!e) setTimeout(facts, 1500); return; }
-        x.assigned_to = p.id; picked[x.id] = 1; F.c.forEach(function (y) { if (y.id === x.id) y.assigned_to = p.id; }); cleanMsg(); lay(); paint();
+        if (!x.assigned_to) picked[x.id] = 1; x.assigned_to = p.id; F.c.forEach(function (y) { if (y.id === x.id) y.assigned_to = p.id; }); cleanMsg(); lay(); paint();
       });
       o.setAttribute('aria-label', wd(x.scheduled_date) + ' ' + rn(x) + ' ' + (p.id ? '담당을 ' + p.name + '(으)로' : '담당 빼기')); box.append(o);
     });
@@ -266,6 +266,18 @@
       });
       s.append(spot); return s;
     });
+  }
+  // 가격은 자동으로 바뀌므로 알리지 않는다. 사장님이 정해야 하는 것만 말한다.
+  function priceMsg() {
+    if (!F.p) return false; var t = kst(), keep = {}, fresh = false;
+    function say(k, at, x) { at = Math.min(Date.parse(at), Date.now()); keep[k] = 1; fresh = auto(k, 'cms', items[k] ? items[k].at : new Date(at).toISOString(), x) || fresh; }
+    var low = F.p.rows.filter(function (x) { return x.why === 'floor'; });
+    if (low.length) say('gf' + t, t + 'T09:10:00+09:00', '오늘 방이 비어 있는데 이미 최저가예요.\n' + low.map(function (x) { return x.room + '호 ' + won(x.now); }).join('\n') + '\n\n더 내려서라도 팔까요? 내리려면 CMS에서 가격을 바꿔 주세요.');
+    F.p.rows.forEach(function (x) { if (x.why === 'floor') return;
+      say('gm' + x.d + x.room, new Date(Date.parse(x.d + 'T09:00:00+09:00') - 4 * 864e5).toISOString(), wd(x.d) + ' ' + x.room + '호가 아직 비어 있어요.\n지금 ' + won(x.now) + '이고, ' + (x.why === 'mine' ? '직접 정하신 가격이라' : '직접 정하기로 한 날이라') + ' 자동으로 내려가지 않아요.\n\n그대로 둘까요? 내리려면 CMS에서 바꿔 주세요.'); });
+    if (F.p.auto_on && F.p.last_ok && Date.now() - Date.parse(F.p.last_ok) > 3 * 36e5) say('gs' + F.p.last_ok, new Date(Date.parse(F.p.last_ok) + 3 * 36e5).toISOString(), '3시간 넘게 가격을 읽지 못했어요. 그동안 자동 가격 조정이 멈춰요.\n\nCMS를 확인해 주세요.');
+    Object.keys(items).forEach(function (k) { if (/^g[fms]\d/.test(k) && !keep[k]) drop(k); });
+    return fresh;
   }
   async function facts() {
     factAt = Date.now(); var t = kst(), pm = shift(t.slice(0, 7), -1), week = Date.now() - 7 * 864e5, R = await Promise.all([
