@@ -1,0 +1,23 @@
+{
+ "name": "스테이벗 팀",
+ "short_name": "스테이벗 팀",
+ "id": "/team.html",
+ "start_url": "/team.html",
+ "scope": "/team.html",
+ "display": "standalone",
+ "background_color": "#161616",
+ "theme_color": "#161616",
+ "lang": "ko",
+ "icons": [
+  {
+   "src": "/logo.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/logo.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}
