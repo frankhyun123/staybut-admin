@@ -167,7 +167,7 @@
   var items = {};
   function from(team, at) { var d = el('section', 'say ' + team), c = el('div', 'col'); d.append(face(team), c); c.append(el('p', 'who', NAME[team])); d.col = c; d.team = rm(team); d.sub = team; d.at = at; return d; }
   function bub(x, c) { return el('div', 'b ' + (c || ''), x); }
-  function wt(b, t, x) { var d = el('div', 'r'); d.append(b, el('time', '', (x ? x + '\n' : '') + hm(t))); return d; }
+  function wt(b, t, x) { var d = el('div', 'r'); d.append(b, el('time', '', (x ? x + ' · ' : '') + hm(t))); return d; }
   function put(k, n) { if (items[k] && items[k] !== n) items[k].remove(); items[k] = n; }
   function drop(k) { if (items[k]) { items[k].remove(); delete items[k]; } }
   function lay() {
@@ -501,7 +501,7 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=14', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=15', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000);

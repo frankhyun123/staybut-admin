@@ -36,12 +36,12 @@ p,h1,h2{margin:0}
 .say{display:flex;gap:9px;scroll-margin-top:8px}
 .face{flex:none;width:42px;height:42px;border-radius:16px;background:#2358c9;overflow:hidden}.face svg{display:block;width:100%;height:100%}
 .air .face{background:#cf2f45}.book .face{background:#12489f}.agd .face{background:#7440bd}.exp .face{background:#5d616b}.cms .face{background:#a34b00}.op .face{background:#0f7a5c}.fin .face{background:#2c6e8f}
-.col{display:flex;flex-direction:column;align-items:flex-start;gap:5px;max-width:min(88%,520px)}
+.col{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0;max-width:min(100%,600px)}
 .say:not(.me) .col{flex:1}
 .who{font-size:14px;font-weight:600}
 .b{max-width:100%;padding:10px 14px;border-radius:4px 16px 16px 16px;background:var(--bg);white-space:pre-wrap}
 .me{justify-content:flex-end}.me .col{align-items:flex-end}.me .b{border-radius:16px 4px 16px 16px;background:var(--mine)}
-.r{display:flex;align-items:flex-end;gap:6px;max-width:100%}.me .r{flex-direction:row-reverse}
+.r{display:flex;flex-wrap:wrap;align-items:flex-end;gap:3px 6px;max-width:100%}.me .r{flex-direction:row-reverse}
 time{flex:none;font-size:12px;line-height:1.35;color:#3d4954;white-space:pre}.me time{text-align:right}
 .new{animation:pop .28s ease-out}@keyframes pop{from{opacity:0;transform:translateY(14px)}}
 @media(prefers-reduced-motion:reduce){.new,.room{animation:none!important}}
