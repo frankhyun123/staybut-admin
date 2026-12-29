@@ -116,3 +116,4 @@ textarea{display:block;width:100%;margin:8px 0;padding:10px 12px;border:1.5px so
 .fnd{flex:none;display:flex;align-items:center;gap:8px;height:42px;margin:2px 16px 10px 18px;padding:0 12px;border-radius:10px;background:var(--soft);color:var(--sub)}.fnd:focus-within{outline:2px solid var(--blue)}.fnd .ico{width:19px;height:19px}.fnd input{flex:1;min-width:0;height:42px;padding:0;border:0;outline:0;background:none;color:var(--ink);font-size:16px}.fnd input::placeholder{font-size:14.5px;color:var(--sub)}
 .found .l1 b{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.fh{padding:10px 18px 6px;font-size:13px;font-weight:600;color:var(--sub)}.found mark{background:#ffe88a;color:inherit;border-radius:3px}
 .hit .b:first-child{animation:hit 2.4s ease-out}@keyframes hit{0%,60%{box-shadow:0 0 0 3px var(--blue)}100%{box-shadow:0 0 0 3px transparent}}
+.lt h1{display:flex;align-items:center;gap:10px}.lt img{border-radius:9px}
