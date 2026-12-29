@@ -30,7 +30,7 @@
   function rm(k) { return k === 'cs' || GUEST.indexOf(k) >= 0 ? 'chan' : k; }
   var LN = { EN: '영어', JA: '일본어', ZH: '중국어', DE: '독일어', FR: '프랑스어', ES: '스페인어', IT: '이탈리아어', RU: '러시아어', ID: '인도네시아어', TH: '태국어', VI: '베트남어', PT: '포르투갈어', NL: '네덜란드어' };
   var ERRS = { blocked: '링크와 메신저 아이디는 보낼 수 없어요. 빼고 다시 보내 주세요.', too_fast: '너무 빨리 여러 번 보냈어요. 1분 뒤에 다시 해 주세요.', too_long: '2,000자 이하로 줄여 주세요.', locked: '보낼 권한이 없는 계정이에요.', no_address: '손님이 먼저 메시지를 보낸 아고다 예약만 답장할 수 있어요.', failed: '채널이 메시지를 받지 않았어요. 어드민 상담 탭에서 확인해 주세요.' };
-  var cards = {}, pip = null, timer = null, seen = null, busy = false, body, form, inp, infoBtn, bellBox, flt = '', chips = {}, chipBar, listBox, side, line, lines = {}, rows = {}, cur = '', ttl, pill, sig = '', noPosts = false;
+  var cards = {}, pip = null, timer = null, seen = null, busy = false, body, form, inp, infoBtn, bellBox, noteBox, railN, flt = '', chips = {}, chipBar, listBox, side, line, lines = {}, rows = {}, cur = '', ttl, pill, sig = '', noPosts = false;
 
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function btn(x, c, f) { var b = el('button', c, x); b.type = 'button'; b.addEventListener('click', f); return b; }
@@ -91,19 +91,25 @@
   function tick() { load(); talk(); if (Date.now() - factAt > 3e5) facts(); }
 
   /* ── 틀 ── */
+  var ICO = { chat: 'M12 4c-5 0-9 3.1-9 7 0 2.500 1.700 4.700 4.200 5.900L6.500 20l3.600-2.200c.6.1 1.200.2 1.900.2 5 0 9-3.100 9-7s-4-7-9-7z', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4', sound: 'M4 10v4h3.500L12 18V6L7.500 10zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11', exit: 'M10 4H5v16h5M14.500 8l4 4-4 4M18 12H9.500', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7' };
+  ICO.belloff = ICO.bell + 'M4 4l16 16'; ICO.mute = 'M4 10v4h3.500L12 18V6L7.500 10zM16 9.500l5 5M21 9.500l-5 5';
+  function ico(k) { var N = 'http://www.w3.org/2000/svg', v = document.createElementNS(N, 'svg'), p = document.createElementNS(N, 'path'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('class', 'ico ' + k); v.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICO[k]); v.append(p); return v; }
+  function pic(b, k, t) { b.textContent = ''; b.append(ico(k)); b.title = t; b.setAttribute('aria-label', t); }
+  function note(t) { if (noteBox) noteBox.textContent = t; }
   // 팀마다 개인톡 하나씩. 왼쪽(휴대폰은 첫 화면)은 채팅 목록, 오른쪽은 대화.
   function frame() {
     app.textContent = ''; cards = {}; items = {}; lines = {}; rows = {}; seen = null; sig = ''; cur = '';
     var w = el('div', 'fr'), L = el('nav', 'list'), R = el('section', 'room');
-    L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); hd.append(el('h1', '', '스테이벗 컴퍼니'), btn('작은 창', 'small win', mini)); listBox = el('div', 'pg'); L.append(hd, listBox);
+    L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); hd.append(el('h1', '', '스테이벗 컴퍼니'), btn('작은 창', 'small win', mini)); listBox = el('div', 'pg'); var pg = el('div', 'lc'); pg.append(hd, listBox); L.append(pg);
     Object.keys(TEAM).forEach(function (k) {
-      var b = btn('', 'rw ' + k, function () { go2(k); }), x = el('span', 'tx'), a = el('span', 'l1'), c = el('span', 'l2'), o = rows[k] = { b: b, last: el('span', 'last', '아직 연락이 없어요'), time: el('time'), n: el('span', 'n') }; o.n.hidden = true;
-      a.append(el('b', '', TEAM[k]), k === 'chan' ? el('span', 'mem', String(GUEST.length)) : '', o.time); c.append(o.last, o.n); x.append(a, c); b.append(face(k), x); listBox.append(b); lines[k] = el('div', 'line');
+      var b = btn('', 'rw ' + k, function () { go2(k); }), x = el('span', 'tx'), a = el('span', 'l1'), c = el('span', 'l2'), o = rows[k] = { b: b, last: el('span', 'last', k === 'chan' ? '지금 답할 손님이 없어요' : '아직 연락이 없어요'), time: el('time'), n: el('span', 'n') }; o.n.hidden = true;
+      a.append(el('b', '', TEAM[k]), k === 'chan' ? el('span', 'mem', String(GUEST.length)) : '', k === 'chan' ? ico('pin') : '', o.time); c.append(o.last, o.n); x.append(a, c); b.append(face(k), x); listBox.append(b); lines[k] = el('div', 'line');
     });
-    // 목록 아래 작은 글씨: 알림, 소리, 작은 창, 로그아웃
-    var P = el('footer', 'ft'), snd = btn('', '', function () { mem('ibsound', mem('ibsound') === 'off' ? 'on' : 'off'); sndT(); if (mem('ibsound') !== 'off') ding(); }), sndT = function () { snd.textContent = mem('ibsound') === 'off' ? '소리 켜기' : '소리 끄기'; }; sndT();
-    P.append(bellBox = el('span', 'bell'), snd);
-    P.append(btn('로그아웃', '', out)); L.append(P);
+    // 왼쪽 회색 줄(휴대폰은 아래쪽): 채팅, 알림, 소리, 로그아웃
+    var P = el('div', 'rail'), here = el('span', 'on'), sure = 0, snd = btn('', '', function () { mem('ibsound', mem('ibsound') === 'off' ? 'on' : 'off'); sndT(); if (mem('ibsound') !== 'off') ding(); }), sndT = function () { var off = mem('ibsound') === 'off'; pic(snd, off ? 'mute' : 'sound', off ? '소리 켜기' : '소리 끄기'); }; sndT();
+    here.append(ico('chat'), railN = el('span', 'n')); here.setAttribute('aria-hidden', 'true'); railN.hidden = true;
+    var bye = btn('', '', function () { if (Date.now() - sure < 5000) return out(); sure = Date.now(); note('한 번 더 누르면 로그아웃돼요.'); setTimeout(function () { if (Date.now() - sure > 4900) note(''); }, 5000); }); pic(bye, 'exit', '로그아웃');
+    P.append(here, el('span', 'gap'), bellBox = el('span', 'bell'), snd, bye); L.prepend(P); pg.append(noteBox = el('p', 'st')); noteBox.setAttribute('role', 'status');
     var t = el('header', 'top'), bk = btn('', 'bk', back); bk.setAttribute('aria-label', '채팅 목록으로'); ttl = el('h2'); t.append(bk, ttl, infoBtn = btn('현황', 'small inf', function () { info(!app.fr.dataset.info); }));
     chipBar = el('div', 'chips'); chipBar.setAttribute('role', 'group'); chipBar.setAttribute('aria-label', '채널 고르기'); chips = {};
     Object.keys(CHIP).forEach(function (k) { var b = btn(CHIP[k], '', function () { pick(k); }), n = el('span', 'n'); n.hidden = true; b.append(n); chips[k] = { b: b, n: n }; chipBar.append(b); });
@@ -156,7 +162,7 @@
    
     // 채널운영팀은 항상 맨 위, 나머지는 카톡처럼 최근 연락이 온 방이 위로
     Object.keys(rows).sort(function (a, b) { return (b === 'chan') - (a === 'chan') || rows[b].at - rows[a].at; }).forEach(function (k, i) { var n = rows[k].b; if (listBox.children[i] !== n) listBox.insertBefore(n, listBox.children[i] || null); });
-    return all;
+    railN.textContent = all; railN.hidden = !all; return all;
   }
   function down() { body.scrollTop = body.scrollHeight; }
   function near() { return body.scrollHeight - body.scrollTop - body.clientHeight < 120; }
@@ -476,8 +482,8 @@
     try { if (Notification.permission === 'granted') { sub = await (await reg()).pushManager.getSubscription(); if (sub && !await saveSub(sub)) sub = null; } } catch (e) { sub = null; }
     bellBox.textContent = '';
     if (Notification.permission === 'denied') msg = msg && '휴대폰이나 브라우저 설정에서 이 사이트의 알림을 허용해 주세요.';
-    if (sub) bellBox.append(btn('알림 끄기', '', async function () { await bellOff(); bell(); })); else bellBox.append(btn('알림 켜기', '', bellOn));
-    if (msg) { var w = el('p', 'st bad', msg); w.setAttribute('role', 'status'); bellBox.append(w); }
+    var B = btn('', '', sub ? async function () { await bellOff(); bell('알림을 껐어요.'); } : bellOn); pic(B, sub ? 'bell' : 'belloff', sub ? '알림 끄기' : '알림 켜기'); bellBox.append(B);
+    if (msg) note(msg);
   }
   async function bellOn(e) {
     e.currentTarget.disabled = true;
@@ -487,7 +493,7 @@
       if (!g.active) await new Promise(function (z) { var w = g.installing || g.waiting; if (!w) return z(); w.addEventListener('statechange', function () { if (w.state === 'activated') z(); }); setTimeout(z, 5000); });
       var sub = await g.pushManager.getSubscription() || await g.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
       if (!await saveSub(sub)) { await sub.unsubscribe(); return bell('알림을 저장하지 못했어요. 다시 해 주세요.'); }
-      bell();
+      bell('알림을 켰어요.');
     } catch (x) { bell('알림을 켜지 못했어요. 다시 해 주세요.'); }
   }
   async function bellOff() {
@@ -501,7 +507,7 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=16', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=17', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000);
