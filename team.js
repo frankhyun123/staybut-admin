@@ -209,17 +209,20 @@
 
   /* ── 채팅에서 "…라고 보내줘" → 받는 분과 내용을 보여 주고 한 번 누르면 손님께 보낸다 ── */
   // 서버(team_send_ask)가 이 말로 답하면 카드를 만든다. 글을 바꾸면 서버도 같이 바꾼다
-  var SAY = '손님께 보낼 말이에요. 받는 분과 내용을 확인하고 눌러 주세요.', snShown = {};
-  function snOwn(t) { var m = /^([\s\S]+?)["'”’]?\s*(?:이?라고|라구)\s*(?:손님(?:께|한테|에게)?\s*)?(?:(?:바로|좀|빨리|답장)\s*)*(?:보내|전송|답장|전달)[^\n]{0,15}$/.exec(String(t || '').trim()); return m ? m[1].replace(/^(?:\d{3}호\s*)?(?:손님|게스트|분)?\s*(?:께|한테|에게)\s*/, '').replace(/^["'“‘]/, '').trim() : ''; }
+  var SAY = '손님께 보낼 말이에요.', snShown = {};
+  function snOwn(t) {
+    t = String(t || '').trim(); var m = /^([\s\S]+?)["'”’]?\s*(이?라고|라구|이렇게|이대로|요렇게|그대로)\s*(?:손님(?:께|한테|에게)?\s*)?(?:(?:바로|좀|빨리|답장)\s*)*(?:보내|전송|답장|전달)[^\n]{0,30}$/.exec(t); if (!m) return '';
+    var x = m[1].replace(/^초안이?\s*(?:아니라|말고)\s*/, '').replace(/^(?:\d{3}호\s*)?(?:손님|게스트|분)?\s*(?:께|한테|에게)\s*/, '').replace(/^["'“‘]/, '').trim(); return /라[고구]$/.test(m[2]) || x.length >= 12 ? x : '';
+  }
   function snDraft(t) { var i = String(t || '').indexOf('\n'); if (i < 0 || !/보내|보낼|초안/.test(t.slice(0, i)) || /\n\s*\[/.test(t)) return ''; return t.slice(i + 1).trim(); }
   function snRoom(t) { var m = /(\d{3})\s*호/.exec(t || ''); return m ? m[1] : ''; }
   function snShow(a, x, q) {
-    if (x.reply !== SAY || snShown[x.id]) return; snShown[x.id] = 1;
+    if (String(x.reply).indexOf(SAY) || snShown[x.id]) return; snShown[x.id] = 1;
     var box = el('div', 'b asg sn'), st = el('p', 'st', '받는 분을 찾는 중'); st.setAttribute('role', 'status'); box.append(st); a.col.append(box);
     function say(t, bad) { st.className = 'st' + (bad ? ' bad' : ''); st.textContent = t; }
     var at = Date.parse(x.created_at), text = snOwn(x.body), room = snRoom(x.body.replace(text, '')) || snRoom(text), conv = '', chan = /에어\s*비/.test(x.body) ? 'air' : /부킹/.test(x.body) ? 'book' : /아고다/.test(x.body) ? 'agd' : x.team === 'cs' ? '' : x.team;
     // 말에 없는 것은 같은 방에서 한 시간 안에 나눈 바로 앞 대화에서 찾는다
-    q.filter(function (y) { return rm(y.team) === 'chan' && Date.parse(y.created_at) < at && at - Date.parse(y.created_at) < 36e5 && y.reply !== SAY; }).sort(function (y, z) { return Date.parse(z.created_at) - Date.parse(y.created_at); }).forEach(function (y) {
+    q.filter(function (y) { return rm(y.team) === 'chan' && Date.parse(y.created_at) < at && at - Date.parse(y.created_at) < 36e5 && String(y.reply).indexOf(SAY); }).sort(function (y, z) { return Date.parse(z.created_at) - Date.parse(y.created_at); }).forEach(function (y) {
       if (!text) text = snDraft(y.reply) || snOwn(y.body); if (!room && !conv) { if (y.conversation_id) conv = y.conversation_id; else room = snRoom(y.body) || snRoom(y.reply); } });
     (async function () {
       var u = await db.from('hostex_outbox').select('status').eq('id', x.id).maybeSingle();
@@ -228,7 +231,8 @@
       var r = await db.from('hostex_conversations').select('id,channel_type,room_number,checkin_date,checkout_date,last_message,last_sender,last_guest_at,done_at').order('last_message_at', { ascending: false }).limit(60); if (r.error) throw 0;
       var y = kst(-1), A = (r.data || []).filter(function (c) { return SEND.indexOf(c.channel_type) >= 0 && (c.id === conv || !conv) && (!room || c.room_number === room) && (!chan || roomOf(c.channel_type) === chan) && (c.checkout_date >= y || Date.now() - Date.parse(c.last_guest_at) < 2592e5); }).slice(0, 5), was = near();
       if (!A.length) return say((room ? room + '호에서 ' : '') + '받을 손님을 찾지 못했어요. "201호 손님께 …라고 보내줘"처럼 호실을 넣어 다시 말씀해 주세요.', true);
-      var hot = A.filter(function (c) { return Date.now() - Date.parse(c.last_guest_at) < 108e5; }), to = A.length === 1 ? A[0] : hot.length === 1 ? hot[0] : null, who = el('div', 'to'), last = el('div'), ta = el('textarea'), pv = el('div', 'pv'), bs = el('div', 'a'), B = [], out = null, busy = false, rid = x.id;
+      var hot = A.filter(function (c) { return Date.now() - Date.parse(c.last_guest_at) < 108e5; }); if (room && hot.length === 1) A = hot; // 호실을 말했고 방금 연락한 손님이 한 분이면 그분만
+      var to = A.length === 1 ? A[0] : hot.length === 1 ? hot[0] : null, who = el('div', 'to'), last = el('div'), ta = el('textarea'), pv = el('div', 'pv'), bs = el('div', 'a'), B = [], out = null, busy = false, rid = x.id;
       who.setAttribute('role', 'group'); who.setAttribute('aria-label', '받는 분'); ta.maxLength = 2000; ta.setAttribute('aria-label', '손님께 보낼 말'); ta.placeholder = '손님께 보낼 말을 적어 주세요'; ta.value = text; pv.hidden = true;
       A.forEach(function (c) { var b = btn((c.room_number ? c.room_number + '호' : '객실 미정') + ' ' + CH[c.channel_type] + ' 손님' + (c.checkin_date ? ' ' + md(c.checkin_date) + ' ~ ' + md(c.checkout_date) : ''), '', function () { if (!busy) set(c); }); B.push(b); who.append(b); });
       var go = btn('보내기', 'pri', press); bs.append(go); box.prepend(who, last, ta, pv, bs);
