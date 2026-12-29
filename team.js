@@ -253,7 +253,7 @@
       if (sure !== t) { sure = t; go.textContent = '정말 올리기'; say('에어비앤비에 바로 공개돼요. 올린 뒤에는 여기서 지울 수 없어요.'); a.scrollIntoView({ block: 'nearest' }); return; }
       lock = true; off(true); go.textContent = '올리는 중'; say(''); id = id || uid();
       var r = await rv({ action: 'post', id: id, code: x.code, kind: x.kind, text: t });
-      if (r && r.status === 'sent') return end('올렸어요. 에어비앤비에 보이기까지 조금 걸릴 수 있어요.');
+      if (r && r.status === 'sent') { q.textContent = rep ? '올린 답글' : '올린 후기'; rvSay('올렸습니다. 확인 감사드립니다.\n에어비앤비에 보이기까지 시간이 조금 소요될 수 있습니다.'); return end(''); }
       if (r && r.error === 'gone') return end('이미 올렸거나 기한이 지나서 올리지 않았어요.', 1);
       if (!r || r.status === 'unknown') return end('올라갔는지 확인하지 못했어요. 에어비앤비 앱에서 확인해 주세요.', 1);
       id = null; lock = false; off(false); reset(); say(RVERR[r.error] || RVERR[r.status] || '올리지 못했어요. 잠시 뒤에 다시 해 주세요.', 'bad');
