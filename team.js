@@ -94,7 +94,7 @@
   function tick() { load(); talk(); if (Date.now() - factAt > 3e5) facts(); }
 
   /* ── 틀 ── */
-  var ICO = { more: 'M5 12h.01M12 12h.01M19 12h.01', inset: 'M4 5h16v14H4zM12 12h8v7h-8z', find: 'M10.500 4a6.500 6.500 0 1 0 0 13a6.500 6.500 0 0 0 0-13M15.300 15.300L20 20', chat: 'M12 4c-5 0-9 3.1-9 7 0 2.500 1.700 4.700 4.200 5.900L6.500 20l3.600-2.200c.6.1 1.200.2 1.900.2 5 0 9-3.100 9-7s-4-7-9-7z', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4', sound: 'M4 10v4h3.500L12 18V6L7.500 10zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11', exit: 'M10 4H5v16h5M14.500 8l4 4-4 4M18 12H9.500', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7' };
+  var ICO = { dots: 'M5 12h.01M12 12h.01M19 12h.01', inset: 'M4 5h16v14H4zM12 12h8v7h-8z', find: 'M10.500 4a6.500 6.500 0 1 0 0 13a6.500 6.500 0 0 0 0-13M15.300 15.300L20 20', chat: 'M12 4c-5 0-9 3.1-9 7 0 2.500 1.700 4.700 4.200 5.900L6.500 20l3.600-2.200c.6.1 1.200.2 1.900.2 5 0 9-3.100 9-7s-4-7-9-7z', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4', sound: 'M4 10v4h3.500L12 18V6L7.500 10zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11', exit: 'M10 4H5v16h5M14.500 8l4 4-4 4M18 12H9.500', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7' };
   ICO.belloff = ICO.bell + 'M4 4l16 16'; ICO.mute = 'M4 10v4h3.500L12 18V6L7.500 10zM16 9.500l5 5M21 9.500l-5 5';
   function ico(k) { var N = 'http://www.w3.org/2000/svg', v = document.createElementNS(N, 'svg'), p = document.createElementNS(N, 'path'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('class', 'ico ' + k); v.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICO[k]); v.append(p); return v; }
   function pict(b, k, t) { b.textContent = ''; b.append(ico(k), t); }
@@ -103,7 +103,7 @@
   function frame() {
     app.textContent = ''; cards = {}; items = {}; lines = {}; rows = {}; seen = null; sig = ''; cur = '';
     var w = el('div', SOLO ? 'fr solo' : 'fr'), L = el('nav', 'list'), R = el('section', 'room');
-    L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); var lg = el('img'), h1 = el('h1'); lg.src = 'team-logo.png?v=2'; lg.alt = ''; lg.width = lg.height = 38; h1.append(lg, 'STAY BUT COMPANY'); var mb = btn('', 'more', function () { menu(mm.hidden); }), mm = el('div', 'menu'); mb.append(ico('more')); mb.setAttribute('aria-label', '설정 메뉴'); mm.hidden = true; hd.append(h1, mb, mm); listBox = el('div', 'pg'); var pg = el('div', 'lc'); pg.append(hd, finder(), listBox, foundBox); L.append(pg);
+    L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); var lg = el('img'), h1 = el('h1'); lg.src = 'team-logo.png?v=2'; lg.alt = ''; lg.width = lg.height = 38; h1.append(lg, 'STAY BUT COMPANY'); var mb = btn('', 'more', function () { menu(mm.hidden); }), mm = el('div', 'menu'); mb.append(ico('dots')); mb.setAttribute('aria-label', '설정 메뉴'); mm.hidden = true; hd.append(h1, mb, mm); listBox = el('div', 'pg'); var pg = el('div', 'lc'); pg.append(hd, finder(), listBox, foundBox); L.append(pg);
     Object.keys(TEAM).forEach(function (k) {
       var b = btn('', 'rw ' + k, function () { if (!TOUCH && (pip || narrow()) && pop(k)) return; go2(k); }), x = el('span', 'tx'), a = el('span', 'l1'), c = el('span', 'l2'), o = rows[k] = { b: b, last: el('span', 'last', k === 'chan' ? '지금 답할 손님이 없어요' : '아직 연락이 없어요'), time: el('time'), n: el('span', 'n') }; o.n.hidden = true;
       a.append(el('b', '', TEAM[k]), k === 'chan' ? el('span', 'mem', String(GUEST.length)) : '', k === 'chan' ? ico('pin') : '', o.time); c.append(o.last, o.n); x.append(a, c); b.append(face(k), x); listBox.append(b); lines[k] = el('div', 'line');
@@ -745,8 +745,8 @@
     if (pip) { pip.close(); return; }
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
-    try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=26', location.href).href;
+    try { pip = await documentPictureInPicture.requestWindow({ width: 380, height: 600 }); } catch (e) { return; }
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=27', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000); pip.document.addEventListener('visibilitychange', function () { if (pip && !pip.document.hidden) tick(); }); count();

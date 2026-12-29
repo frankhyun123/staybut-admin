@@ -129,3 +129,10 @@ textarea{display:block;width:100%;margin:8px 0;padding:10px 12px;border:1.5px so
 @media(max-width:819px){.menu .mwin{display:none}}
 @media(max-width:819px) and (hover:none){.list{flex-direction:column}}
 @media(min-width:820px){.list{width:300px}}
+/* 목록 비율: 얼굴 52, 이름 16.5, 미리보기 한 줄 14.5 */
+.lt{min-height:62px;padding:12px 18px 6px}.lt h1{gap:10px;font-size:20px}.lt img{width:34px;height:34px}.more .ico{width:26px;height:26px}.more{margin-right:-9px}
+.fnd{height:40px;margin:2px 18px 10px;padding:0 12px;gap:8px;border-radius:10px}.fnd input{height:40px}.fnd .ico{width:18px;height:18px}
+.rw{gap:14px;min-height:76px;padding:11px 18px;align-items:center}.rw .face{width:52px;height:52px;border-radius:19px}.rw .quad .face{width:100%;height:auto;border-radius:38%}
+.l1 b{font-size:16.5px}.l1 .mem{font-size:15px}.l1 time{font-size:12.5px}.last{-webkit-line-clamp:1;font-size:14.5px}.found .last{-webkit-line-clamp:2}
+@media(hover:hover){.fnd{height:36px}.fnd input{height:36px;font-size:14.5px}.fnd input::placeholder{font-size:14px}.fnd .ico{width:17px;height:17px}.more{width:36px;min-height:36px;margin-right:-8px}}
+@media(min-width:820px){.list{width:350px}}
