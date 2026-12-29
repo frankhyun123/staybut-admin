@@ -7,7 +7,7 @@
   var db = window.__mockdb || supabase.createClient('https://ijvfwajtotbqfxpdlcal.supabase.co', 'sb_publishable_NMLr44iM9YQ7QsswludEqA_QSVes1IE', { auth: { storageKey: 'sb-staybut-team' } });
   var app = document.getElementById('app'), host = document.getElementById('host');
   var CH = { airbnb: '에어비앤비', 'booking.com': '부킹닷컴', agoda: '아고다', expedia: '익스피디아' }, SEND = ['airbnb', 'booking.com', 'agoda'];
-  var TEAM = { chan: '채널운영팀', cms: '김미영 팀장 (프라이싱팀)', op: '정다은 팀장 (청소팀)', fin: '오세진 팀장 (재무팀)' };
+  var TEAM = { chan: '채널운영팀', cms: '김미영 팀장 (프라이싱팀)', op: '정깔끔 팀장 (청소팀)', fin: '오세진 팀장 (재무팀)' };
   // 이름은 화면에서만 쓰는 가상의 이름이다. 손님에게는 나가지 않는다.
   // 말하는 사람. 채널 담당자는 모두 채널운영팀 방에서 말한다. cs 는 채널을 고르지 않고 채널운영팀에게 한 말
   var NAME = { air: '이서연 매니저 (에어비앤비)', book: '박준호 매니저 (부킹닷컴)', agd: '최하린 매니저 (아고다)', exp: '한지우 매니저 (익스피디아·기타)', cs: '채널운영팀', cms: TEAM.cms, op: TEAM.op, fin: TEAM.fin }, CHIP = { '': '전체', air: '에어비앤비', book: '부킹닷컴', agd: '아고다', exp: '기타' };
@@ -103,7 +103,7 @@
   function frame() {
     app.textContent = ''; cards = {}; items = {}; lines = {}; rows = {}; seen = null; sig = ''; cur = '';
     var w = el('div', SOLO ? 'fr solo' : 'fr'), L = el('nav', 'list'), R = el('section', 'room');
-    L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); var lg = el('img'), h1 = el('h1'); lg.src = 'team-logo.png?v=2'; lg.alt = ''; lg.width = lg.height = 38; h1.append(lg, '스테이벗'); hd.append(h1, btn('작은 창', 'small win', mini)); listBox = el('div', 'pg'); var pg = el('div', 'lc'); pg.append(hd, finder(), listBox, foundBox); L.append(pg);
+    L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); var lg = el('img'), h1 = el('h1'); lg.src = 'team-logo.png?v=2'; lg.alt = ''; lg.width = lg.height = 38; h1.append(lg, 'STAY BUT'); hd.append(h1, btn('작은 창', 'small win', mini)); listBox = el('div', 'pg'); var pg = el('div', 'lc'); pg.append(hd, finder(), listBox, foundBox); L.append(pg);
     Object.keys(TEAM).forEach(function (k) {
       var b = btn('', 'rw ' + k, function () { if (!TOUCH && (pip || narrow()) && pop(k)) return; go2(k); }), x = el('span', 'tx'), a = el('span', 'l1'), c = el('span', 'l2'), o = rows[k] = { b: b, last: el('span', 'last', k === 'chan' ? '지금 답할 손님이 없어요' : '아직 연락이 없어요'), time: el('time'), n: el('span', 'n') }; o.n.hidden = true;
       a.append(el('b', '', TEAM[k]), k === 'chan' ? el('span', 'mem', String(GUEST.length)) : '', k === 'chan' ? ico('pin') : '', o.time); c.append(o.last, o.n); x.append(a, c); b.append(face(k), x); listBox.append(b); lines[k] = el('div', 'line');
@@ -243,7 +243,7 @@
   // 서버(team_send_ask)가 이 말로 답하면 카드를 만든다. 글을 바꾸면 서버도 같이 바꾼다
   var SAY = '손님께 보낼 말이에요.', snShown = {};
   function snOwn(t) {
-    t = String(t || '').trim(); var m = /^([\s\S]+?)["'”’]?\s*(이?라고|라구|이렇게|이대로|요렇게|그대로)\s*(?:손님(?:께|한테|에게)?\s*)?(?:(?:바로|좀|빨리|답장)\s*)*(?:보내|전송|답장|전달)[^\n]{0,30}$/.exec(t); if (!m) return '';
+    t = String(t || '').trim().replace(/^(?:(?:이\s?)?서연|(?:박\s?)?준호|(?:최\s?)?하린|(?:한\s?)?지우|에어\s?비\s?[앤엔]?\s?비?|부킹\s?(?:닷\s?컴)?|아고다|익스(?:피디아)?)\s?팀?\s?(?:매니[저져]|담당자?)님?\s*[,.!~]*\s*/, ''); var m = /^([\s\S]+?)["'”’]?\s*(이?라고|라구|이렇게|이대로|요렇게|그대로)\s*(?:손님(?:께|한테|에게)?\s*)?(?:(?:바로|좀|빨리|답장)\s*)*(?:보내|전송|답장|전달)[^\n]{0,30}$/.exec(t); if (!m) return '';
     var x = m[1].replace(/^초안이?\s*(?:아니라|말고)\s*/, '').replace(/^(?:\d{3}호\s*)?(?:손님|게스트|분)?\s*(?:께|한테|에게)\s*/, '').replace(/^["'“‘]/, '').trim(); return /라[고구]$/.test(m[2]) || x.length >= 12 ? x : '';
   }
   function snDraft(t) { var i = String(t || '').indexOf('\n'); if (i < 0 || !/보내|보낼|초안/.test(t.slice(0, i)) || /\n\s*\[/.test(t)) return ''; return t.slice(i + 1).trim(); }
