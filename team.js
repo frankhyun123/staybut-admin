@@ -104,7 +104,7 @@
     var P = el('footer', 'ft'), snd = btn('', '', function () { mem('ibsound', mem('ibsound') === 'off' ? 'on' : 'off'); sndT(); if (mem('ibsound') !== 'off') ding(); }), sndT = function () { snd.textContent = mem('ibsound') === 'off' ? '소리 켜기' : '소리 끄기'; }; sndT();
     P.append(bellBox = el('span', 'bell'), snd);
     P.append(btn('로그아웃', '', out)); L.append(P);
-    var t = el('header', 'top'), bk = btn('', 'bk', back); bk.setAttribute('aria-label', '채팅 목록으로'); ttl = el('h2'); t.append(bk, ttl, infoBtn = btn('자료', 'small', function () { info(!app.fr.dataset.info); }));
+    var t = el('header', 'top'), bk = btn('', 'bk', back); bk.setAttribute('aria-label', '채팅 목록으로'); ttl = el('h2'); t.append(bk, ttl, infoBtn = btn('현황', 'small inf', function () { info(!app.fr.dataset.info); }));
     chipBar = el('div', 'chips'); chipBar.setAttribute('role', 'group'); chipBar.setAttribute('aria-label', '채널 고르기'); chips = {};
     Object.keys(CHIP).forEach(function (k) { var b = btn(CHIP[k], '', function () { pick(k); }), n = el('span', 'n'); n.hidden = true; b.append(n); chips[k] = { b: b, n: n }; chipBar.append(b); });
     side = el('aside', 'side');
@@ -123,7 +123,7 @@
   // 채널운영팀 방에서 채널 하나만 보기. 대화와 자료가 같이 바뀐다
   function pick(k) { flt = k; talkTo(); paint(); lay(); var f = !app.fr.dataset.info && first(cur, flt); if (f) cards[f].node.scrollIntoView({ block: 'start' }); else down(); }
   function talkTo() { var n = nick(cur === 'chan' && flt ? NAME[flt] : TEAM[cur]); chipBar.hidden = cur !== 'chan'; Object.keys(chips).forEach(function (x) { chips[x].b.setAttribute('aria-pressed', x === flt ? 'true' : 'false'); }); inp.placeholder = n + '에게 말하기' + (cur === 'chan' ? ' (손님께 안 가요)' : ''); inp.setAttribute('aria-label', n + '에게 말하기'); }
-  function info(on) { app.fr.dataset.info = on ? '1' : ''; infoBtn.textContent = on ? '자료 닫기' : '자료'; infoBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  function info(on) { app.fr.dataset.info = on ? '1' : ''; infoBtn.textContent = on ? '닫기' : '현황'; infoBtn.setAttribute('aria-label', on ? '현황 닫기' : '현황 보기'); infoBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function open(k) {
     cur = k; flt = ''; info(false); paint(); app.fr.dataset.open = k; Object.keys(rows).forEach(function (x) { rows[x].b.setAttribute('aria-current', x === k ? 'true' : 'false'); });
     if (k) { line = lines[k]; body.className = 'body ' + k; body.replaceChildren(line); ttl.textContent = TEAM[k]; inp.value = ''; talkTo(); }
@@ -393,7 +393,7 @@
     GUEST.forEach(function (g) {
       var P = probs(g); P.forEach(function (p) { now[g + p.k] = 1; }); var L = P.filter(function (p) { return once[g + p.k]; }), k = 'v' + g;
       if (!L.length) { if (!P.length) drop(k); return; }
-      fresh = auto(k, g, items[k] ? items[k].at : new Date().toISOString(), '확인할 게 ' + L.length + '건 있어요.\n\n' + L.slice(0, 5).map(function (p) { return p.t; }).join('\n\n') + (L.length > 5 ? '\n\n나머지는 자료에 있어요.' : '')) || fresh;
+      fresh = auto(k, g, items[k] ? items[k].at : new Date().toISOString(), '확인할 게 ' + L.length + '건 있어요.\n\n' + L.slice(0, 5).map(function (p) { return p.t; }).join('\n\n') + (L.length > 5 ? '\n\n나머지는 위쪽 현황에 있어요.' : '')) || fresh;
     });
     once = now; return fresh;
   }
@@ -432,8 +432,8 @@
   function sec(h, kids) { var d = el('section', 'fc'); d.append(el('h3', '', h)); kids.forEach(function (k) { d.append(k); }); return d; }
   function ln(a, b, c) { var d = el('p', 'fl ' + (c || '')); d.append(el('span', '', a), el('span', '', b)); return d; }
   function paint() {
-    if (!side) return; var y0 = paint.k === cur + flt ? side.scrollTop : 0; paint.k = cur + flt; setTimeout(function () { if (y0) side.scrollTop = y0; }); side.textContent = ''; if (!cur) return; side.append(el('h2', '', nick(cur === 'chan' && flt ? NAME[flt] : TEAM[cur]) + ' 자료'));
-    if (!F) { side.append(el('p', 's', factAt ? '자료를 불러오지 못했어요. 5분 뒤에 다시 해 볼게요.' : '불러오는 중')); return; }
+    if (!side) return; var y0 = paint.k === cur + flt ? side.scrollTop : 0; paint.k = cur + flt; setTimeout(function () { if (y0) side.scrollTop = y0; }); side.textContent = ''; if (!cur) return; side.append(el('h2', '', nick(cur === 'chan' && flt ? NAME[flt] : TEAM[cur]) + ' 현황'));
+    if (!F) { side.append(el('p', 's', factAt ? '현황을 불러오지 못했어요. 5분 뒤에 다시 해 볼게요.' : '불러오는 중')); return; }
     var t = kst(), real = F.b.filter(function (b) { return b.source !== 'maintenance' && b.source !== 'comp'; });
     if (cur === 'chan') {
       var mine = real.filter(function (b) { return !flt || roomOf(b.channels && b.channels.code) === flt; }), m1 = t.slice(0, 7), y = +m1.slice(0, 4), mo = +m1.slice(5), m2 = mo === 12 ? y + 1 + '-01' : y + '-' + String(mo + 1).padStart(2, '0');
@@ -501,7 +501,7 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=15', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=16', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000);
