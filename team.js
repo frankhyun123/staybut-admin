@@ -114,7 +114,7 @@
     hd.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !mm.hidden) { menu(false); mb.focus(); } });
     var small = btn('', 'mwin', function () { menu(false); mini(); }), sure = 0, snd = btn('', '', function () { mem('ibsound', mem('ibsound') === 'off' ? 'on' : 'off'); sndT(); if (mem('ibsound') !== 'off') ding(); }), sndT = function () { var off = mem('ibsound') === 'off'; pict(snd, off ? 'mute' : 'sound', off ? '소리 켜기' : '소리 끄기'); }; sndT();
     var bye = btn('', '', function () { if (Date.now() - sure < 5000) return out(); sure = Date.now(); pict(bye, 'exit', '한 번 더 누르세요'); setTimeout(function () { if (Date.now() - sure > 4900) pict(bye, 'exit', '로그아웃'); }, 5000); }); pict(bye, 'exit', '로그아웃');
-    pict(small, 'inset', '작은 창으로 보기'); mm.append(small, bellBox = el('span', 'bell'), snd, bye); pg.append(noteBox = el('p', 'st')); noteBox.setAttribute('role', 'status');
+    pict(small, 'inset', '항상 위에 띄우기'); small.hidden = TOUCH; mm.append(small, bellBox = el('span', 'bell'), snd, bye); pg.append(noteBox = el('p', 'st')); noteBox.setAttribute('role', 'status');
     var t = el('header', 'top'), bk = btn('', 'bk', back); bk.setAttribute('aria-label', '채팅 목록으로'); ttl = el('div', 'hd'); t.append(bk, ttl, infoBtn = btn('닫기', 'small inf', function () { info(false); inp.focus({ preventScroll: true }); }));
     side = el('aside', 'side');
     body = el('main', 'body');
@@ -745,11 +745,11 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 380, height: 600 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=29', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=30', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
-    pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
+    pip.document.body.append(app); app.classList.add('inpip'); host.append(el('p', 'empty', '항상 위에 띄운 창으로 보고 있어요. 이 창은 닫지 말고 최소화해 두세요.'));
     pip.setInterval(tick, 20000); pip.document.addEventListener('visibilitychange', function () { if (pip && !pip.document.hidden) tick(); }); count();
-    pip.addEventListener('pagehide', function () { host.textContent = ''; host.append(app); pip = null; });
+    pip.addEventListener('pagehide', function () { host.textContent = ''; host.append(app); app.classList.remove('inpip'); pip = null; });
   }
   function ding() { if (mem('ibsound') === 'off') return;
     try { var A = window.AudioContext || window.webkitAudioContext, a = ding.a || (ding.a = new A()), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .4); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .4); } catch (e) {}

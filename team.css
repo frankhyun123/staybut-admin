@@ -133,7 +133,7 @@ textarea{display:block;width:100%;margin:8px 0;padding:10px 12px;border:1.5px so
 .top{min-height:68px}.hd{flex:1;display:flex;align-items:center;gap:12px;min-width:0}.hd>span:first-child{flex:none}.hd .face{display:block;width:46px;height:46px;border-radius:17px}.hd .quad .face{width:100%;height:auto;border-radius:38%}.hd .tx{flex:1;display:block;min-width:0}.hd h2,.hd p{margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.hd h2{font-size:18px;line-height:1.35}.hd p{font-size:13.5px;line-height:1.4;color:#414a55}
 /* 점 세 개 메뉴, 전체/안읽음 */
 .menu{position:absolute;z-index:20;top:calc(100% - 4px);right:12px;display:flex;flex-direction:column;width:184px;padding:5px;border:1px solid #cfd2d7;border-radius:12px;background:#fff}.menu .bell{display:contents}.menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 11px;border-radius:8px;background:none;font-size:14.5px;font-weight:500;text-align:left}.menu button:hover{background:var(--soft);filter:none}.menu .ico{width:19px;height:19px;color:var(--sub)}
-@media(max-width:819px){.menu .mwin{display:none}}
+.menu .mwin[hidden],.inpip .menu .mwin{display:none}
 .list{flex-direction:column}.rw[hidden],.sift[hidden]{display:none}.rw.chan{border-bottom:0}
 .sift{flex:none;display:flex;gap:7px;padding:0 18px 8px}.sift button{min-height:34px;padding:0 14px;border-radius:17px;background:var(--soft);color:var(--ink);font-size:14px;font-weight:600}.sift button[aria-pressed=true]{background:#17191c;color:#fff}.none{margin:0;padding:28px 18px;color:var(--sub);font-size:14.5px;text-align:center}
 @media(hover:none){.sift button{min-height:40px;padding:0 16px;border-radius:20px}}
