@@ -124,9 +124,7 @@ textarea{display:block;width:100%;margin:8px 0;padding:10px 12px;border:1.5px so
 @media(min-width:820px){.list{width:340px}}
 .lt{position:relative}.list{flex-direction:column}
 .more{flex:none;display:grid;place-items:center;width:44px;min-height:40px;margin-right:-8px;padding:0;background:none;color:var(--ink)}.more .ico{stroke-width:3}
-.menu{position:absolute;z-index:20;top:calc(100% - 4px);right:12px;display:flex;flex-direction:column;width:184px;padding:5px;border:1px solid #cfd2d7;border-radius:12px;background:#fff}.menu .bell{display:contents}.menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:0 11px;border-radius:8px;background:none;font-size:14.5px;font-weight:500;text-align:left}.menu button:hover{background:var(--soft);filter:none}.menu .ico{width:19px;height:19px;color:var(--sub)}
 @media(hover:hover){.more{width:34px;min-height:32px;margin-right:-6px}.menu button{min-height:36px;font-size:13.5px}}
-@media(max-width:819px){.menu .mwin{display:none}}
 @media(max-width:819px) and (hover:none){.list{flex-direction:column}}
 @media(min-width:820px){.list{width:300px}}
 /* 목록 비율: 얼굴 52, 이름 16.5, 미리보기 한 줄 14.5 */
@@ -136,3 +134,15 @@ textarea{display:block;width:100%;margin:8px 0;padding:10px 12px;border:1.5px so
 .l1 b{font-size:16.5px}.l1 .mem{font-size:15px}.l1 time{font-size:12.5px}.last{-webkit-line-clamp:1;font-size:14.5px}.found .last{-webkit-line-clamp:2}
 @media(hover:hover){.fnd{height:36px}.fnd input{height:36px;font-size:14.5px}.fnd input::placeholder{font-size:14px}.fnd .ico{width:17px;height:17px}.more{width:36px;min-height:36px;margin-right:-8px}}
 @media(min-width:820px){.list{width:350px}}
+.top{min-height:68px}.hd{flex:1;display:flex;align-items:center;gap:12px;min-width:0}.hd>span:first-child{flex:none}.hd .face{display:block;width:46px;height:46px;border-radius:17px}.hd .quad .face{width:100%;height:auto;border-radius:38%}.hd .tx{flex:1;display:block;min-width:0}.hd h2,.hd p{margin:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.hd h2{font-size:18px;line-height:1.35}.hd p{font-size:13.5px;line-height:1.4;color:#414a55}
+/* 왼쪽 줄과 둥근 검색칸 */
+.list{flex-direction:row}.rail{justify-content:flex-end;gap:6px;width:61px;padding:14px 0 18px;background:#fff;border-right:1px solid var(--line)}.rail button{width:44px;height:44px}.rail .ico{width:22px;height:22px}
+.lt{min-height:66px;padding:16px 16px 8px 18px}.lt h1{font-size:18.5px;white-space:nowrap}.lt img{width:32px;height:32px}
+.fnd{height:42px;margin:2px 14px 12px 18px;padding:0 14px;gap:10px;border:1.5px solid #cfd2d7;border-radius:21px;background:#fff}.fnd input{height:38px;font-size:16px}.fnd .ico{width:18px;height:18px}.fnd:focus-within{outline:1px solid var(--blue);border-color:var(--blue)}
+.rw{gap:12px;padding:11px 14px 11px 18px}.rw .face{width:48px;height:48px;border-radius:18px}.rw .quad .face{width:100%;height:auto;border-radius:38%}
+@media(hover:hover){.fnd input,.fnd input::placeholder{font-size:15px}}
+@media(max-width:819px){.rail .mwin{display:grid}}
+@media(hover:none){.rail .mwin{display:none}}
+@media(min-width:820px){.list{width:380px}}
+@media(max-width:819px) and (hover:none){.list{flex-direction:column-reverse}.rail{flex-direction:row;justify-content:space-around;width:100%;padding:5px 12px calc(5px + env(safe-area-inset-bottom));border:0;border-top:1px solid var(--line)}}
+@media(max-width:480px){.top .nw{display:none}}
