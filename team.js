@@ -596,6 +596,8 @@
     function fail(m) { o.lock = false; ta.disabled = send.disabled = redo.disabled = done.disabled = false; o.reset(); o.say(m, 'bad'); }
     function ok() { o.sent = true; pv.hidden = true; 
       var m = el('section', 'say me'), k = el('div', 'col'); m.at = new Date().toISOString(); m.team = o.team; m.sub = o.sub; m.txt = out; k.append(wt(bub(out), m.at, room + ' 손님께')); m.append(k); put('s' + rid, m);
+      // 실제로 나간 것이 확인된 뒤에만 담당 매니저가 보고한다
+      var ra = new Date(Date.parse(m.at) + 1).toISOString(), y = from(o.sub, ra); y.txt = '말씀하신 대로 전송 완료하였습니다.'; y.col.append(wt(bub(y.txt), ra)); put('y' + rid, y);
       cp.hidden = a.hidden = true; count(); lay(); down(); }
     async function watch() {
       for (var i = 0; i < 60; i++) {
