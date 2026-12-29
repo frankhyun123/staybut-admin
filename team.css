@@ -143,3 +143,9 @@ textarea{display:block;width:100%;margin:8px 0;padding:10px 12px;border:1.5px so
 .hd .face.quad{display:flex}
 .grip{position:fixed;right:0;bottom:0;z-index:40;width:21px;height:21px;cursor:nwse-resize;touch-action:none;user-select:none}.grip::after{content:'';position:absolute;right:4px;bottom:4px;width:11px;height:11px;background:repeating-linear-gradient(135deg,#7d858f 0 1.5px,transparent 1.5px 4px);clip-path:polygon(100% 0,100% 100%,0 100%)}.grip:hover::after{filter:brightness(.6)}
 .gbox{position:fixed;left:0;top:0;z-index:39;display:grid;place-items:center;border:3px solid var(--blue);border-radius:10px;background:#ffffffa6;pointer-events:none}.gbox[hidden]{display:none}.gbox span{padding:8px 14px;border-radius:18px;background:#17191c;color:#fff;font-size:14px;font-weight:600}
+/* 목록 크기: TTP 화면과 같게 */
+.lt{min-height:50px;padding:6px 14px 4px 18px}.lt h1{gap:9px;font-size:17px}.lt img{width:28px;height:28px}
+.fnd{margin:1px 14px 8px 18px}.sift{gap:6px;padding:0 18px 4px}
+.rw{gap:12px;min-height:66px;padding:7px 16px 7px 18px}.rw .face{width:48px;height:48px;border-radius:18px}.rw .quad .face{width:100%;height:auto;border-radius:38%}
+.l1 b{font-size:15px}.l1 .mem{font-size:14px}.l1 time{font-size:12px}.last{font-size:13.5px}.rw .n{min-width:18px;padding:0 5px;font-size:11px;line-height:18px}
+@media(hover:hover){.fnd{height:30px;padding:0 10px;border-radius:6px}.fnd input{height:30px;font-size:13px}.fnd input::placeholder{font-size:13px}.fnd .ico{width:16px;height:16px}.sift button{min-height:30px;padding:0 12px;border-radius:15px;font-size:13px;font-weight:500}}
