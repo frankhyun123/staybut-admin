@@ -212,12 +212,47 @@
     q.forEach(function (x) { if (!NAME[x.team]) return;
       if (!items['q' + x.id]) { var m = el('section', 'say me'), c = el('div', 'col'); m.at = x.created_at; m.team = rm(x.team); m.sub = x.team; m.txt = x.body; var y = wt(bub(x.body), x.created_at); m.one = el('b', 'one', '1'); m.one.title = '팀이 아직 안 읽었어요'; y.lastChild.prepend(m.one, '\n'); c.append(y); m.append(c); put('q' + x.id, m); }
       items['q' + x.id].one.hidden = !!x.reply;
-      if (x.reply && !items['a' + x.id]) { var a = from(x.team, x.replied_at || x.created_at); a.txt = x.reply; a.said = 1; a.col.append(wt(bub(x.reply), a.at)); put('a' + x.id, a); }
+      if (x.reply && !items['a' + x.id]) { var a = from(x.team, x.replied_at || x.created_at); a.txt = x.reply; a.said = 1; a.col.append(wt(bub(x.reply), a.at)); wkShow(a, x); put('a' + x.id, a); }
     });
     p.forEach(function (x) { if (items['p' + x.id]) return; var a = from(x.team, x.created_at); if (!first1) a.classList.add('new'); a.txt = x.body; a.said = 1; a.col.append(wt(bub(x.body), x.created_at)); put('p' + x.id, a); });
     lay(); if (was) down(); if (fresh) ding();
     // 후기를 가져오겠다고 답했으면(서버가 정한 말) 후기 카드를 만든다. 예전 대화는 다시 하지 않는다
     q.forEach(function (x) { if (x.reply && x.reply.indexOf('후기를 가져올게요') === 0 && !rvAsk[x.id]) { rvAsk[x.id] = 1; if (Date.now() - Date.parse(x.created_at) < 6e4) reviews(/답글|답변/.test(x.body) ? 'reply' : /게스트\s*후기|쓸|써|쓰|남/.test(x.body) ? 'review' : '', /부킹/.test(x.body) ? 'book' : /에어/.test(x.body) ? 'air' : x.team === 'book' || x.team === 'air' ? x.team : ''); } });
+  }
+
+  /* ── 주간 청소 카드: 서버가 「이번 주 청소 카드예요. (12/28 ~ 1/3)」라고 답하면 그 아래에 실장님별 그림을 붙인다 ── */
+  var WKQ = '*, rooms(room_number), next_booking:bookings!cleaning_tasks_next_booking_id_fkey(checkin_date, num_guests, guest_headcount, nights), assigned_staff:staff!cleaning_tasks_assigned_to_fkey(name)';
+  async function wkDraw(name, mon) {
+    var end = new Date(Date.parse(mon) + 6 * 864e5).toISOString().slice(0, 10);
+    var R = await Promise.all([db.from('cleaning_tasks').select(WKQ).gte('scheduled_date', mon).lte('scheduled_date', end).neq('status', 'not_needed'), db.from('staff').select('name,lang,notes')]);
+    if (R[0].error || R[1].error) throw 0;
+    var T = (R[0].data || []).filter(function (t) { return t.status !== 'cancelled' && t.assigned_staff && t.assigned_staff.name === name; });
+    return T.length ? window.weekCard(name, mon, T, R[1].data || []) : null;
+  }
+  function wkShow(a, x) {
+    var m = /^\S+ 주 청소 카드예요\. \((\d+)\/(\d+) ~[^)]*\)\n\n([^]+)/.exec(x.reply); if (!m || !window.weekCard) return;
+    var at = Date.parse(x.created_at), y = new Date(at + 324e5).getUTCFullYear(), d = Date.UTC(y, m[1] - 1, +m[2]);
+    if (d - at > 18e9) d = Date.UTC(y - 1, m[1] - 1, +m[2]); else if (at - d > 18e9) d = Date.UTC(y + 1, m[1] - 1, +m[2]);
+    var mon = new Date(d).toISOString().slice(0, 10);
+    m[3].split('\n\n')[0].split('\n').forEach(function (name) { a.col.append(wkOne(name, mon)); });
+  }
+  function wkOne(name, mon) {
+    var box = el('div', 'wkc'), im = el('img'), bs = el('div', 'a'), st = el('p', 'st', '카드 그리는 중'), file = '주간청소_' + name + '_' + mon.replace(/-/g, '') + '.png', touch = matchMedia('(hover:none)').matches;
+    im.alt = name + ' 주간 청소 카드'; im.hidden = true; bs.hidden = true; st.setAttribute('role', 'status'); box.append(im, bs, st);
+    // 누를 때마다 새로 그린다. 그사이 배정이 바뀌었어도 옛 카드가 나가지 않게
+    async function draw() { var c = await wkDraw(name, mon), was = near(); if (!c) { im.hidden = bs.hidden = true; st.className = 'st'; st.textContent = '지금은 이 주에 잡힌 청소가 없어요.'; throw 1; } im.style.width = c.width / 3 + 'px'; im.src = c.toDataURL('image/png'); im.hidden = bs.hidden = false; st.textContent = ''; if (was) requestAnimationFrame(down); return c; }
+    async function blob() { var c = await draw(); return new Promise(function (ok, no) { c.toBlob(function (b) { b ? ok(b) : no(0); }, 'image/png'); }); }
+    function say(t, bad) { st.className = 'st' + (bad ? ' bad' : ''); st.textContent = t; if (st.isConnected && app.contains(st)) st.scrollIntoView({ block: 'nearest' }); }
+    function run(f, bad) { return async function () { try { await f(); } catch (e) { if (e !== 1 && !(e && e.name === 'AbortError')) say(bad, true); } }; }
+    var win = function () { return app.ownerDocument.defaultView || window; };
+    if (!touch && window.ClipboardItem) bs.append(btn('이미지 복사', 'pri', run(async function () { var w = win(); await w.navigator.clipboard.write([new w.ClipboardItem({ 'image/png': blob() })]); say('복사했어요. 카톡 창에 붙여 넣으세요.'); }, '복사하지 못했어요. 저장을 눌러 주세요.')));
+    bs.append(btn(touch ? '카톡으로 보내기' : '저장', touch ? 'pri' : '', run(async function () {
+      var b = await blob(), f = new File([b], file, { type: 'image/png' });
+      if (touch && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] });
+      var u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = file; document.body.append(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 6e4); say('저장했어요.');
+    }, '저장하지 못했어요. 그림을 길게 눌러 저장해 주세요.')));
+    draw().catch(function (e) { if (e !== 1) say('카드를 그리지 못했어요. 새로고침해 주세요.', true); });
+    return box;
   }
 
   /* ── 에어비앤비 후기와 답글, 부킹닷컴 답글: 사장님이 말하면 하나씩 보여 주고, 올리기를 두 번 눌러야 올라간다 ── */
@@ -507,7 +542,7 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=17', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=18', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000);

@@ -2559,7 +2559,7 @@ const CHATBOT_COMMANDS = [
   { keys: ['도움말', '?', 'help'], handler: 'help' },
 ];
 /* [2026-10-28] 공동현관·짐보관실 번호를 app_settings 한 곳에서만 읽는다.
-   예전엔 FAQ 초안 5군데에 1369369* 가 직접 박혀 있었는데 실제 번호와 달라서
+   예전엔 FAQ 초안 5군데에 번호 가 직접 박혀 있었는데 실제 번호와 달라서
    게스트가 못 들어오는 일이 생길 수 있었다. 번호가 바뀌면 이제 DB만 고치면 된다. */
 let SITE_CODES = null;
 async function siteCodes_() {
@@ -10416,15 +10416,18 @@ function drawCardFooter_(ctx, y, W, en){
 const WK_DOW = ['월','화','수','목','금','토','일'];
 /* [2026-11-04] 주말에도 일하시는 실장님(staff.notes 에 「주말」)은 월~일 7칸으로 그립니다.
    그 주에 토·일 청소가 배정돼 있어도 7칸으로 그립니다 — 빠뜨리지 않으려고. */
+/* [2026-12-29] 그 주에 토·일 청소만 있는 분은 토·일 두 칸만 그립니다(평일 빈칸을 없앰).
+   평일 청소가 하나라도 있으면 빠지지 않게 월~일을 다 그립니다. 돌려주는 값은 그릴 요일 번호(0=월)입니다. */
 function wkDaysFor_(staffName, monDs){
   const st = (cachedStaff || []).find(s => (s.name || '').trim() === (staffName || '').trim());
-  if (st && /주말/.test(st.notes || '')) return 7;
-  const mon = new Date(monDs + 'T00:00:00');
-  for (const i of [5, 6]) {
+  const all = [0, 1, 2, 3, 4, 5, 6], mon = new Date(monDs + 'T00:00:00');
+  if (st && /주말/.test(st.notes || '')) return all;
+  const on = all.filter(i => {
     const ds = ymd_(new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i));
-    if ((cleaningTasksByDate[ds] || []).some(t => t.status !== 'not_needed' && (t.assigned_staff?.name || '') === staffName)) return 7;
-  }
-  return 5;
+    return (cleaningTasksByDate[ds] || []).some(t => t.status !== 'not_needed' && (t.assigned_staff?.name || '') === staffName);
+  });
+  if (!on.some(i => i > 4)) return all.slice(0, 5);
+  return on.some(i => i < 5) ? all : [5, 6];
 }
 /* [2026-11-02] 로고를 카드 머리말에 넣습니다. 파일을 불러오면 느리고 실패할 수 있어서
    이미지 자체를 코드에 박아 둡니다(5KB). 못 그려도 카드는 그대로 나옵니다. */
@@ -10449,13 +10452,14 @@ const WK_FT  = "'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',-apple-syst
 /* 그 주 월요일부터 금요일까지, 이 실장님 몫만 요일별로 모읍니다. */
 function weekCardDays_(staffName, monDs){
   const mon = new Date(monDs + 'T00:00:00');
-  return WK_DOW.slice(0, wkDaysFor_(staffName, monDs)).map((dow, i) => {
+  return wkDaysFor_(staffName, monDs).map(i => {
+    const dow = WK_DOW[i];
     const d  = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
     const ds = ymd_(d);
     const tasks = (cleaningTasksByDate[ds] || [])
       .filter(t => t.status !== 'not_needed' && (t.assigned_staff?.name || '') === staffName)
       .map(t => ({ room: t.rooms?.room_number || '?', sup: cleaningShareSupplies(t), xbed: memoExtraBedding_(t.memo) }));
-    return { dow, md: `${d.getMonth()+1}/${d.getDate()}`, tasks };
+    return { dow, di: i, md: `${d.getMonth()+1}/${d.getDate()}`, tasks };
   });
 }
 /* [2026-12-24] 메모에 「이불 … 추가」라고 적으면 주간 카드에도 이불 그림과 느낌표를 띄웁니다.
@@ -10479,8 +10483,8 @@ function renderWeekCardCanvas_(staffName, monDs){
      칸을 132→120으로 좁히고 줄 높이·글씨를 키워 세로를 벌렸습니다(600×408).
      최소 3줄을 잡아 두는 이유: 방이 하나뿐인 주에도 카드 모양이 같아야
      매주 받으시는 분이 같은 자리에서 같은 걸 찾습니다. */
-  const ND = days.length;                      // 5 = 월~금, 7 = 월~일
-  const COLW = ND === 7 ? 110 : 120, W = COLW * ND, SC = 3;
+  const ND = days.length;                      // 5 = 월~금, 7 = 월~일, 2 = 토·일
+  const COLW = ND === 7 ? 110 : ND === 2 ? 180 : 120, W = COLW * ND, SC = 3;
   const HEAD = 84, DOWH = 48, CNTH = 30, ROOM = 38, SUP = 40, PADT = 18, PADB = 24;
   const bodyH = PADT + Math.max(maxRooms, 3) * (ROOM + SUP) + PADB;
   const NOTEH = 0;
@@ -10516,7 +10520,7 @@ function renderWeekCardCanvas_(staffName, monDs){
     /* [2026-11-02] 요일보다 날짜가 먼저 눈에 들어와야 해서 「11/3(월)」 한 줄로 둡니다.
        크기 순서는 날짜 > 객실 > 비품입니다. 날짜가 기준이라 제일 커야 합니다. */
     ctx.fillStyle = '#1b1b1b'; ctx.font = '700 17px ' + WK_FT;
-    ctx.fillText(`${d.md}(${L.dow[i]})`, cx, HEAD + 29);
+    ctx.fillText(`${d.md}(${L.dow[d.di]})`, cx, HEAD + 29);
     /* [2026-11-02] 그날 몇 실인지, 날짜 줄 아래에 줄을 하나 더 두고 숫자만 적습니다.
        날짜에 붙이면 날짜의 일부처럼 읽혀서 따로 떼었습니다.
        청소가 없는 날은 비워 둡니다 — 0을 적으면 괜히 눈에 걸립니다. */
