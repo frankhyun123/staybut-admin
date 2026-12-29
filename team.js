@@ -210,6 +210,66 @@
     });
     p.forEach(function (x) { if (items['p' + x.id]) return; var a = from(x.team, x.created_at); if (!first1) a.classList.add('new'); a.txt = x.body; a.said = 1; a.col.append(wt(bub(x.body), x.created_at)); put('p' + x.id, a); });
     lay(); if (was) down(); if (fresh) ding();
+    // 후기를 가져오겠다고 답했으면(서버가 정한 말) 후기 카드를 만든다. 예전 대화는 다시 하지 않는다
+    q.forEach(function (x) { if (x.reply && x.reply.indexOf('후기를 가져올게요') === 0 && !rvAsk[x.id]) { rvAsk[x.id] = 1; if (Date.now() - Date.parse(x.created_at) < 6e4) reviews(/답글|답변/.test(x.body) ? 'reply' : /게스트\s*후기|쓸|써|쓰|남/.test(x.body) ? 'review' : ''); } });
+  }
+
+  /* ── 에어비앤비 후기: 사장님이 말하면 하나씩 보여 주고, 올리기를 두 번 눌러야 올라간다 ── */
+  var rvAsk = {}, rvList = [], rvRun = 0;
+  var RVERR = { link: '링크와 연락처는 올릴 수 없어요. 빼고 다시 올려 주세요.', mark: '별표(*) 같은 기호는 그대로 보여요. 빼고 다시 올려 주세요.', too_long: '1,000자 이하로 줄여 주세요.', empty: '올릴 글을 적어 주세요.', locked: '올릴 권한이 없는 계정이에요.', failed: '에어비앤비가 받지 않았어요. 에어비앤비 앱에서 직접 올려 주세요.', read_failed: '후기를 확인하지 못해서 올리지 않았어요. 잠시 뒤에 다시 해 주세요.' };
+  async function rv(b) { try { var q = await db.functions.invoke('hostex-review', { body: b }); if (!q.error) return q.data; return q.error.context && q.error.context.json ? await q.error.context.json().catch(function () { return null; }) : null; } catch (e) { return null; } }
+  function rvSay(t) { var at = new Date().toISOString(), a = from('air', at); a.txt = t; a.col.append(wt(bub(t), at)); put('w' + at + Math.random(), a); lay(); down(); }
+  async function reviews(want) {
+    var me = ++rvRun, d = await rv({ action: 'list' }); if (me !== rvRun) return;
+    if (!d || !d.list) return rvSay('후기를 가져오지 못했어요. 잠시 뒤에 다시 말씀해 주세요.');
+    Object.keys(items).forEach(function (k) { if (/^wc/.test(k) && !items[k].kept) drop(k); });
+    var n = function (k) { return d.list.filter(function (x) { return x.kind === k; }).length; }, L = d.list.filter(function (x) { return !want || x.kind === want; }), w = n('review'), y = n('reply');
+    var other = want === 'reply' && w ? '\n게스트에게 쓸 후기는 ' + w + '개 있어요. "후기 써줘"라고 하시면 보여 드릴게요.' : want === 'review' && y ? '\n답글을 안 단 후기는 ' + y + '개 있어요. "후기 답글 달아줘"라고 하시면 보여 드릴게요.' : '';
+    if (!L.length) return rvSay((want === 'reply' ? '답글을 안 단 후기가 없어요. 다 달았어요.' : want === 'review' ? '게스트에게 쓸 후기가 없어요. 다 썼어요.' : '쓸 후기도, 답글을 달 후기도 없어요. 다 했어요.') + other);
+    rvSay((want !== 'reply' && w ? '게스트에게 쓸 후기가 ' + w + '개 있어요. ' : '') + (want !== 'review' && y ? '답글을 달 후기가 ' + y + '개 있어요. ' : '') + (L.length > 1 ? '하나씩 보여 드릴게요.' : '이거예요.') + other);
+    rvList = L; rvNext();
+  }
+  function rvNext() { var x = rvList.shift(); if (x) rvCard(x); }
+  function rvCard(x) {
+    var at = new Date().toISOString(), node = from('air', at), key = 'wc' + x.kind + x.code, rep = x.kind === 'reply', sure = '', lock = false, i = 0, id = null, had = rvList.length;
+    var top = el('div', 'b ask1'), cp = el('div', 'b cp'), a = el('div', 'a'), st = el('p', 'st'), vw = el('p', 'vw'), ta = el('textarea'), q = el('p', 'q'), nights = Math.round((Date.parse(x.out) - Date.parse(x['in'])) / 864e5);
+    st.setAttribute('role', 'status'); ta.maxLength = 1000; ta.setAttribute('aria-label', rep ? '답글' : '게스트 후기');
+    top.append(el('b', '', (x.room ? x.room + '호 ' : '') + (rep ? '게스트가 남긴 후기' : '게스트에게 후기 쓰기')), el('p', 's', md(x['in']) + ' ~ ' + md(x.out) + ' · ' + nights + '박' + (rep ? '' : x.left <= 1 ? ' · 오늘까지 쓸 수 있어요' : ' · ' + (x.left - 1) + '일 더 쓸 수 있어요')));
+    if (rep) {
+      var bx = el('div', 'box'), g = el('div', 'msg', '★ ' + x.score + (x.text ? '\n' + x.text : '\n(글 없이 별점만 남겼어요)')); bx.append(g);
+      if (x.text && !ko(x.text)) tr(x.text, 'KO').then(function (t) { g.append(el('small', '', t.text)); }, function () {});
+      if (x.secret) { var h = el('div', 'msg', '사장님께만 남긴 말\n' + x.secret); h.append(el('small', '', '다른 사람은 못 봐요. 답글에 쓰지 마세요.')); bx.append(h); }
+      top.append(bx);
+    } else top.append(el('p', 's', '별점은 모두 5개, 추천은 "예"로 올라가요. 문제가 있었던 게스트면 건너뛰고 에어비앤비 앱에서 직접 써 주세요.'));
+    function say(t, k) { st.className = 'st ' + (k || ''); st.textContent = t || ''; }
+    function reset() { sure = ''; go.textContent = '올리기'; }
+    function set(t) { ta.value = t; vw.textContent = t; ta.dataset.mine = ''; reset(); say(''); }
+    function edit(on) { cp.classList.toggle('edit', on); fix.hidden = on; if (on) fit(ta); }
+    function off(v) { ta.disabled = go.disabled = alt.disabled = skip.disabled = fix.disabled = v; }
+    function end(t, bad) { a.hidden = true; node.kept = 1; cp.classList.remove('edit'); vw.textContent = ta.value.trim(); say(t, bad ? 'bad' : ''); if (rvList.length) rvNext(); else if (had && !bad) rvSay('다 봤어요.'); }
+    var go = btn('올리기', 'pri', async function () {
+      var t = ta.value.trim(); if (lock) return;
+      if (t.length < 5) { say(RVERR.empty, 'bad'); return; }
+      if (sure !== t) { sure = t; go.textContent = '정말 올리기'; say('에어비앤비에 바로 공개돼요. 올린 뒤에는 여기서 지울 수 없어요.'); a.scrollIntoView({ block: 'nearest' }); return; }
+      lock = true; off(true); go.textContent = '올리는 중'; say(''); id = id || uid();
+      var r = await rv({ action: 'post', id: id, code: x.code, kind: x.kind, text: t });
+      if (r && r.status === 'sent') return end('올렸어요. 에어비앤비에 보이기까지 조금 걸릴 수 있어요.');
+      if (r && r.error === 'gone') return end('이미 올렸거나 기한이 지나서 올리지 않았어요.', 1);
+      if (!r || r.status === 'unknown') return end('올라갔는지 확인하지 못했어요. 에어비앤비 앱에서 확인해 주세요.', 1);
+      id = null; lock = false; off(false); reset(); say(RVERR[r.error] || RVERR[r.status] || '올리지 못했어요. 잠시 뒤에 다시 해 주세요.', 'bad');
+    }), fix = btn('고치기', '', function () { edit(true); ta.focus(); }),
+      alt = btn(rep ? '다시 써줘' : '다른 문구', '', function () { if (rep) write(); else { i = (i + 1) % x.drafts.length; set(x.drafts[i]); edit(false); } }),
+      skip = btn('건너뛰기', '', function () { drop(key); if (rvList.length) rvNext(); else rvSay('건너뛰었어요. 나중에 다시 말씀하시면 보여 드릴게요.'); });
+    async function write() {
+      off(true); skip.disabled = false; edit(false); vw.textContent = ''; q.textContent = '답글을 쓰는 중이에요';
+      var d = await rv({ action: 'draft', code: x.code }); if (!node.isConnected && items[key] !== node) return;
+      off(false); if (d && d.error === 'gone') return end('이미 답글이 달려 있어요.', 1);
+      q.textContent = '이렇게 달까요?'; set(d && d.draft || x.basic); if (!d || !d.draft) say('지금은 새로 쓰지 못해서 기본 답글을 넣었어요. 확인하고 고쳐 주세요.');
+      down();
+    }
+    ta.addEventListener('input', function () { fit(ta); reset(); say(''); });
+    a.append(go, fix, alt, skip); cp.append(q, vw, ta, st); node.col.append(wt(top, at), cp, a); node.txt = rep ? '게스트 후기에 답글을 달까요?' : '게스트 후기를 올릴까요?'; put(key, node); lay();
+    if (rep) write(); else { q.textContent = '이렇게 올릴까요?'; set(x.drafts[0]); } down();
   }
 
   /* ── 담당자가 갖고 있는 자료. 실제 예약·가격·청소 기록에서 읽기만 한다 ── */
@@ -439,7 +499,7 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=13', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=14', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000);
