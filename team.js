@@ -103,7 +103,7 @@
   function frame() {
     app.textContent = ''; cards = {}; items = {}; lines = {}; rows = {}; seen = null; sig = ''; cur = '';
     var w = el('div', SOLO ? 'fr solo' : 'fr'), L = el('nav', 'list'), R = el('section', 'room');
-    L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); var lg = el('img'), h1 = el('h1'); lg.src = 'team-logo.png'; lg.alt = ''; lg.width = lg.height = 38; h1.append(lg, '스테이벗'); hd.append(h1, btn('작은 창', 'small win', mini)); listBox = el('div', 'pg'); var pg = el('div', 'lc'); pg.append(hd, finder(), listBox, foundBox); L.append(pg);
+    L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); var lg = el('img'), h1 = el('h1'); lg.src = 'team-logo.png?v=2'; lg.alt = ''; lg.width = lg.height = 38; h1.append(lg, '스테이벗'); hd.append(h1, btn('작은 창', 'small win', mini)); listBox = el('div', 'pg'); var pg = el('div', 'lc'); pg.append(hd, finder(), listBox, foundBox); L.append(pg);
     Object.keys(TEAM).forEach(function (k) {
       var b = btn('', 'rw ' + k, function () { if (!TOUCH && (pip || narrow()) && pop(k)) return; go2(k); }), x = el('span', 'tx'), a = el('span', 'l1'), c = el('span', 'l2'), o = rows[k] = { b: b, last: el('span', 'last', k === 'chan' ? '지금 답할 손님이 없어요' : '아직 연락이 없어요'), time: el('time'), n: el('span', 'n') }; o.n.hidden = true;
       a.append(el('b', '', TEAM[k]), k === 'chan' ? el('span', 'mem', String(GUEST.length)) : '', k === 'chan' ? ico('pin') : '', o.time); c.append(o.last, o.n); x.append(a, c); b.append(face(k), x); listBox.append(b); lines[k] = el('div', 'line');
@@ -743,7 +743,7 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=24', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=25', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000); pip.document.addEventListener('visibilitychange', function () { if (pip && !pip.document.hidden) tick(); }); count();
