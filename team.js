@@ -212,7 +212,7 @@
     q.forEach(function (x) { if (!NAME[x.team]) return;
       if (!items['q' + x.id]) { var m = el('section', 'say me'), c = el('div', 'col'); m.at = x.created_at; m.team = rm(x.team); m.sub = x.team; m.txt = x.body; var y = wt(bub(x.body), x.created_at); m.one = el('b', 'one', '1'); m.one.title = '팀이 아직 안 읽었어요'; y.lastChild.prepend(m.one, '\n'); c.append(y); m.append(c); put('q' + x.id, m); }
       items['q' + x.id].one.hidden = !!x.reply;
-      if (x.reply && !items['a' + x.id]) { var a = from(x.team, x.replied_at || x.created_at); a.txt = x.reply; a.said = 1; a.col.append(wt(bub(x.reply), a.at)); wkShow(a, x); put('a' + x.id, a); }
+      if (x.reply && !items['a' + x.id]) { var a = from(x.team, x.replied_at || x.created_at); a.txt = x.reply; a.said = 1; a.col.append(wt(bub(pcLive(x) ? x.reply.split('\n\n').filter(function (_, i) { return i !== 1; }).join('\n') : x.reply), a.at)); wkShow(a, x); shShow(a, x); pcShow(a, x); put('a' + x.id, a); }
     });
     p.forEach(function (x) { if (items['p' + x.id]) return; var a = from(x.team, x.created_at); if (!first1) a.classList.add('new'); a.txt = x.body; a.said = 1; a.col.append(wt(bub(x.body), x.created_at)); put('p' + x.id, a); });
     lay(); if (was) down(); if (fresh) ding();
@@ -236,11 +236,24 @@
     var mon = new Date(d).toISOString().slice(0, 10);
     m[3].split('\n\n')[0].split('\n').forEach(function (name) { a.col.append(wkOne(name, mon)); });
   }
-  function wkOne(name, mon) {
-    var box = el('div', 'wkc'), im = el('img'), bs = el('div', 'a'), st = el('p', 'st', '카드 그리는 중'), file = '주간청소_' + name + '_' + mon.replace(/-/g, '') + '.png', touch = matchMedia('(hover:none)').matches;
-    im.alt = name + ' 주간 청소 카드'; im.hidden = true; bs.hidden = true; st.setAttribute('role', 'status'); box.append(im, bs, st);
-    // 누를 때마다 새로 그린다. 그사이 배정이 바뀌었어도 옛 카드가 나가지 않게
-    async function draw() { var c = await wkDraw(name, mon), was = near(); if (!c) { im.hidden = bs.hidden = true; st.className = 'st'; st.textContent = '지금은 이 주에 잡힌 청소가 없어요.'; throw 1; } im.style.width = c.width / 3 + 'px'; im.src = c.toDataURL('image/png'); im.hidden = bs.hidden = false; st.textContent = ''; if (was) requestAnimationFrame(down); return c; }
+  function wkOne(name, mon) { return pic(name + ' 주간 청소 카드', '주간청소_' + name + '_' + mon.replace(/-/g, ''), function () { return wkDraw(name, mon); }, '지금은 이 주에 잡힌 청소가 없어요.'); }
+
+  /* ── 매출표·가격표·예약표: 서버가 정한 첫 줄을 보고 표 그림을 붙인다. 그 밖의 답은 이미지로 달라고 했을 때만 글 그대로 그림에 담는다 ── */
+  var SHCH = { '에어비앤비': 'airbnb', '부킹닷컴': 'booking', '아고다': 'agoda', '익스피디아': 'expedia' };
+  function shShow(a, x) {
+    if (!window.sheetCard) return; var iso = function (y, m, d) { return y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0'); }, m, k, f, t, ch, nm;
+    if (m = /^(\d{4})년 (\d+)월 (?:(\S+) )?매출표예요\./.exec(x.reply)) { k = 'sales'; f = iso(m[1], m[2], 1); t = new Date(Date.UTC(m[1], m[2], 0)).toISOString().slice(0, 10); ch = m[3]; nm = '매출표'; }
+    else if (m = /^(?:(\S+) )?(가격|예약)표예요\. \((\d{4})\/(\d+)\/(\d+) ~ (\d{4})\/(\d+)\/(\d+)\)/.exec(x.reply)) { k = m[2] === '가격' ? 'price' : 'book'; f = iso(m[3], m[4], m[5]); t = iso(m[6], m[7], m[8]); ch = m[1]; nm = m[2] + '표'; }
+    if (k) return a.col.append(pic((ch ? ch + ' ' : '') + nm, nm + '_' + (ch ? ch + '_' : '') + f.replace(/-/g, ''), async function () { var q = await db.rpc('owner_sheet', { p_kind: k, p_from: f, p_to: t, p_ch: SHCH[ch] || null }); if (q.error) throw 0; return q.data ? window.sheetCard(q.data) : null; }, k === 'price' ? '이 날짜의 가격은 이제 볼 수 없어요. 가격표를 다시 달라고 해 주세요.' : '지금은 이 기간에 예약이 없어요.'));
+    if (/ 주 청소 카드예요\. \(/.test(x.reply) || x.reply.indexOf('후기를 가져올게요') === 0 || !/(이미지|그림|카드|캡[쳐처]).{0,8}(줘|달라|주세|주라|만들|보내|뽑|보여)|(이미지|그림)로?$/.test(x.body.replace(/[\s.!?~]/g, ''))) return;
+    var at = x.replied_at || x.created_at, dt = new Date(Date.parse(at) + 324e5).toISOString().slice(0, 10); a.col.append(pic('답변 이미지', '답변_' + dt.replace(/-/g, ''), function () { return window.textCard(NAME[x.team].replace(/^.*\((.+)\)$/, '$1'), md(dt), x.reply); }, ''));
+  }
+  // 그림 하나와 복사·저장 버튼. make 가 null 을 주면 none 을 보여 준다
+  function pic(alt, file, make, none) {
+    var box = el('div', 'wkc'), im = el('img'), bs = el('div', 'a'), st = el('p', 'st', '그림 그리는 중'), touch = matchMedia('(hover:none)').matches;
+    file += '.png'; im.alt = alt; im.hidden = true; bs.hidden = true; st.setAttribute('role', 'status'); box.append(im, bs, st);
+    // 누를 때마다 새로 그린다. 그사이 배정이나 숫자가 바뀌었어도 옛 그림이 나가지 않게
+    async function draw() { var c = await make(), was = near(); if (!c) { im.hidden = bs.hidden = true; st.className = 'st'; st.textContent = none; throw 1; } im.style.width = c.width / 3 + 'px'; im.src = c.toDataURL('image/png'); im.hidden = bs.hidden = false; st.textContent = ''; if (was) requestAnimationFrame(down); return c; }
     async function blob() { var c = await draw(); return new Promise(function (ok, no) { c.toBlob(function (b) { b ? ok(b) : no(0); }, 'image/png'); }); }
     function say(t, bad) { st.className = 'st' + (bad ? ' bad' : ''); st.textContent = t; if (st.isConnected && app.contains(st)) st.scrollIntoView({ block: 'nearest' }); }
     function run(f, bad) { return async function () { try { await f(); } catch (e) { if (e !== 1 && !(e && e.name === 'AbortError')) say(bad, true); } }; }
@@ -251,8 +264,55 @@
       if (touch && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] });
       var u = URL.createObjectURL(b), l = document.createElement('a'); l.href = u; l.download = file; document.body.append(l); l.click(); l.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 6e4); say('저장했어요.');
     }, '저장하지 못했어요. 그림을 길게 눌러 저장해 주세요.')));
-    draw().catch(function (e) { if (e !== 1) say('카드를 그리지 못했어요. 새로고침해 주세요.', true); });
+    draw().catch(function (e) { if (e !== 1) say('그림을 그리지 못했어요. 새로고침해 주세요.', true); });
     return box;
+  }
+
+  /* ── 가격 바꾸기(김미영 팀장 방만): 서버나 팀장이 「가격을 이렇게 바꿀까요?」라고 답하면 바꾸기 칸을 붙인다.
+     두 번 눌러야 나간다. 한도와 권한은 서버(cms-apply)가 다시 확인한다 ── */
+  var PCERR = { locked: '가격을 바꿀 권한이 확인되지 않았어요. 나갔다가 다시 로그인해 주세요.', refused: '채널이 받지 않았어요. 가격은 그대로예요.', changed: '그사이 가격이 바뀌었어요. 다시 말씀해 주세요.', floor: '7만 원보다 낮게는 바꿀 수 없어요.', step: '한 번에 30%까지만 바꿀 수 있어요.', same: '지금과 같은 가격이에요.', no_price: '가격을 읽지 못했어요. 잠시 뒤에 다시 해 주세요.', not_open: '판매가 닫힌 날이에요.' };
+  function pcIs(x) { return x.team === 'cms' && /^가격을 이렇게 바꿀까요\?\n\n\d/.test(x.reply); }
+  function pcLive(x) { return pcIs(x) && Date.now() - Date.parse(x.replied_at || x.created_at) < 36e5; } // 칸에 같은 내용이 나오므로 말풍선에서는 목록을 뺀다
+  function pcShow(a, x) {
+    if (!pcIs(x)) return;
+    var at = Date.parse(x.replied_at || x.created_at), L = [], y = +kst().slice(0, 4), t = kst();
+    x.reply.split('\n').slice(2).some(function (s) { var m = /^(\d{1,2})\/(\d{1,2})(?:\([^)]*\))? (\d{3})호(?: (?:([\d,]+)원|([+-]\d{1,2})%))?$/.exec(s.trim()); if (!m) return true; var d = y + '-' + m[1].padStart(2, '0') + '-' + m[2].padStart(2, '0'); if (d < shift(t.slice(0, 7), -6)) d = y + 1 + d.slice(4); L.push({ d: d, room: m[3], to: m[4] ? +m[4].replace(/,/g, '') : 0, pct: +m[5] || 0 }); return L.length === 12; });
+    if (!L.length) return; var box = el('div', 'b asg pc'), st = el('p', 'st', '지금 가격을 읽는 중'); st.setAttribute('role', 'status'); box.append(st); a.col.append(box);
+    if (!pcLive(x)) { st.textContent = '1시간이 지난 제안이에요. 바꾸려면 다시 말씀해 주세요.'; return; }
+    function say(s, bad) { st.className = 'st' + (bad ? ' bad' : ''); st.textContent = s; }
+    db.rpc('owner_prices', { p_since: new Date(at).toISOString() }).then(function (q) {
+      if (q.error || !q.data) throw 0; var was = near(), R = [], sure = false, busy = false;
+      L.forEach(function (c) {
+        var o = q.data.filter(function (z) { return z.d === c.d && z.room === c.room; })[0], r = el('div', 'pr'), n = el('span', 'pn'), h = wd(c.d) + ' ' + c.room + '호'; n.append(el('b', '', h)); r.append(n); box.insertBefore(r, st);
+        if (!o || !o.open || !o.now) return n.append(el('span', '', o && !o.open ? '이미 팔렸어요' : '가격을 읽지 못했어요'));
+        if (o.changed) return n.append(el('span', '', '이미 바꿨어요. 지금 ' + won(o.now)));
+        var i = el('input'), w = el('p', 'st'), e = { d: c.d, room: c.room, now: o.now, floor: o.floor, i: i, w: w, h: h }; i.inputMode = 'numeric'; i.autocomplete = 'off'; i.setAttribute('aria-label', h + ' 바꿀 금액');
+        i.value = (c.to || (c.pct ? Math.round(o.now * (100 + c.pct) / 1e4) * 100 : o.now)).toLocaleString('ko-KR'); n.append(el('span', '', '지금 ' + won(o.now))); r.append(i, el('span', 'u', '원'), w); i.addEventListener('input', calc); i.addEventListener('blur', function () { if (val(e)) i.value = val(e).toLocaleString('ko-KR'); }); R.push(e);
+      });
+      if (!R.length) { say('바꿀 빈방이 없어요.'); if (was) down(); return; }
+      var go = btn('바꾸기', 'pri', press), no = btn('아니요', '', calc), bs = el('div', 'a'); no.hidden = true; bs.append(go, no); box.append(bs); box.append(st);
+      function val(e) { return +e.i.value.replace(/[^\d]/g, ''); }
+      function bad(e) { var v = val(e); return v < 7e4 ? PCERR.floor : Math.abs(v / e.now - 1) > 0.3 ? PCERR.step : ''; }
+      function pick() { return R.filter(function (e) { return !e.done && val(e) !== e.now; }); }
+      function calc() {
+        sure = false; no.hidden = true; go.textContent = '바꾸기'; var B = 0; R.forEach(function (e) { if (e.done) return; var b = bad(e), v = val(e); if (b && v !== e.now) B++; e.w.className = 'st' + (b && v !== e.now ? ' bad' : ''); e.w.textContent = v === e.now ? '' : b || (v < e.floor ? '최저가 ' + won(e.floor) + '보다 낮아요. 바꿀 수는 있어요.' : ''); });
+        var n = pick().length; go.disabled = !n || !!B; say(n ? '손님이 내는 1박 금액이에요. 네 채널에 같은 비율로 바뀌어요.' : '바꿀 금액을 적어 주세요.');
+      }
+      async function press() {
+        if (busy) return; var P = pick(); if (!P.length) return;
+        if (!sure) { sure = true; no.hidden = false; go.textContent = '네, 바꿔 주세요'; say(P.length === 1 ? P[0].h + ' 가격을 ' + won(P[0].now) + '에서 ' + won(val(P[0])) + '으로 바꿔요. 바로 판매 가격에 들어가요.' : P.length + '칸을 바꿔요. 바로 판매 가격에 들어가요.'); if (near()) down(); return; }
+        busy = true; bs.hidden = true; R.forEach(function (e) { e.i.disabled = true; }); var ok = 0, stop = false;
+        for (var k = 0; k < P.length && !stop; k++) {
+          var e = P[k], z = null; say((P.length > 1 ? k + 1 + '/' + P.length + ' ' : '') + '채널에 넣고 확인하는 중이에요. 한 칸에 20초쯤 걸려요.'); e.w.className = 'st'; e.w.textContent = '바꾸는 중';
+          try { var u = await db.functions.invoke('cms-apply', { body: { from: 'team', date: e.d, room: e.room, guest: val(e), guest_now: e.now } }); z = u.data; if (u.error) z = u.error.context && u.error.context.json ? await u.error.context.json() : null; } catch (err) { z = null; }
+          if (z && z.sent && !z.sent.length) z = { error: 'refused' }; e.done = true; var good = z && z.ok; if (good) ok++;
+          e.w.className = 'st' + (good ? '' : ' bad'); e.w.textContent = good ? '바꿨어요. 네 채널에서 확인했어요.' + (z.logged === false ? ' 기록은 남지 않았어요.' : '') : !z ? '결과를 받지 못했어요. 가격표를 다시 확인해 주세요.' : z.error ? PCERR[z.error] || '바꾸지 못했어요. 잠시 뒤에 다시 해 주세요.' : z.failed && z.failed.length ? '일부 채널에는 들어가지 않았어요. 가격을 다시 확인해 주세요.' : '보냈는데 아직 새 가격이 안 보여요. 몇 분 뒤에 확인해 주세요.';
+          if (!z || z.error === 'locked' || z.error === 'refused') stop = true;
+        }
+        busy = false; say(ok === P.length ? (ok > 1 ? ok + '칸 모두 바꿨어요.' : '') : ok + '칸 바꿨고 ' + (P.length - ok) + '칸은 확인이 필요해요.', ok !== P.length); if (near()) down();
+      }
+      calc(); if (was) down();
+    }).catch(function () { say('지금 가격을 읽지 못했어요. 새로고침해 주세요.', true); });
   }
 
   /* ── 에어비앤비 후기와 답글, 부킹닷컴 답글: 사장님이 말하면 하나씩 보여 주고, 올리기를 두 번 눌러야 올라간다 ── */
@@ -413,9 +473,9 @@
     if (!F.p) return false; var t = kst(), keep = {}, fresh = false;
     function say(k, at, x) { at = Math.min(Date.parse(at), Date.now()); keep[k] = 1; fresh = auto(k, 'cms', items[k] ? items[k].at : new Date(at).toISOString(), x) || fresh; }
     var low = F.p.rows.filter(function (x) { return x.why === 'floor'; });
-    if (low.length) say('gf' + t, t + 'T09:10:00+09:00', '오늘 방이 비어 있는데 이미 최저가예요.\n' + low.map(function (x) { return x.room + '호 ' + won(x.now); }).join('\n') + '\n\n더 내려서라도 팔까요? 내리려면 CMS에서 가격을 바꿔 주세요.');
+    if (low.length) say('gf' + t, t + 'T09:10:00+09:00', '오늘 방이 비어 있는데 이미 최저가예요.\n' + low.map(function (x) { return x.room + '호 ' + won(x.now); }).join('\n') + '\n\n더 내려서라도 팔까요? "오늘 빈방 10% 내려줘"처럼 말씀해 주세요.');
     F.p.rows.forEach(function (x) { if (x.why === 'floor') return;
-      say('gm' + x.d + x.room, new Date(Date.parse(x.d + 'T09:00:00+09:00') - 4 * 864e5).toISOString(), wd(x.d) + ' ' + x.room + '호가 아직 비어 있어요.\n지금 ' + won(x.now) + '이고, ' + (x.why === 'mine' ? '직접 정하신 가격이라' : '직접 정하기로 한 날이라') + ' 자동으로 내려가지 않아요.\n\n그대로 둘까요? 내리려면 CMS에서 바꿔 주세요.'); });
+      say('gm' + x.d + x.room, new Date(Date.parse(x.d + 'T09:00:00+09:00') - 4 * 864e5).toISOString(), wd(x.d) + ' ' + x.room + '호가 아직 비어 있어요.\n지금 ' + won(x.now) + '이고, ' + (x.why === 'mine' ? '직접 정하신 가격이라' : '직접 정하기로 한 날이라') + ' 자동으로 내려가지 않아요.\n\n그대로 둘까요? "' + md(x.d) + ' ' + x.room + '호 10% 내려줘"처럼 말씀하시면 바꿀 수 있어요.'); });
     if (F.p.auto_on && F.p.last_ok && Date.now() - Date.parse(F.p.last_ok) > 3 * 36e5) say('gs' + F.p.last_ok, new Date(Date.parse(F.p.last_ok) + 3 * 36e5).toISOString(), '3시간 넘게 가격을 읽지 못했어요. 그동안 자동 가격 조정이 멈춰요.\n\nCMS를 확인해 주세요.');
     Object.keys(items).forEach(function (k) { if (/^g[fms]\d/.test(k) && !keep[k]) drop(k); });
     return fresh;
@@ -542,7 +602,7 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=18', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=19', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000);

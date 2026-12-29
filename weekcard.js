@@ -256,6 +256,7 @@ function renderWeekCardCanvas_(staffName, monDs){
 }
 
 /* 실장님 이름, 그 주 월요일(YYYY-MM-DD), 청소 목록, 실장님 목록 → 그림 */
+window.wkLogo = wkLoadLogo_;
 window.weekCard = async function (name, mon, tasks, staff) {
   await wkLoadLogo_();
   cachedStaff = staff || []; cleaningTasksByDate = {};
