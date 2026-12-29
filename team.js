@@ -106,7 +106,7 @@
     sift = ''; sifts.setAttribute('role', 'group'); sifts.setAttribute('aria-label', '대화 골라 보기'); [['', '전체'], ['1', '안읽음']].forEach(function (d) { var b = btn(d[1], '', function () { sift = d[0]; [].forEach.call(sifts.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); count(); }); b.setAttribute('aria-pressed', String(!d[0])); sifts.append(b); }); L.append(pg);
     Object.keys(TEAM).forEach(function (k) {
       var b = btn('', 'rw ' + k, function () { go2(k); }), x = el('span', 'tx'), a = el('span', 'l1'), c = el('span', 'l2'), o = rows[k] = { b: b, last: el('span', 'last', k === 'chan' ? '지금 답할 손님이 없어요' : '아직 연락이 없어요'), time: el('time'), n: el('span', 'n') }; o.n.hidden = true;
-      a.append(el('b', '', TEAM[k]), k === 'chan' ? el('span', 'mem', String(GUEST.length)) : '', k === 'chan' ? ico('pin') : '', o.time); c.append(o.last, o.n); x.append(a, c); b.append(face(k), x); listBox.append(b); lines[k] = el('div', 'line');
+      a.append(el('b', '', TEAM[k]), k === 'chan' ? el('span', 'mem', String(GUEST.length)) : '', o.time); c.append(o.last, o.n); x.append(a, c); b.append(face(k), x); listBox.append(b); lines[k] = el('div', 'line');
     });
     // 오른쪽 위 점 세 개: 작은 창, 알림, 소리, 로그아웃
     function menu(on) { mm.hidden = !on; mb.setAttribute('aria-expanded', String(on)); }
@@ -212,8 +212,8 @@
       o.n.textContent = c; o.n.hidden = !c; o.b.setAttribute('aria-label', TEAM[k] + ' 채팅 열기' + (c ? ', 새 연락 ' + c + '개' : '')); o.b.hidden = !!sift && !c; all += c;
     });
     none0.hidden = !sift || !!all || !!findIn.value.trim();
-    // 채널운영팀은 항상 맨 위, 나머지는 카톡처럼 최근 연락이 온 방이 위로
-    Object.keys(rows).sort(function (a, b) { return (b === 'chan') - (a === 'chan') || rows[b].at - rows[a].at; }).forEach(function (k, i) { var n = rows[k].b; if (listBox.children[i] !== n) listBox.insertBefore(n, listBox.children[i] || null); });
+    // 카톡처럼 최근 연락이 온 방이 위로
+    Object.keys(rows).sort(function (a, b) { return rows[b].at - rows[a].at; }).forEach(function (k, i) { var n = rows[k].b; if (listBox.children[i] !== n) listBox.insertBefore(n, listBox.children[i] || null); });
     return all;
   }
   function down() { body.scrollTop = body.scrollHeight; }
