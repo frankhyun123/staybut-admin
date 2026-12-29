@@ -211,32 +211,34 @@
     p.forEach(function (x) { if (items['p' + x.id]) return; var a = from(x.team, x.created_at); if (!first1) a.classList.add('new'); a.txt = x.body; a.said = 1; a.col.append(wt(bub(x.body), x.created_at)); put('p' + x.id, a); });
     lay(); if (was) down(); if (fresh) ding();
     // 후기를 가져오겠다고 답했으면(서버가 정한 말) 후기 카드를 만든다. 예전 대화는 다시 하지 않는다
-    q.forEach(function (x) { if (x.reply && x.reply.indexOf('후기를 가져올게요') === 0 && !rvAsk[x.id]) { rvAsk[x.id] = 1; if (Date.now() - Date.parse(x.created_at) < 6e4) reviews(/답글|답변/.test(x.body) ? 'reply' : /게스트\s*후기|쓸|써|쓰|남/.test(x.body) ? 'review' : ''); } });
+    q.forEach(function (x) { if (x.reply && x.reply.indexOf('후기를 가져올게요') === 0 && !rvAsk[x.id]) { rvAsk[x.id] = 1; if (Date.now() - Date.parse(x.created_at) < 6e4) reviews(/답글|답변/.test(x.body) ? 'reply' : /게스트\s*후기|쓸|써|쓰|남/.test(x.body) ? 'review' : '', /부킹/.test(x.body) ? 'book' : /에어/.test(x.body) ? 'air' : x.team === 'book' || x.team === 'air' ? x.team : ''); } });
   }
 
-  /* ── 에어비앤비 후기: 사장님이 말하면 하나씩 보여 주고, 올리기를 두 번 눌러야 올라간다 ── */
-  var rvAsk = {}, rvList = [], rvRun = 0;
-  var RVERR = { link: '링크와 연락처는 올릴 수 없어요. 빼고 다시 올려 주세요.', mark: '별표(*) 같은 기호는 그대로 보여요. 빼고 다시 올려 주세요.', too_long: '1,000자 이하로 줄여 주세요.', empty: '올릴 글을 적어 주세요.', locked: '올릴 권한이 없는 계정이에요.', failed: '에어비앤비가 받지 않았어요. 에어비앤비 앱에서 직접 올려 주세요.', read_failed: '후기를 확인하지 못해서 올리지 않았어요. 잠시 뒤에 다시 해 주세요.' };
+  /* ── 에어비앤비 후기와 답글, 부킹닷컴 답글: 사장님이 말하면 하나씩 보여 주고, 올리기를 두 번 눌러야 올라간다 ── */
+  var rvAsk = {}, rvList = [], rvRun = 0, RVCH = { air: '에어비앤비', book: '부킹닷컴' };
+  var RVERR = { link: '링크와 연락처는 올릴 수 없어요. 빼고 다시 올려 주세요.', mark: '별표(*) 같은 기호는 그대로 보여요. 빼고 다시 올려 주세요.', too_long: '1,000자 이하로 줄여 주세요.', empty: '올릴 글을 적어 주세요.', locked: '올릴 권한이 없는 계정이에요.', read_failed: '후기를 확인하지 못해서 올리지 않았어요. 잠시 뒤에 다시 해 주세요.' };
   async function rv(b) { try { var q = await db.functions.invoke('hostex-review', { body: b }); if (!q.error) return q.data; return q.error.context && q.error.context.json ? await q.error.context.json().catch(function () { return null; }) : null; } catch (e) { return null; } }
-  function rvSay(t) { var at = new Date().toISOString(), a = from('air', at); a.txt = t; a.col.append(wt(bub(t), at)); put('w' + at + Math.random(), a); lay(); down(); }
-  async function reviews(want) {
-    var me = ++rvRun, d = await rv({ action: 'list' }); if (me !== rvRun) return;
-    if (!d || !d.list) return rvSay('후기를 가져오지 못했어요. 잠시 뒤에 다시 말씀해 주세요.');
+  function rvSay(t, who) { var at = new Date().toISOString(), a = from(who || 'air', at); a.txt = t; a.col.append(wt(bub(t), at)); put('w' + at + Math.random(), a); lay(); down(); }
+  async function reviews(want, ch) {
+    var who = ch || 'air', me = ++rvRun, d = await rv({ action: 'list' }); if (me !== rvRun) return;
+    if (!d || !d.list) return rvSay('후기를 가져오지 못했어요. 잠시 뒤에 다시 말씀해 주세요.', who);
     Object.keys(items).forEach(function (k) { if (/^wc/.test(k) && !items[k].kept) drop(k); });
-    var n = function (k) { return d.list.filter(function (x) { return x.kind === k; }).length; }, L = d.list.filter(function (x) { return !want || x.kind === want; }), w = n('review'), y = n('reply');
+    // 부킹닷컴은 게스트에게 후기를 쓰는 기능이 없어서, 후기를 써 달라고 해도 답글을 보여 준다
+    var A = d.list.filter(function (x) { return !ch || (x.ch || 'air') === ch; }), note = ch === 'book' && want === 'review' ? '부킹닷컴은 게스트에게 후기를 쓰는 기능이 없어요. 답글만 달 수 있어요.\n' : ''; if (ch === 'book') want = 'reply';
+    var n = function (k) { return A.filter(function (x) { return x.kind === k; }).length; }, L = A.filter(function (x) { return !want || x.kind === want; }), w = n('review'), y = n('reply');
     var other = want === 'reply' && w ? '\n게스트에게 쓸 후기는 ' + w + '개 있어요. "후기 써줘"라고 하시면 보여 드릴게요.' : want === 'review' && y ? '\n답글을 안 단 후기는 ' + y + '개 있어요. "후기 답글 달아줘"라고 하시면 보여 드릴게요.' : '';
-    if (!L.length) return rvSay((want === 'reply' ? '답글을 안 단 후기가 없어요. 다 달았어요.' : want === 'review' ? '게스트에게 쓸 후기가 없어요. 다 썼어요.' : '쓸 후기도, 답글을 달 후기도 없어요. 다 했어요.') + other);
-    rvSay((want !== 'reply' && w ? '게스트에게 쓸 후기가 ' + w + '개 있어요. ' : '') + (want !== 'review' && y ? '답글을 달 후기가 ' + y + '개 있어요. ' : '') + (L.length > 1 ? '하나씩 보여 드릴게요.' : '이거예요.') + other);
+    if (!L.length) return rvSay(note + (ch === 'book' ? '지금 답글을 달 부킹닷컴 후기가 없어요.' : want === 'reply' ? '답글을 안 단 후기가 없어요. 다 달았어요.' : want === 'review' ? '게스트에게 쓸 후기가 없어요. 다 썼어요.' : '쓸 후기도, 답글을 달 후기도 없어요. 다 했어요.') + other, who);
+    rvSay(note + (want !== 'reply' && w ? '게스트에게 쓸 후기가 ' + w + '개 있어요. ' : '') + (want !== 'review' && y ? '답글을 달 후기가 ' + y + '개 있어요. ' : '') + (L.length > 1 ? '하나씩 보여 드릴게요.' : '이거예요.') + other, who);
     rvList = L; rvNext();
   }
   function rvNext() { var x = rvList.shift(); if (x) rvCard(x); }
   function rvCard(x) {
-    var at = new Date().toISOString(), node = from('air', at), key = 'wc' + x.kind + x.code, rep = x.kind === 'reply', sure = '', lock = false, i = 0, id = null, had = rvList.length;
+    var who = RVCH[x.ch] ? x.ch : 'air', site = RVCH[who], at = new Date().toISOString(), node = from(who, at), key = 'wc' + x.kind + x.code, rep = x.kind === 'reply', sure = '', lock = false, i = 0, id = null, had = rvList.length;
     var top = el('div', 'b ask1'), cp = el('div', 'b cp'), a = el('div', 'a'), st = el('p', 'st'), vw = el('p', 'vw'), ta = el('textarea'), q = el('p', 'q'), nights = Math.round((Date.parse(x.out) - Date.parse(x['in'])) / 864e5);
     st.setAttribute('role', 'status'); ta.maxLength = 1000; ta.setAttribute('aria-label', rep ? '답글' : '게스트 후기');
     top.append(el('b', '', (x.room ? x.room + '호 ' : '') + (rep ? '게스트가 남긴 후기' : '게스트에게 후기 쓰기')), el('p', 's', md(x['in']) + ' ~ ' + md(x.out) + ' · ' + nights + '박' + (rep ? '' : x.left <= 1 ? ' · 오늘까지 쓸 수 있어요' : ' · ' + (x.left - 1) + '일 더 쓸 수 있어요')));
     if (rep) {
-      var bx = el('div', 'box'), g = el('div', 'msg', '★ ' + x.score + (x.text ? '\n' + x.text : '\n(글 없이 별점만 남겼어요)')); bx.append(g);
+      var bx = el('div', 'box'), g = el('div', 'msg', '★ ' + x.score + (who === 'book' ? ' (5점 만점)' : '') + (x.text ? '\n' + x.text : '\n(글 없이 별점만 남겼어요)')); bx.append(g);
       if (x.text && !ko(x.text)) tr(x.text, 'KO').then(function (t) { g.append(el('small', '', t.text)); }, function () {});
       if (x.secret) { var h = el('div', 'msg', '사장님께만 남긴 말\n' + x.secret); h.append(el('small', '', '다른 사람은 못 봐요. 답글에 쓰지 마세요.')); bx.append(h); }
       top.append(bx);
@@ -246,20 +248,20 @@
     function set(t) { ta.value = t; vw.textContent = t; ta.dataset.mine = ''; reset(); say(''); }
     function edit(on) { cp.classList.toggle('edit', on); fix.hidden = on; if (on) fit(ta); }
     function off(v) { ta.disabled = go.disabled = alt.disabled = skip.disabled = fix.disabled = v; }
-    function end(t, bad) { a.hidden = true; node.kept = 1; cp.classList.remove('edit'); vw.textContent = ta.value.trim(); say(t, bad ? 'bad' : ''); if (rvList.length) rvNext(); else if (had && !bad) rvSay('다 봤어요.'); }
+    function end(t, bad) { a.hidden = true; node.kept = 1; cp.classList.remove('edit'); vw.textContent = ta.value.trim(); say(t, bad ? 'bad' : ''); if (rvList.length) rvNext(); else if (had && !bad) rvSay('다 봤어요.', who); }
     var go = btn('올리기', 'pri', async function () {
       var t = ta.value.trim(); if (lock) return;
       if (t.length < 5) { say(RVERR.empty, 'bad'); return; }
-      if (sure !== t) { sure = t; go.textContent = '정말 올리기'; say('에어비앤비에 바로 공개돼요. 올린 뒤에는 여기서 지울 수 없어요.'); a.scrollIntoView({ block: 'nearest' }); return; }
+      if (sure !== t) { sure = t; go.textContent = '정말 올리기'; say(site + '에 바로 공개돼요. 올린 뒤에는 여기서 지울 수 없어요.'); a.scrollIntoView({ block: 'nearest' }); return; }
       lock = true; off(true); go.textContent = '올리는 중'; say(''); id = id || uid();
       var r = await rv({ action: 'post', id: id, code: x.code, kind: x.kind, text: t });
-      if (r && r.status === 'sent') { q.textContent = rep ? '올린 답글' : '올린 후기'; rvSay('올렸습니다. 확인 감사드립니다.\n에어비앤비에 보이기까지 시간이 조금 소요될 수 있습니다.'); return end(''); }
+      if (r && r.status === 'sent') { q.textContent = rep ? '올린 답글' : '올린 후기'; rvSay('올렸습니다. 확인 감사드립니다.\n' + site + '에 보이기까지 시간이 조금 소요될 수 있습니다.', who); return end(''); }
       if (r && r.error === 'gone') return end('이미 올렸거나 기한이 지나서 올리지 않았어요.', 1);
-      if (!r || r.status === 'unknown') return end('올라갔는지 확인하지 못했어요. 에어비앤비 앱에서 확인해 주세요.', 1);
-      id = null; lock = false; off(false); reset(); say(RVERR[r.error] || RVERR[r.status] || '올리지 못했어요. 잠시 뒤에 다시 해 주세요.', 'bad');
+      if (!r || r.status === 'unknown') return end('올라갔는지 확인하지 못했어요. ' + site + '에서 확인해 주세요.', 1);
+      id = null; lock = false; off(false); reset(); say(RVERR[r.error] || (r.status === 'failed' ? site + '에 올리지 못했어요. ' + site + '에서 직접 올려 주세요.' : '') || '올리지 못했어요. 잠시 뒤에 다시 해 주세요.', 'bad');
     }), fix = btn('고치기', '', function () { edit(true); ta.focus(); }),
       alt = btn(rep ? '다시 써줘' : '다른 문구', '', function () { if (rep) write(); else { i = (i + 1) % x.drafts.length; set(x.drafts[i]); edit(false); } }),
-      skip = btn('건너뛰기', '', function () { drop(key); if (rvList.length) rvNext(); else rvSay('건너뛰었어요. 나중에 다시 말씀하시면 보여 드릴게요.'); });
+      skip = btn('건너뛰기', '', function () { drop(key); if (rvList.length) rvNext(); else rvSay('건너뛰었어요. 나중에 다시 말씀하시면 보여 드릴게요.', who); });
     async function write() {
       off(true); skip.disabled = false; edit(false); vw.textContent = ''; q.textContent = '답글을 쓰는 중이에요';
       var d = await rv({ action: 'draft', code: x.code }); if (!node.isConnected && items[key] !== node) return;
