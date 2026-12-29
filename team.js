@@ -745,11 +745,22 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 380, height: 600 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=30', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=31', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
-    pip.document.body.append(app); app.classList.add('inpip'); host.append(el('p', 'empty', '항상 위에 띄운 창으로 보고 있어요. 이 창은 닫지 말고 최소화해 두세요.'));
+    pip.document.body.append(app); app.classList.add('inpip'); grip(pip); host.append(el('p', 'empty', '항상 위에 띄운 창으로 보고 있어요. 이 창은 닫지 말고 최소화해 두세요.'));
     pip.setInterval(tick, 20000); pip.document.addEventListener('visibilitychange', function () { if (pip && !pip.document.hidden) tick(); }); count();
     pip.addEventListener('pagehide', function () { host.textContent = ''; host.append(app); app.classList.remove('inpip'); pip = null; });
+  }
+  // 띄운 창의 오른쪽 아래 모서리를 끌면 크기가 바뀐다. 크롬은 한 번 누를 때 한 번만 바꿔 줘서, 끄는 동안은 테두리로 보여 주고 놓을 때 바꾼다
+  function grip(w) {
+    var g = el('div', 'grip'), b = el('div', 'gbox'), t = el('span'), s = null; b.hidden = true; b.append(t); g.title = '끌어서 크기 바꾸기'; w.document.body.append(b, g);
+    function size(e) { return [Math.max(260, Math.min(w.screen.availWidth, s.w + e.screenX - s.x)), Math.max(360, Math.min(w.screen.availHeight, s.h + e.screenY - s.y))].map(Math.round); }
+    function show(e) { var z = size(e); b.style.width = Math.min(s.iw, z[0] - s.w + s.iw) + 'px'; b.style.height = Math.min(s.ih, z[1] - s.h + s.ih) + 'px'; }
+    g.addEventListener('pointerdown', function (e) { if (e.button) return; try { g.setPointerCapture(e.pointerId); } catch (x) {} s = { x: e.screenX, y: e.screenY, w: w.outerWidth, h: w.outerHeight, iw: w.innerWidth, ih: w.innerHeight }; t.textContent = '놓으면 바뀌어요'; b.hidden = false; show(e); });
+    g.addEventListener('pointermove', function (e) { if (s) show(e); });
+    g.addEventListener('pointerup', function (e) { if (!s) return; var z = size(e), m = z[0] !== s.w || z[1] !== s.h; s = null; b.hidden = true; if (!m) return;
+      try { w.resizeTo(z[0], z[1]); } catch (x) { t.textContent = '조금 더 빨리 끌어 주세요'; b.style.width = b.style.height = '100%'; b.hidden = false; setTimeout(function () { if (!s) b.hidden = true; }, 2000); } });
+    g.addEventListener('pointercancel', function () { s = null; b.hidden = true; });
   }
   function ding() { if (mem('ibsound') === 'off') return;
     try { var A = window.AudioContext || window.webkitAudioContext, a = ding.a || (ding.a = new A()), o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.12, a.currentTime); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + .4); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + .4); } catch (e) {}

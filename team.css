@@ -141,3 +141,5 @@ textarea{display:block;width:100%;margin:8px 0;padding:10px 12px;border:1.5px so
 @media(max-width:1179px){.fr[data-info="1"] .side,.fr[data-info="1"][data-open=chan] .side{padding-top:calc(76px + env(safe-area-inset-top))}}
 .lt h1{font-size:18.5px;white-space:nowrap}.lt img{width:32px;height:32px}
 .hd .face.quad{display:flex}
+.grip{position:fixed;right:0;bottom:0;z-index:40;width:21px;height:21px;cursor:nwse-resize;touch-action:none;user-select:none}.grip::after{content:'';position:absolute;right:4px;bottom:4px;width:11px;height:11px;background:repeating-linear-gradient(135deg,#7d858f 0 1.5px,transparent 1.5px 4px);clip-path:polygon(100% 0,100% 100%,0 100%)}.grip:hover::after{filter:brightness(.6)}
+.gbox{position:fixed;left:0;top:0;z-index:39;display:grid;place-items:center;border:3px solid var(--blue);border-radius:10px;background:#ffffffa6;pointer-events:none}.gbox[hidden]{display:none}.gbox span{padding:8px 14px;border-radius:18px;background:#17191c;color:#fff;font-size:14px;font-weight:600}
