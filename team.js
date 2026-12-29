@@ -148,12 +148,14 @@
   function waiting(t, f) { return Object.keys(cards).filter(function (k) { return !cards[k].sent && cards[k].team === t && (!f || cards[k].sub === f); }); }
   function first(t, f) { return waiting(t, f).sort(function (a, b) { return Date.parse(cards[a].at) - Date.parse(cards[b].at); })[0]; }
   function count() { if (!pill) return; var n = waiting(cur, flt).length; pill.textContent = '답할 손님 ' + n + '명'; pill.hidden = !n; var N = badge(); document.title = (N ? '(' + N + ') ' : '') + '스테이벗 팀'; if (pip) pip.document.title = document.title; }
+  // 작은 창으로 볼 때는 뒤의 원래 탭이 가려져 있어도 읽은 것이다
+  function seeing() { return !(pip ? pip.document : document).hidden; }
   // 목록의 빨간 숫자: 답할 손님 수 + 안 읽은 말
   function badge() {
     var all = 0; Object.keys(rows).forEach(function (k) {
       var A = Object.keys(items).map(function (i) { return items[i]; }).filter(function (x) { return x.team === k; }).sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); }), z = A.filter(function (x) { return x.txt; }).pop(), o = rows[k];
       if (z) { o.last.textContent = z.txt; o.time.textContent = dayOf(z.at) === dayOf(Date.now()) ? hm(z.at) : md(new Date(Date.parse(z.at) + 324e5).toISOString()); }
-      if (k === cur && !flt && z && !document.hidden) mem('ibread:' + k, z.at);
+      var e = A[A.length - 1]; if (k === cur && !flt && e && seeing() && Date.parse(e.at) > readAt(k)) mem('ibread:' + k, e.at);
       o.at = z ? Date.parse(z.at) : 0; var rd = readAt(k), c = waiting(k).length; c += A.filter(function (x) { return x.said && Date.parse(x.at) > rd; }).length;
       o.n.textContent = c; o.n.hidden = !c; o.b.setAttribute('aria-label', TEAM[k] + ' 채팅 열기' + (c ? ', 새 연락 ' + c + '개' : '')); all += c;
     });
@@ -616,7 +618,7 @@
     var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=20', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
-    pip.setInterval(tick, 20000);
+    pip.setInterval(tick, 20000); pip.document.addEventListener('visibilitychange', function () { if (pip && !pip.document.hidden) tick(); }); count();
     pip.addEventListener('pagehide', function () { host.textContent = ''; host.append(app); pip = null; });
   }
   function ding() { if (mem('ibsound') === 'off') return;
