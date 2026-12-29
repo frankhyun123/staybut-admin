@@ -116,23 +116,28 @@
     side = el('aside', 'side');
     body = el('main', 'body');
     pill = btn('', 'pill', function () { var k = first(cur, flt); if (k) cards[k].node.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }); pill.hidden = true;
-    form = el('form', 'ask'); inp = el('input'); inp.maxLength = 1000; inp.enterKeyHint = 'send'; inp.addEventListener('input', warm);
+    form = el('form', 'ask'); inp = el('textarea'); inp.rows = 1; inp.maxLength = 1000; inp.addEventListener('input', function () { grow(); warm(); });
+    // 컴퓨터는 Enter로 보내고 Shift+Enter로 줄을 바꾼다. 휴대폰은 Enter가 줄 바꾸기. (한글을 쓰는 중에도 두 번 보내지 않게 글자가 들어가기 직전에 막는다)
+    var shift = false, touch = matchMedia('(pointer:coarse)').matches; inp.enterKeyHint = touch ? 'enter' : 'send'; inp.addEventListener('keydown', function (e) { shift = e.shiftKey; });
+    inp.addEventListener('beforeinput', function (e) { if (touch || shift || e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return; e.preventDefault(); form.requestSubmit(); });
     var s = el('button', '', '전송'); form.append(inp, s);
     form.addEventListener('submit', async function (e) {
       e.preventDefault(); var x = inp.value.trim(); if (!x || s.disabled) { inp.focus(); return; } s.disabled = true;
       var r = await db.from('team_requests').insert({ team: cur === 'chan' ? flt || 'cs' : cur, body: x }); s.disabled = false;
       if (r.error) { inp.setCustomValidity('보내지 못했어요. 다시 해 주세요.'); inp.reportValidity(); inp.setCustomValidity(''); return; }
-      inp.value = ''; warmAt = 0; await talk(); down(); hurry();
+      inp.value = ''; grow(); warmAt = 0; await talk(); down(); hurry();
     });
     R.append(t, chipBar, pill, body, form); w.append(L, el('p', 'pick', '채팅을 누르면 여기에 열려요.'), R, side); app.append(w); w.dataset.open = ''; app.fr = w; open('');
   }
   // 채널운영팀 방에서 채널 하나만 보기. 대화와 자료가 같이 바뀐다
   function pick(k) { flt = k; talkTo(); paint(); lay(); var f = !app.fr.dataset.info && first(cur, flt); if (f) cards[f].node.scrollIntoView({ block: 'start' }); else down(); }
+  // 쓰는 만큼 입력칸이 늘어난다. 다 못 보여 줄 만큼 길면 그 안에서 스크롤
+  function grow() { var was = near(); inp.style.whiteSpace = inp.value ? '' : 'nowrap'; inp.style.height = '46px'; var h = inp.scrollHeight; inp.style.height = Math.max(46, Math.min(h, 190)) + 'px'; inp.style.overflowY = h > 190 ? 'auto' : 'hidden'; if (was) down(); }
   function talkTo() { var n = nick(cur === 'chan' && flt ? NAME[flt] : TEAM[cur]); chipBar.hidden = cur !== 'chan'; Object.keys(chips).forEach(function (x) { chips[x].b.setAttribute('aria-pressed', x === flt ? 'true' : 'false'); }); inp.placeholder = n + '에게 말하기' + (cur === 'chan' ? ' (손님께 안 가요)' : ''); inp.setAttribute('aria-label', n + '에게 말하기'); }
   function info(on) { app.fr.dataset.info = on ? '1' : ''; infoBtn.textContent = on ? '닫기' : '현황'; infoBtn.setAttribute('aria-label', on ? '현황 닫기' : '현황 보기'); infoBtn.setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function open(k) {
     cur = k; flt = ''; info(false); paint(); app.fr.dataset.open = k; Object.keys(rows).forEach(function (x) { rows[x].b.setAttribute('aria-current', x === k ? 'true' : 'false'); });
-    if (k) { line = lines[k]; body.className = 'body ' + k; body.replaceChildren(line); ttl.textContent = TEAM[k]; inp.value = ''; talkTo(); }
+    if (k) { line = lines[k]; body.className = 'body ' + k; body.replaceChildren(line); ttl.textContent = TEAM[k]; inp.value = ''; talkTo(); grow(); }
     lay(); if (k) down();
   }
   function go2(k) { if (narrow() && !pip && !(history.state && history.state.c)) history.pushState({ c: 1 }, '');
@@ -615,7 +620,7 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=20', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=21', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000); pip.document.addEventListener('visibilitychange', function () { if (pip && !pip.document.hidden) tick(); }); count();

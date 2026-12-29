@@ -62,7 +62,7 @@ textarea{display:block;width:100%;margin:8px 0;padding:10px 12px;border:1.5px so
 .st{margin-top:8px;font-size:14px;font-weight:600}.st:empty{display:none}.st.bad{color:var(--red)}
 .empty{padding:60px 24px 24px;text-align:center}
 .ask{display:flex;gap:8px;max-width:none;padding:10px max(12px,calc(50% - 348px)) calc(10px + env(safe-area-inset-bottom));background:var(--bg);flex:none}
-.ask input{flex:1;height:46px;padding:0 16px;border:0;border-radius:23px;background:var(--soft);font-size:16px}
+.ask{align-items:flex-end}.ask textarea{flex:1;min-width:0;height:46px;min-height:46px;max-height:min(190px,38vh);margin:0;padding:11px 16px;border:0;border-radius:23px;background:var(--soft);font-size:16px;line-height:24px;field-sizing:fixed;overflow:hidden}
 .ask button{border-radius:23px;background:var(--mine)}
 .login{margin:auto;width:min(380px,100% - 32px);padding:32px 28px;border-radius:24px;background:var(--bg);display:grid;gap:10px}.login h1{font-size:28px;line-height:1.2}.login .s{margin-bottom:12px}
 .login input{height:52px;padding:0 15px;border:0;border-radius:14px;background:var(--soft);font-size:16px}.login button{min-height:52px}
