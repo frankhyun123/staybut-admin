@@ -83,7 +83,7 @@
     clearInterval(timer); frame(); timer = setInterval(tick, 20000);
     if (SOLO) { var k1 = rm(new URLSearchParams(location.search).get('room')); open(lines[k1] ? k1 : 'chan'); }
     await Promise.all([load(), talk(), facts()]); bell();
-    var g = new URLSearchParams(location.search).get('room'); if (g && lines[rm(g)]) { if (!SOLO) history.replaceState(null, '', location.pathname); go2(rm(g)); }
+    var U = new URLSearchParams(location.search), g = U.get('room'), mk = U.get('m'); if (mk) history.replaceState(null, '', location.pathname + '?room=' + encodeURIComponent(g) + '&solo=1'); if (g && lines[rm(g)]) { if (!SOLO) history.replaceState(null, '', location.pathname); go2(rm(g)); if (mk) jump(mk); }
   }
   async function refuse() {
     await db.auth.signOut({ scope: 'local' }); login();
@@ -94,7 +94,7 @@
   function tick() { load(); talk(); if (Date.now() - factAt > 3e5) facts(); }
 
   /* ── 틀 ── */
-  var ICO = { chat: 'M12 4c-5 0-9 3.1-9 7 0 2.500 1.700 4.700 4.200 5.900L6.500 20l3.600-2.200c.6.1 1.200.2 1.900.2 5 0 9-3.100 9-7s-4-7-9-7z', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4', sound: 'M4 10v4h3.500L12 18V6L7.500 10zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11', exit: 'M10 4H5v16h5M14.500 8l4 4-4 4M18 12H9.500', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7' };
+  var ICO = { find: 'M10.500 4a6.500 6.500 0 1 0 0 13a6.500 6.500 0 0 0 0-13M15.300 15.300L20 20', chat: 'M12 4c-5 0-9 3.1-9 7 0 2.500 1.700 4.700 4.200 5.900L6.500 20l3.600-2.200c.6.1 1.200.2 1.900.2 5 0 9-3.100 9-7s-4-7-9-7z', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4', sound: 'M4 10v4h3.500L12 18V6L7.500 10zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11', exit: 'M10 4H5v16h5M14.500 8l4 4-4 4M18 12H9.500', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7' };
   ICO.belloff = ICO.bell + 'M4 4l16 16'; ICO.mute = 'M4 10v4h3.500L12 18V6L7.500 10zM16 9.500l5 5M21 9.500l-5 5';
   function ico(k) { var N = 'http://www.w3.org/2000/svg', v = document.createElementNS(N, 'svg'), p = document.createElementNS(N, 'path'); v.setAttribute('viewBox', '0 0 24 24'); v.setAttribute('class', 'ico ' + k); v.setAttribute('aria-hidden', 'true'); p.setAttribute('d', ICO[k]); v.append(p); return v; }
   function pic(b, k, t) { b.textContent = ''; b.append(ico(k)); b.title = t; b.setAttribute('aria-label', t); }
@@ -103,7 +103,7 @@
   function frame() {
     app.textContent = ''; cards = {}; items = {}; lines = {}; rows = {}; seen = null; sig = ''; cur = '';
     var w = el('div', SOLO ? 'fr solo' : 'fr'), L = el('nav', 'list'), R = el('section', 'room');
-    L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); hd.append(el('h1', '', '스테이벗 컴퍼니'), btn('작은 창', 'small win', mini)); listBox = el('div', 'pg'); var pg = el('div', 'lc'); pg.append(hd, listBox); L.append(pg);
+    L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); hd.append(el('h1', '', '스테이벗 컴퍼니'), btn('작은 창', 'small win', mini)); listBox = el('div', 'pg'); var pg = el('div', 'lc'); pg.append(hd, finder(), listBox, foundBox); L.append(pg);
     Object.keys(TEAM).forEach(function (k) {
       var b = btn('', 'rw ' + k, function () { if (!TOUCH && (pip || narrow()) && pop(k)) return; go2(k); }), x = el('span', 'tx'), a = el('span', 'l1'), c = el('span', 'l2'), o = rows[k] = { b: b, last: el('span', 'last', k === 'chan' ? '지금 답할 손님이 없어요' : '아직 연락이 없어요'), time: el('time'), n: el('span', 'n') }; o.n.hidden = true;
       a.append(el('b', '', TEAM[k]), k === 'chan' ? el('span', 'mem', String(GUEST.length)) : '', k === 'chan' ? ico('pin') : '', o.time); c.append(o.last, o.n); x.append(a, c); b.append(face(k), x); listBox.append(b); lines[k] = el('div', 'line');
@@ -132,6 +132,39 @@
     });
     R.append(t, chipBar, pill, body, form); w.append(L, el('p', 'pick', '채팅을 누르면 여기에 열려요.'), R, side); app.append(w); w.dataset.open = ''; app.fr = w; open('');
   }
+  /* ── 검색: 방 이름·담당자 이름, 그리고 지난 대화 내용 ── */
+  var foundBox, findIn, findNo = 0;
+  function plain(t) { return String(t || '').replace(/\s/g, '').toLowerCase(); }
+  function finder() {
+    var w = el('label', 'fnd'), t = 0; findIn = el('input'); findIn.type = 'search'; findIn.maxLength = 50; findIn.placeholder = '채팅방 이름, 대화 내용 검색'; findIn.setAttribute('aria-label', findIn.placeholder); findIn.autocomplete = 'off'; w.append(ico('find'), findIn);
+    foundBox = el('div', 'pg found'); foundBox.hidden = true;
+    findIn.addEventListener('input', function () { clearTimeout(t); t = setTimeout(search, 250); });
+    findIn.addEventListener('keydown', function (e) { if (e.key === 'Escape') { findIn.value = ''; search(); } });
+    return w;
+  }
+  function mark1(t, k) { // 찾은 말 앞뒤만 보여 주고 그 말을 표시한다
+    var d = el('span', 'last'), s = String(t).replace(/\s+/g, ' '), i = s.toLowerCase().indexOf(k.toLowerCase()); if (i < 0) { d.textContent = s; return d; }
+    d.append((i > 14 ? '…' : '') + s.slice(Math.max(0, i - 14), i), el('mark', '', s.slice(i, i + k.length)), s.slice(i + k.length, i + 80)); return d;
+  }
+  async function search() {
+    var k = findIn.value.trim().replace(/\s+/g, ' '), me = ++findNo; listBox.hidden = !!k; foundBox.hidden = !k; if (!k) { foundBox.textContent = ''; return; }
+    function row(room, name, time, sub, f) { var b = btn('', 'rw', f), x = el('span', 'tx'), a = el('span', 'l1'), c = el('span', 'l2'); a.append(el('b', '', name), el('time', '', time)); c.append(sub); x.append(a, c); b.append(face(room), x); return b; }
+    var L = [], n = plain(k); Object.keys(TEAM).forEach(function (r) { var who = r === 'chan' ? GUEST.map(function (g) { return NAME[g]; }) : [], hit = who.filter(function (w) { return plain(w).indexOf(n) >= 0; }); if (plain(TEAM[r]).indexOf(n) >= 0 || hit.length) L.push(row(r, TEAM[r], '', el('span', 'last', hit.join(', ') || '채팅방'), function () { if (!TOUCH && (pip || narrow()) && pop(r)) return; go2(r); })); });
+    var head = L.length ? [el('p', 'fh', '채팅방')].concat(L) : [], st = el('p', 'fh', k.length < 2 ? '대화 내용은 두 글자부터 찾아요.' : '대화를 찾는 중'); foundBox.replaceChildren.apply(foundBox, head.concat(st)); if (k.length < 2) return;
+    var like = '%' + k.replace(/[\\%_]/g, '\\$&').replace(/\*/g, '_') + '%', C = 'id,team,body,reply,created_at,replied_at,conversation_id', o = { ascending: false }, R;
+    try { R = await Promise.all([db.from('team_requests').select(C).ilike('body', like).order('created_at', o).limit(20), db.from('team_requests').select(C).ilike('reply', like).order('created_at', o).limit(20), db.from('team_posts').select('id,team,body,created_at').ilike('body', like).order('created_at', o).limit(20)]); } catch (e) { R = [{ error: 1 }]; }
+    if (me !== findNo) return; if (R.some(function (x) { return x.error; })) { st.textContent = '대화를 찾지 못했어요. 잠시 뒤에 다시 해 주세요.'; return; }
+    var H = []; R.forEach(function (x, i) { (x.data || []).forEach(function (d) { if (NAME[d.team]) H.push({ key: 'qap'[i] + d.id, d: d, at: i === 1 ? d.replied_at || d.created_at : d.created_at, t: i === 1 ? d.reply : d.body, who: i ? nick(NAME[i === 1 ? chanOf(d) : d.team]) : '나' }); }); });
+    H.sort(function (a, b) { return Date.parse(b.at) - Date.parse(a.at); }); st.textContent = H.length ? '대화' : L.length ? '이 말이 들어간 대화는 없어요.' : '찾는 말이 없어요.';
+    H.slice(0, 30).forEach(function (h) { var r = rm(h.d.team), z = mark1(h.t, k); z.prepend(h.who + ': '); foundBox.append(row(r, nick(TEAM[r]), dayOf(h.at) === dayOf(Date.now()) ? hm(h.at) : md(new Date(Date.parse(h.at) + 324e5).toISOString()), z, function () { if (!TOUCH && (pip || narrow()) && pop(r, h.key)) return; go2(r); jump(h.key, h.d); })); });
+  }
+  // 찾은 말이 있는 곳으로 간다. 아직 안 불러온 옛날 말이면 그 말만 가져와 제자리에 넣는다
+  async function jump(key, d) {
+    var id = key.slice(1); if (!/^[qap][\w-]{1,60}$/.test(key)) return;
+    if (!items[key]) { if (!d) { var r = key[0] === 'p' ? await db.from('team_posts').select('id,team,body,created_at').eq('id', id).maybeSingle() : await db.from('team_requests').select('id,team,body,reply,created_at,replied_at,conversation_id').eq('id', id).maybeSingle(); d = r.data; } if (!d) return; if (key[0] === 'p') addP(d); else addQ(d, [d]); lay(); }
+    var n = items[key]; if (!n) return; if (flt && n.sub !== flt) pick(''); n.scrollIntoView({ block: 'center' }); n.classList.remove('hit'); void n.offsetWidth; n.classList.add('hit');
+  }
+  window.sbJump = function (key) { jump(key); };
   // 채널운영팀 방에서 채널 하나만 보기. 대화와 자료가 같이 바뀐다
   function pick(k) { flt = k; talkTo(); paint(); lay(); var f = !app.fr.dataset.info && first(cur, flt); if (f) cards[f].node.scrollIntoView({ block: 'start' }); else down(); }
   // 쓰는 만큼 입력칸이 늘어난다. 다 못 보여 줄 만큼 길면 그 안에서 스크롤
@@ -151,10 +184,10 @@
       if (n) { u = el('p', 'day', '여기부터 새 연락'); u.team = k; u.at = new Date(Date.parse(n.at) - 1).toISOString(); put('u' + k, u); n = u; } }
     open(k); if (n) n.scrollIntoView({ block: 'start' }); if (!narrow()) inp.focus({ preventScroll: true }); }
   // 카톡처럼 방마다 창을 따로 띄운다. 이미 떠 있으면 그 창을 앞으로
-  function pop(k) {
-    var o = wins[k]; try { if (o && !o.closed) { o.focus(); return true; } } catch (e) {}
+  function pop(k, key) {
+    var o = wins[k]; try { if (o && !o.closed) { o.focus(); if (key && o.sbJump) o.sbJump(key); return true; } } catch (e) {}
     var f = pip || window, n = Object.keys(wins).filter(function (x) { try { return wins[x] && !wins[x].closed; } catch (e) { return false; } }).length, w = 380, h = 620, x = f.screenX - w - 12; if (x < (screen.availLeft || 0)) x = f.screenX + f.outerWidth + 12;
-    var u = new URL('team.html?room=' + k + '&solo=1', location.href).href, s = 'popup,width=' + w + ',height=' + h + ',left=' + Math.round(x - n * 28) + ',top=' + Math.round(Math.max(0, f.screenY + n * 28));
+    var u = new URL('team.html?room=' + k + '&solo=1&v=' + MYV + (key ? '&m=' + encodeURIComponent(key) : ''), location.href).href, s = 'popup,width=' + w + ',height=' + h + ',left=' + Math.round(x - n * 28) + ',top=' + Math.round(Math.max(0, f.screenY + n * 28));
     try { o = f.open(u, 'sbroom-' + k, s) || (f !== window && window.open(u, 'sbroom-' + k, s)); } catch (e) { o = null; } if (!o) return false; wins[k] = o; return true;
   }
   function back() { if (SOLO) return; if (!pip && history.state && history.state.c) history.back(); else open(''); }
@@ -216,23 +249,39 @@
   }
   function snDraft(t) { var i = String(t || '').indexOf('\n'); if (i < 0 || !/보내|보낼|초안/.test(t.slice(0, i)) || /\n\s*\[/.test(t)) return ''; return t.slice(i + 1).trim(); }
   function snRoom(t) { var m = /(\d{3})\s*호/.exec(t || ''); return m ? m[1] : ''; }
+  // 보낼 글이 담긴 답: 서버가 "보내줘"를 알아들은 말, 또는 담당자가 쓴 초안("이렇게 보낼까요?" 다음 줄부터 보낼 글)
+  function snIs(x) { return rm(x.team) !== 'chan' || !x.reply ? '' : !x.reply.indexOf(SAY) ? 'say' : /^이렇게 보낼까요\?[^\n]*\n/.test(x.reply) ? 'draft' : ''; }
+  function snBub(x) { var k = snIs(x); return !k ? x.reply : k === 'say' ? '손님께 보낼 말이에요. 확인하고 눌러 주세요.' : Date.now() - Date.parse(x.created_at) < 36e5 ? '이렇게 보낼까요?' : x.reply.replace(/^이렇게 보낼까요\?[^\n]*/, '이렇게 보낼까요?'); }
+  function chanOf(x) { var t = x.body || ''; return x.team !== 'cs' ? x.team : /에어\s*비/.test(t) ? 'air' : /부킹/.test(t) ? 'book' : /아고다/.test(t) ? 'agd' : /익스피디아/.test(t) ? 'exp' : 'cs'; }
+  var snReg = {}; // 손님마다 가장 나중 칸 하나만 남긴다
   function snShow(a, x, q) {
-    if (String(x.reply).indexOf(SAY) || snShown[x.id]) return; snShown[x.id] = 1;
+    var kind = snIs(x); if (!kind || snShown[x.id]) return; snShown[x.id] = 1;
     var box = el('div', 'b asg sn'), st = el('p', 'st', '받는 분을 찾는 중'); st.setAttribute('role', 'status'); box.append(st); a.col.append(box);
     function say(t, bad) { st.className = 'st' + (bad ? ' bad' : ''); st.textContent = t; }
-    var at = Date.parse(x.created_at), text = snOwn(x.body), room = snRoom(x.body.replace(text, '')) || snRoom(text), conv = '', chan = /에어\s*비/.test(x.body) ? 'air' : /부킹/.test(x.body) ? 'book' : /아고다/.test(x.body) ? 'agd' : x.team === 'cs' ? '' : x.team;
+    function whole() { if (kind === 'draft') a.bub.textContent = x.reply.replace(/^이렇게 보낼까요\?[^\n]*/, '이렇게 보낼까요?'); }
+    var at = Date.parse(x.created_at), text = kind === 'draft' ? snDraft(x.reply) : snOwn(x.body), since = x.created_at, conv = x.conversation_id || '', room = conv ? '' : snRoom(x.body.replace(text, '')) || snRoom(text), chan = chanOf(x); if (chan === 'cs') chan = '';
     // 말에 없는 것은 같은 방에서 한 시간 안에 나눈 바로 앞 대화에서 찾는다
-    q.filter(function (y) { return rm(y.team) === 'chan' && Date.parse(y.created_at) < at && at - Date.parse(y.created_at) < 36e5 && String(y.reply).indexOf(SAY); }).sort(function (y, z) { return Date.parse(z.created_at) - Date.parse(y.created_at); }).forEach(function (y) {
-      if (!text) text = snDraft(y.reply) || snOwn(y.body); if (!room && !conv) { if (y.conversation_id) conv = y.conversation_id; else room = snRoom(y.body) || snRoom(y.reply); } });
+    q.filter(function (y) { return rm(y.team) === 'chan' && Date.parse(y.created_at) < at && at - Date.parse(y.created_at) < 36e5; }).sort(function (y, z) { return Date.parse(z.created_at) - Date.parse(y.created_at); }).forEach(function (y) {
+      var k = snIs(y); if (!text) { text = (k === 'say' ? '' : snDraft(y.reply)) || snOwn(y.body); if (text) since = y.created_at; }
+      if (!room && !conv) { if (y.conversation_id) conv = y.conversation_id; else room = snRoom(y.body) || (k === 'say' ? '' : snRoom(y.reply)); } });
+    // 나간 것이 확인되면 그 채널 담당자가 채팅으로 보고한다
+    function told(sub, t) { var y = from(sub, new Date(Date.parse(t) + 1).toISOString()); y.txt = '말씀하신 대로 전송 완료하였습니다.'; y.col.append(wt(bub(y.txt), y.at)); put('y' + x.id, y); }
+    // 같은 글이 두 번 나가지 않게: 이 글이 나온 뒤에 그 손님께 이미 보낸 답장이 있는지
+    async function already(id) { var z = await db.from('hostex_outbox').select('id').eq('conversation_id', id).eq('status', 'sent').gte('done_at', since).limit(1); if (z.error) throw 0; return !!(z.data || []).length; }
+    var DUP = '이 손님께는 이미 답장이 나갔어요. 더 보내려면 새로 보낼 말을 적어 주세요.';
     (async function () {
-      var u = await db.from('hostex_outbox').select('status').eq('id', x.id).maybeSingle();
-      if (u.error) throw 0; if (u.data) return say(u.data.status === 'sent' ? '말씀하신 대로 전송 완료하였습니다.' : u.data.status === 'queued' || u.data.status === 'sending' ? '아고다로 보내는 중이에요.' : '나갔는지 확인하지 못했어요. 어드민 상담 탭에서 확인해 주세요.', u.data.status === 'failed' || u.data.status === 'unknown');
-      if (Date.now() - at > 36e5) return say('한 시간이 지난 요청이에요. 보내려면 다시 말씀해 주세요.');
+      var u = await db.from('hostex_outbox').select('status,conversation_id,done_at').eq('id', x.id).maybeSingle();
+      if (u.data && u.data.status === 'sent') { var cv = await db.from('hostex_conversations').select('channel_type').eq('id', u.data.conversation_id).maybeSingle(); box.remove(); whole(); told(roomOf((cv.data || {}).channel_type), u.data.done_at || x.created_at); lay(); return; }
+      if (u.error) throw 0; if (u.data) return say(u.data.status === 'queued' || u.data.status === 'sending' ? '아고다로 보내는 중이에요.' : '나갔는지 확인하지 못했어요. 어드민 상담 탭에서 확인해 주세요.', u.data.status === 'failed' || u.data.status === 'unknown');
+      if (Date.now() - at > 36e5) { whole(); if (kind === 'draft') { box.remove(); return; } } if (Date.now() - at > 36e5) return say('한 시간이 지난 요청이에요. 보내려면 다시 말씀해 주세요.');
       var r = await db.from('hostex_conversations').select('id,channel_type,room_number,checkin_date,checkout_date,last_message,last_sender,last_guest_at,done_at').order('last_message_at', { ascending: false }).limit(60); if (r.error) throw 0;
       var y = kst(-1), A = (r.data || []).filter(function (c) { return SEND.indexOf(c.channel_type) >= 0 && (c.id === conv || !conv) && (!room || c.room_number === room) && (!chan || roomOf(c.channel_type) === chan) && (c.checkout_date >= y || Date.now() - Date.parse(c.last_guest_at) < 2592e5); }).slice(0, 5), was = near();
       if (!A.length) return say((room ? room + '호에서 ' : '') + '받을 손님을 찾지 못했어요. "201호 손님께 …라고 보내줘"처럼 호실을 넣어 다시 말씀해 주세요.', true);
       var hot = A.filter(function (c) { return Date.now() - Date.parse(c.last_guest_at) < 108e5; }); if (room && hot.length === 1) A = hot; // 호실을 말했고 방금 연락한 손님이 한 분이면 그분만
       var to = A.length === 1 ? A[0] : hot.length === 1 ? hot[0] : null, who = el('div', 'to'), last = el('div'), ta = el('textarea'), pv = el('div', 'pv'), bs = el('div', 'a'), B = [], out = null, busy = false, rid = x.id;
+      if (to && await already(to.id)) { whole(); return say(DUP); }
+      function shut(t) { if (busy) return; whole(); box.textContent = ''; box.append(st); say(t); }
+      if (to) { var old = snReg[to.id]; if (old && old.at > at) { whole(); return say('아래에 새로 나온 글로 보내 주세요.'); } snReg[to.id] = { at: at, shut: shut }; if (old) old.shut('아래에 새로 나온 글로 보내 주세요.'); }
       who.setAttribute('role', 'group'); who.setAttribute('aria-label', '받는 분'); ta.maxLength = 2000; ta.setAttribute('aria-label', '손님께 보낼 말'); ta.placeholder = '손님께 보낼 말을 적어 주세요'; ta.value = text; pv.hidden = true;
       A.forEach(function (c) { var b = btn((c.room_number ? c.room_number + '호' : '객실 미정') + ' ' + CH[c.channel_type] + ' 손님' + (c.checkin_date ? ' ' + md(c.checkin_date) + ' ~ ' + md(c.checkout_date) : ''), '', function () { if (!busy) set(c); }); B.push(b); who.append(b); });
       var go = btn('보내기', 'pri', press); bs.append(go); box.prepend(who, last, ta, pv, bs);
@@ -240,11 +289,12 @@
       function reset() { out = null; pv.hidden = true; go.textContent = '보내기'; }
       function lock(on) { busy = on; ta.disabled = go.disabled = on; B.forEach(function (b) { b.disabled = on; }); }
       function no(t) { lock(false); reset(); say(t, true); }
-      ta.addEventListener('input', function () { fit(ta); reset(); });
+      ta.addEventListener('input', function () { ta.dataset.mine = '1'; fit(ta); reset(); });
       async function press() {
         var t = ta.value.trim(); if (busy) return; if (!to) return say('받는 분을 골라 주세요.', true); if (!t) { say('보낼 말을 적어 주세요.', true); ta.focus(); return; } if (hasLink(t)) return say(ERRS.blocked, true);
         lock(true); go.textContent = '보내는 중';
         var k = await db.from('hostex_conversations').select('last_guest_at,last_message,last_sender').eq('id', to.id).maybeSingle(); if (k.error || !k.data) return no('연결을 확인하지 못해 보내지 않았어요. 다시 눌러 주세요.');
+        try { if (await already(to.id)) return fin(DUP); } catch (e) { return no('연결을 확인하지 못해 보내지 않았어요. 다시 눌러 주세요.'); }
         if (k.data.last_guest_at !== to.last_guest_at) { Object.assign(to, k.data); lock(false); set(to); say('손님이 방금 메시지를 더 보냈어요. 확인하고 다시 눌러 주세요.', true); return; }
         if (!out) {
           out = t; var g = await db.from('hostex_messages').select('body').eq('conversation_id', to.id).eq('sender', 'guest').order('created_at', { ascending: false }).limit(5), gb = ((g.data || []).filter(function (m) { return m.body && /[^\s\d\p{P}\p{S}]/u.test(m.body); })[0] || {}).body || '', lg = ko(gb) || !gb && !g.error ? 'KO' : mem('iblang:' + to.id) || 'EN';
@@ -261,7 +311,7 @@
         rid = uid(); no(ERRS[z.error] || ERRS[z.status] || '보내지 못했어요. 잠시 뒤에 다시 해 주세요.');
       }
       function fin(t, bad) { bs.hidden = who.hidden = last.hidden = pv.hidden = true; ta.hidden = true; say(t, bad); }
-      function ok() { var n = (to.room_number ? to.room_number + '호' : CH[to.channel_type]) + ' 손님께'; fin('말씀하신 대로 전송 완료하였습니다.'); var m = el('section', 'say me'), k = el('div', 'col'); m.at = new Date().toISOString(); m.team = 'chan'; m.sub = roomOf(to.channel_type); m.txt = out; k.append(wt(bub(out), m.at, n)); m.append(k); put('s' + rid, m); lay(); down(); load(); }
+      function ok() { var n = (to.room_number ? to.room_number + '호' : CH[to.channel_type]) + ' 손님께'; box.remove(); whole(); var m = el('section', 'say me'), k = el('div', 'col'); m.at = new Date().toISOString(); m.team = 'chan'; m.sub = roomOf(to.channel_type); m.txt = out; k.append(wt(bub(out), m.at, n)); m.append(k); put('s' + rid, m); told(m.sub, m.at); lay(); down(); load(); }
       async function watch() { for (var i = 0; i < 60; i++) { await new Promise(function (z) { setTimeout(z, 5000); }); var r = await db.from('hostex_outbox').select('status').eq('id', rid).maybeSingle(); if (r.error || !r.data || r.data.status === 'queued' || r.data.status === 'sending') continue; if (r.data.status === 'sent') return ok(); if (r.data.status === 'failed') { rid = uid(); return no('아고다로 보내지 못했어요. 다시 해 주세요.'); } break; } fin('나갔는지 아직 확인되지 않았어요. 다시 보내지 말고 어드민 상담 탭에서 확인해 주세요.', true); }
       set(to); setTimeout(function () { fit(ta); if (was) down(); }, 0); if (was) down();
     })().catch(function () { say('손님 대화를 읽지 못했어요. 새로고침해 주세요.', true); });
@@ -283,16 +333,16 @@
   }
   var lastQ = '';
   var unAns = 0;
+  function addQ(x, q) { if (!NAME[x.team]) return; var sub = chanOf(x);
+    if (!items['q' + x.id]) { var m = el('section', 'say me'), c = el('div', 'col'); m.at = x.created_at; m.team = rm(x.team); m.sub = sub; m.txt = x.body; var y = wt(bub(x.body), x.created_at); m.one = el('b', 'one', '1'); m.one.title = '팀이 아직 안 읽었어요'; y.lastChild.prepend(m.one, '\n'); c.append(y); m.append(c); put('q' + x.id, m); }
+    items['q' + x.id].one.hidden = !!x.reply;
+    if (x.reply && !items['a' + x.id]) { var a = from(sub, x.replied_at || x.created_at); a.txt = snBub(x); a.said = 1; a.bub = bub(pcLive(x) ? x.reply.split('\n\n').filter(function (_, i) { return i !== 1; }).join('\n') : snBub(x)); a.col.append(wt(a.bub, a.at)); wkShow(a, x); shShow(a, x); pcShow(a, x); snShow(a, x, q); put('a' + x.id, a); } }
+  function addP(x, fresh) { if (items['p' + x.id]) return; var a = from(x.team, x.created_at); if (fresh) a.classList.add('new'); a.txt = x.body; a.said = 1; a.col.append(wt(bub(x.body), x.created_at)); put('p' + x.id, a); }
   async function talk() { if (!body) return;
     var R = await Promise.all([db.from('team_requests').select('id,team,body,reply,created_at,replied_at,conversation_id').order('created_at', { ascending: false }).limit(30), noPosts ? { data: [] } : db.from('team_posts').select('id,team,body,created_at').order('created_at', { ascending: false }).limit(30)]);
     var q = R[0].error ? null : R[0].data || [], p = R[1].error ? [] : R[1].data || []; if (!q) return; if (R[1].error) noPosts = true;
     var wait = q.filter(function (x) { return !x.reply; }); unAns = wait.length; lastQ = wait.length ? wait[0].id : ''; var s = JSON.stringify([q, p]); if (s === sig) return; var was = near() || !sig, fresh = sig && (p.length && !items['p' + p[0].id] || q.some(function (x) { return x.reply && !items['a' + x.id]; })); var first1 = !sig; sig = s;
-    q.forEach(function (x) { if (!NAME[x.team]) return;
-      if (!items['q' + x.id]) { var m = el('section', 'say me'), c = el('div', 'col'); m.at = x.created_at; m.team = rm(x.team); m.sub = x.team; m.txt = x.body; var y = wt(bub(x.body), x.created_at); m.one = el('b', 'one', '1'); m.one.title = '팀이 아직 안 읽었어요'; y.lastChild.prepend(m.one, '\n'); c.append(y); m.append(c); put('q' + x.id, m); }
-      items['q' + x.id].one.hidden = !!x.reply;
-      if (x.reply && !items['a' + x.id]) { var a = from(x.team, x.replied_at || x.created_at); a.txt = x.reply; a.said = 1; a.col.append(wt(bub(pcLive(x) ? x.reply.split('\n\n').filter(function (_, i) { return i !== 1; }).join('\n') : x.reply), a.at)); wkShow(a, x); shShow(a, x); pcShow(a, x); snShow(a, x, q); put('a' + x.id, a); }
-    });
-    p.forEach(function (x) { if (items['p' + x.id]) return; var a = from(x.team, x.created_at); if (!first1) a.classList.add('new'); a.txt = x.body; a.said = 1; a.col.append(wt(bub(x.body), x.created_at)); put('p' + x.id, a); });
+    q.forEach(function (x) { addQ(x, q); }); p.forEach(function (x) { addP(x, !first1); });
     lay(); if (was) down(); if (fresh) ding();
     // 후기를 가져오겠다고 답했으면(서버가 정한 말) 후기 카드를 만든다. 예전 대화는 다시 하지 않는다
     q.forEach(function (x) { if (x.reply && x.reply.indexOf('후기를 가져올게요') === 0 && !rvAsk[x.id]) { rvAsk[x.id] = 1; if (Date.now() - Date.parse(x.created_at) < 6e4) reviews(/답글|답변/.test(x.body) ? 'reply' : /게스트\s*후기|쓸|써|쓰|남/.test(x.body) ? 'review' : '', /부킹/.test(x.body) ? 'book' : /에어/.test(x.body) ? 'air' : x.team === 'book' || x.team === 'air' ? x.team : ''); } });
@@ -677,13 +727,16 @@
   /* ── 작은 창: 다른 프로그램 위에 계속 떠 있다. 원래 탭은 열어 둬야 한다 ── */
   /* ── 새 화면이 나왔는지 5분마다 본다. 안 보고 있고 쓰던 글도 없으면 조용히 바꾸고, 아니면 버튼으로 알린다 ── */
   var MYV = (document.querySelector('script[src*="team.js?v="]') || { src: '' }).src.split('v=')[1] || '', newBar = null;
+  // 1분 넘게 손대지 않은 화면은 새 화면으로 저절로 바꾸고, 보던 방을 다시 연다
+  var acted = Date.now(); ['pointerdown', 'keydown'].forEach(function (e) { window.addEventListener(e, function () { acted = Date.now(); }, true); });
+  function again1() { if (!SOLO && cur) history.replaceState(null, '', location.pathname + '?room=' + cur); location.reload(); }
   async function fresher() {
-    if (!MYV || newBar) return; var h; try { var r = await fetch('/team.html', { cache: 'no-store' }); if (!r.ok) return; h = await r.text(); } catch (e) { return; }
+    if (!MYV || newBar) return; var h; try { var r = await fetch('/team.html', { cache: 'reload' }); if (!r.ok) return; h = await r.text(); } catch (e) { return; }
     var m = /team\.js\?v=(\d+)/.exec(h); if (!m || +m[1] <= +MYV) return;
-    var typing = Array.from(app.querySelectorAll('input,textarea')).some(function (x) { return x.value && (x === inp || x.tagName === 'TEXTAREA'); });
+    var typing = Array.from(app.querySelectorAll('input,textarea')).some(function (x) { return x.value && (x === inp || x.dataset.mine); }), rest = document.hidden || Date.now() - acted > 6e4;
     var tried = ''; try { tried = sessionStorage.getItem('sbnewv'); sessionStorage.setItem('sbnewv', m[1]); } catch (e) { tried = m[1]; } // 같은 판으로 두 번 저절로 바꾸지 않는다
-    if (!pip && document.hidden && !typing && tried !== m[1]) return location.reload();
-    newBar = el('div', 'newv'); newBar.setAttribute('role', 'status'); newBar.append(el('span', '', pip ? '새 화면이 나왔어요. 바꾼 뒤 작은 창을 다시 열어 주세요.' : '새 화면이 나왔어요.'), btn('바꾸기', 'pri', function () { location.reload(); })); app.append(newBar);
+    if (!pip && rest && !typing && tried !== m[1]) return again1();
+    newBar = el('div', 'newv'); newBar.setAttribute('role', 'status'); newBar.append(el('span', '', pip ? '새 화면이 나왔어요. 바꾼 뒤 작은 창을 다시 열어 주세요.' : '새 화면이 나왔어요.'), btn('바꾸기', 'pri', again1)); app.append(newBar);
   }
   setInterval(fresher, 3e5); setTimeout(fresher, 5e3);
   async function mini() {
@@ -691,7 +744,7 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=22', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=23', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000); pip.document.addEventListener('visibilitychange', function () { if (pip && !pip.document.hidden) tick(); }); count();
@@ -742,7 +795,7 @@
     var ex = btn('이전 대화 보기', 'link', function () { o.all = !o.all; ex.textContent = o.all ? '최근 것만 보기' : '이전 대화 보기'; msgs(o, c); });
     o.box = el('div'); var q = el('p', 's', '답장을 준비하는 중'), ta = o.ta = el('textarea'), basis = el('p', 's'), pv = el('div', 'pv'), a = el('div', 'a'), st = el('p', 'st'); pv.hidden = true; st.setAttribute('role', 'status'); ta.maxLength = 2000; ta.setAttribute('aria-label', '답장'); ta.placeholder = '답장을 쓰세요';
     o.say = function (x, k) { st.className = 'st ' + (k || ''); st.textContent = x || ''; };
-    var send = btn('보내기', 'pri', go), redo = btn('다시 써줘', '', async function () { redo.disabled = true; var r = await db.from('team_requests').insert({ team: o.sub, conversation_id: c.id, body: '답장 초안을 다시 써 주세요' }); o.say(r.error ? '요청하지 못했어요. 다시 해 주세요.' : '담당자가 다음에 일할 때 새로 써요. 급하면 직접 고쳐서 보내세요.', r.error ? 'bad' : ''); if (r.error) redo.disabled = false; else talk(); }),
+    var send = btn('보내기', 'pri', go), redo = btn('다시 써줘', '', async function () { redo.disabled = true; var r = await db.from('team_requests').insert({ team: o.sub, conversation_id: c.id, body: '답장 초안을 다시 써 주세요' }); o.say(r.error ? '요청하지 못했어요. 다시 해 주세요.' : nick(NAME[o.sub]) + '가 새로 쓰고 있어요. 아래에 나와요.', r.error ? 'bad' : ''); setTimeout(function () { if (!o.sent) redo.disabled = false; }, r.error ? 0 : 3e4); if (!r.error) { await talk(); down(); hurry(); } }),
       fix = btn('고치기', '', function () { edit(true); ta.focus(); }), done = btn('답장 안 함', '', async function () { done.disabled = true; var r = await db.from('hostex_conversations').update({ done_at: new Date().toISOString() }).eq('id', c.id); if (r.error) { done.disabled = false; o.say('저장하지 못했어요. 다시 해 주세요.', 'bad'); return; } drop('c' + c.id); delete cards[c.id]; lay(); count(); });
     o.reset = function () { sure = false; out = null; orig = null; pv.hidden = true; send.textContent = '보내기'; };
     o.off = function () { ta.disabled = send.disabled = redo.disabled = done.disabled = true; };
