@@ -597,12 +597,23 @@
   if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', function (e) { var k = e.data && e.data.room; if (k && lines[rm(k)] && app.fr && app.fr.isConnected) { tick(); go2(rm(k)); } });
 
   /* ── 작은 창: 다른 프로그램 위에 계속 떠 있다. 원래 탭은 열어 둬야 한다 ── */
+  /* ── 새 화면이 나왔는지 5분마다 본다. 안 보고 있고 쓰던 글도 없으면 조용히 바꾸고, 아니면 버튼으로 알린다 ── */
+  var MYV = (document.querySelector('script[src*="team.js?v="]') || { src: '' }).src.split('v=')[1] || '', newBar = null;
+  async function fresher() {
+    if (!MYV || newBar) return; var h; try { var r = await fetch('/team.html', { cache: 'no-store' }); if (!r.ok) return; h = await r.text(); } catch (e) { return; }
+    var m = /team\.js\?v=(\d+)/.exec(h); if (!m || +m[1] <= +MYV) return;
+    var typing = Array.from(app.querySelectorAll('input,textarea')).some(function (x) { return x.value && (x === inp || x.tagName === 'TEXTAREA'); });
+    var tried = ''; try { tried = sessionStorage.getItem('sbnewv'); sessionStorage.setItem('sbnewv', m[1]); } catch (e) { tried = m[1]; } // 같은 판으로 두 번 저절로 바꾸지 않는다
+    if (!pip && document.hidden && !typing && tried !== m[1]) return location.reload();
+    newBar = el('div', 'newv'); newBar.setAttribute('role', 'status'); newBar.append(el('span', '', pip ? '새 화면이 나왔어요. 바꾼 뒤 작은 창을 다시 열어 주세요.' : '새 화면이 나왔어요.'), btn('바꾸기', 'pri', function () { location.reload(); })); app.append(newBar);
+  }
+  setInterval(fresher, 3e5); setTimeout(fresher, 5e3);
   async function mini() {
     if (pip) { pip.close(); return; }
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 360, height: 540 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=19', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=20', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); host.append(el('p', 'empty', '작은 창으로 보고 있어요. 이 탭은 닫지 마세요.'));
     pip.setInterval(tick, 20000);
