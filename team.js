@@ -110,13 +110,13 @@
     side = el('aside', 'side');
     body = el('main', 'body');
     pill = btn('', 'pill', function () { var k = first(cur, flt); if (k) cards[k].node.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }); pill.hidden = true;
-    form = el('form', 'ask'); inp = el('input'); inp.maxLength = 1000; inp.enterKeyHint = 'send';
+    form = el('form', 'ask'); inp = el('input'); inp.maxLength = 1000; inp.enterKeyHint = 'send'; inp.addEventListener('input', warm);
     var s = el('button', '', '전송'); form.append(inp, s);
     form.addEventListener('submit', async function (e) {
       e.preventDefault(); var x = inp.value.trim(); if (!x || s.disabled) { inp.focus(); return; } s.disabled = true;
       var r = await db.from('team_requests').insert({ team: cur === 'chan' ? flt || 'cs' : cur, body: x }); s.disabled = false;
       if (r.error) { inp.setCustomValidity('보내지 못했어요. 다시 해 주세요.'); inp.reportValidity(); inp.setCustomValidity(''); return; }
-      inp.value = ''; await talk(); down(); hurry();
+      inp.value = ''; warmAt = 0; await talk(); down(); hurry();
     });
     R.append(t, chipBar, pill, body, form); w.append(L, el('p', 'pick', '채팅을 누르면 여기에 열려요.'), R, side); app.append(w); w.dataset.open = ''; app.fr = w; open('');
   }
@@ -184,15 +184,25 @@
   }
 
   /* ── 내가 한 말 · 팀 답 · 팀이 먼저 한 말 ── */
-  // 말한 뒤 5분 동안은 3초마다 답이 왔는지 본다
-  var rush = 0, rushEnd = 0;
+  // 글자를 치기 시작하면 답할 준비를 미리 시킨다 (이미 준비돼 있으면 서버가 그냥 넘긴다)
+  var warmAt = 0;
+  function warm() { if (inp.value.trim().length < 2 || Date.now() - warmAt < 20000) return; warmAt = Date.now(); db.rpc('team_warm').then(function () {}, function () {}); }
+  // 말한 뒤 20초는 1초마다, 그 뒤 5분까지는 3초마다 답이 왔는지 본다. 25초가 지나도 답이 없으면 한 번 더 부른다
+  var rush = 0, rushAt = 0, again = {};
   function mark(t) { Object.keys(items).forEach(function (k) { if (items[k].one && !items[k].one.hidden) items[k].one.textContent = t; }); }
-  function hurry() { rushEnd = Date.now() + 3e5; mark('답 기다리는 중'); if (!rush) rush = setInterval(function () { if (!body || Date.now() > rushEnd || !unAns) { clearInterval(rush); rush = 0; mark('1'); return; } talk(); }, 3000); }
+  function hurry() { rushAt = Date.now(); mark('답 기다리는 중'); clearTimeout(rush); rush = setTimeout(beat, 1000); }
+  async function beat() {
+    var gone = Date.now() - rushAt; if (!body || gone > 3e5 || !unAns) { rush = 0; mark('1'); return; }
+    var me = rush; try { await talk(); } catch (e) {} if (me !== rush) return;
+    if (gone > 25000 && lastQ && !again[lastQ]) { again[lastQ] = 1; db.rpc('team_rewake', { p_id: lastQ }).then(function () {}, function () {}); }
+    rush = setTimeout(beat, gone < 20000 ? 1000 : 3000);
+  }
+  var lastQ = '';
   var unAns = 0;
   async function talk() { if (!body) return;
     var R = await Promise.all([db.from('team_requests').select('id,team,body,reply,created_at,replied_at').order('created_at', { ascending: false }).limit(30), noPosts ? { data: [] } : db.from('team_posts').select('id,team,body,created_at').order('created_at', { ascending: false }).limit(30)]);
     var q = R[0].error ? null : R[0].data || [], p = R[1].error ? [] : R[1].data || []; if (!q) return; if (R[1].error) noPosts = true;
-    unAns = q.filter(function (x) { return !x.reply; }).length; var s = JSON.stringify([q, p]); if (s === sig) return; var was = near() || !sig, fresh = sig && (p.length && !items['p' + p[0].id] || q.some(function (x) { return x.reply && !items['a' + x.id]; })); var first1 = !sig; sig = s;
+    var wait = q.filter(function (x) { return !x.reply; }); unAns = wait.length; lastQ = wait.length ? wait[0].id : ''; var s = JSON.stringify([q, p]); if (s === sig) return; var was = near() || !sig, fresh = sig && (p.length && !items['p' + p[0].id] || q.some(function (x) { return x.reply && !items['a' + x.id]; })); var first1 = !sig; sig = s;
     q.forEach(function (x) { if (!NAME[x.team]) return;
       if (!items['q' + x.id]) { var m = el('section', 'say me'), c = el('div', 'col'); m.at = x.created_at; m.team = rm(x.team); m.sub = x.team; m.txt = x.body; var y = wt(bub(x.body), x.created_at); m.one = el('b', 'one', '1'); m.one.title = '팀이 아직 안 읽었어요'; y.lastChild.prepend(m.one, '\n'); c.append(y); m.append(c); put('q' + x.id, m); }
       items['q' + x.id].one.hidden = !!x.reply;
