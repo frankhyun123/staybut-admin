@@ -45,7 +45,8 @@
   // 아래 세 규칙은 어드민 상담 탭과 같다
   var BYE = /^(?:[\s!.~^ㅎㅋㅠ😊🙏👍❤️♥︎:)]|감사합니당|감사합니다|감사|고맙습니다|고맙|고마워요|고마워|알겠습니다|알겠어요|알겠|넵|네|예|확인|좋아요|좋습니다|수고하세요|수고|안녕히|ok|okay|okey|thanks|thank you|thank|thx|ty|great|perfect|got it|noted|sure|cool|nice|wonderful|see you|bye|merci|danke|gracias|grazie|ありがとう|了解|わかりました|承知|谢谢|謝謝|好的|收到)+$/i;
   function bye(t) { t = String(t || '').trim(); return !!t && t.length <= 60 && !/[?？]/.test(t) && BYE.test(t.replace(/[,，、]/g, ' ')); }
-  function wants(c) { return c.last_sender === 'guest' && !(c.done_at && Date.parse(c.done_at) >= Date.parse(c.last_guest_at)) && !(typeof c.only_bye === 'boolean' ? c.only_bye : bye(c.last_message)) && Date.now() - Date.parse(c.last_guest_at) < 14 * 864e5; }
+  function hello(c) { return typeof c.only_bye === 'boolean' ? c.only_bye : bye(c.last_message); }
+  function wants(c) { return c.last_sender === 'guest' && !(c.done_at && Date.parse(c.done_at) >= Date.parse(c.last_guest_at)) && !hello(c) && Date.now() - Date.parse(c.last_guest_at) < 14 * 864e5; }
 
   async function tr(text, target) { var q = await db.functions.invoke('translate', { body: { text: text, target: target } }); if (q.error || !q.data || !q.data.ok || !q.data.text) throw new Error('tr'); return q.data; }
 
@@ -775,7 +776,11 @@
       var L = (r.data || []).filter(wants), keep = {}, fresh = false, was = near() || seen === null;
       L.forEach(function (c) { var k = c.id; keep[k] = 1; var o = cards[k]; if (o && o.at === c.last_guest_at) return; if (o && !o.sent && (o.lock || o.ta && o.ta.dataset.mine)) { more(o, c); fresh = true; return; } fresh = true; cards[k] = card(c); if (seen !== null) cards[k].node.classList.add('new'); put('c' + k, cards[k].node); });
       Object.keys(cards).forEach(function (k) { var o = cards[k]; if (!keep[k] && !o.lock && !o.sent) { if (o.ta && o.ta.dataset.mine) { o.say('다른 곳에서 이미 답했거나 처리한 대화예요.', 'bad'); o.sent = true; o.off(); } else { drop('c' + k); delete cards[k]; } } });
-      lay(); count(); if (was && fresh) down();
+      // 인사만 온 채팅은 숫자와 소리 없이 한 줄로만 보여 준다 (3일)
+      var hi = false; (r.data || []).forEach(function (c) { var k = 'h' + c.id, o = items[k];
+        if (!hello(c) || Date.now() - Date.parse(c.last_guest_at) > 3 * 864e5) return drop(k); if (o && o.at === c.last_guest_at) return;
+        var t = (CH[c.channel_type] || c.channel_type || '') + ' ' + (c.room_number ? c.room_number + '호' : '객실 미정') + ' 손님: ' + c.last_message, n = el('p', 'day', t + ' · ' + hm(c.last_guest_at)); n.team = 'chan'; n.sub = roomOf(c.channel_type); n.at = c.last_guest_at; n.txt = t; put(k, n); hi = true; });
+      lay(); count(); if (was && (fresh || hi)) down();
       if (seen !== null && fresh) ding(); seen = 1;
     } finally { busy = false; }
   }
