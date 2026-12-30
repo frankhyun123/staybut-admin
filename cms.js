@@ -1,7 +1,7 @@
 /* [2026-12-17] StayBUT 요금 관리. 판단과 잠금은 전부 서버(cms_board, cms_save)가 한다. 가격 바꾸기도 서버(cms-apply)가 한도를 확인하고 보낸다. */
 (function () {
   'use strict';
-  var db = window.__mockdb || supabase.createClient('https://ijvfwajtotbqfxpdlcal.supabase.co', 'sb_publishable_NMLr44iM9YQ7QsswludEqA_QSVes1IE', { auth: { experimental: { passkey: true } } });
+  var db = window.__mockdb || supabase.createClient('https://ijvfwajtotbqfxpdlcal.supabase.co', 'sb_publishable_NMLr44iM9YQ7QsswludEqA_QSVes1IE', { auth: { storageKey: 'sb-staybut-cms', experimental: { passkey: true } } });
   var $ = function (i) { return document.getElementById(i); }, main = $('main'), sheet = $('sheet'), D = null, X = null, RP = null, MM = null, SEC = 'auto', phone = matchMedia('(max-width:760px)');
   var CH = { 'booking.com': '부킹닷컴', airbnb: '에어비앤비', agoda: '아고다', expedia: '익스피디아' }, WD = '일월화수목금토';
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
@@ -15,30 +15,44 @@
 
   /* ── 잠금 ── */
   var box = $('lock-p');
-  function lock(t, m, f) { document.body.classList.add('locked'); if (sheet.open) sheet.close(); main.textContent = ''; D = null; $('lock-t').textContent = t; $('lock-m').textContent = m; box.textContent = ''; if (f) box.append(f); }
+  function lock(t, m, f) { document.querySelector('.lbox').classList.remove('in'); document.body.classList.add('locked'); if (sheet.open) sheet.close(); main.textContent = ''; D = null; $('lock-t').textContent = t; $('lock-m').textContent = m; box.textContent = ''; if (f) box.append(f); }
   // 번호가 맞으면 바로 화면을 바꾼다. 요금을 불러오는 3~4초 동안 번호 칸이 남아 있으면 또 누르게 된다.
-  function opening() { lock('확인됐습니다', '요금과 판매를 불러오고 있습니다. 몇 초만 기다려 주세요.', el('div', 'opg')); return load(); }
+  var opened = 0;
+  function opening() { opened = Date.now(); lock('확인됐습니다', '요금과 판매를 불러오고 있습니다. 몇 초만 기다려 주세요.', el('div', 'opg')); document.querySelector('.lbox').classList.add('in'); FR = true; return load(); }
+  function login(msg) {
+    var f = el('form', 'lgf'), a = el('label', '', '이메일'), c = el('label', '', '비밀번호'), e = el('input'), p = el('input'), m = el('p', 'msg' + (msg ? ' up' : ''), msg || ''), b = el('button', 'btn main', '로그인'), fb = el('button', 'btn', '얼굴이나 지문으로 열기'), busy = false;
+    e.type = 'email'; e.autocomplete = 'username'; p.type = 'password'; p.autocomplete = 'current-password'; fb.type = 'button'; m.setAttribute('role', 'status'); a.append(e); c.append(p); add(f, a, c, m, b, el('p', 'or', '또는'), fb);
+    lock('CMS 로그인', '어드민과 따로 로그인합니다.', f);
+    f.addEventListener('submit', async function (v) {
+      v.preventDefault(); if (busy) return; if (!e.value.trim() || !p.value) { m.className = 'msg up'; m.textContent = '이메일과 비밀번호를 적어주세요.'; return; }
+      busy = b.disabled = true; b.textContent = '잠시만요'; var r; try { r = await db.auth.signInWithPassword({ email: e.value.trim(), password: p.value }); } catch (x) { r = { error: x }; } p.value = '';
+      if (!r.error) return ask(); busy = b.disabled = false; b.textContent = '로그인'; m.className = 'msg up'; m.textContent = r.error.status === 400 ? '이메일이나 비밀번호가 다릅니다.' : '로그인하지 못했습니다. 잠시 뒤 다시 눌러주세요.';
+    });
+    fb.addEventListener('click', async function () { if (busy) return; busy = fb.disabled = true; m.className = 'msg'; m.textContent = '얼굴이나 지문을 확인해 주세요.'; var x = await face(); busy = fb.disabled = false; if (!x) return opening(); m.className = 'msg up'; m.textContent = '확인되지 않았습니다. 이메일로 로그인해 주세요.'; });
+  }
   async function ask() {
-    var s = await db.auth.getSession(); if (!s.data || !s.data.session) return lock('먼저 로그인해 주세요', '어드민에 로그인한 뒤 CMS를 다시 열면 됩니다.');
+    var s = await db.auth.getSession(); if (!s.data || !s.data.session) return login();
     var p; try { p = await db.rpc('cms_pin_state'); } catch (e) { p = { error: e }; }
-    if (p.error) return /cms_locked/.test(p.error.message || '') ? lock('이 계정으로는 들어올 수 없습니다', 'StayBUT CMS는 성수 계정만 쓸 수 있습니다.') : lock('불러오지 못했습니다', '인터넷 연결을 확인하고 이 화면을 새로고침해 주세요.');
+    if (p.error) return /cms_locked/.test(p.error.message || '') ? (await db.auth.signOut({ scope: 'local' }), login('이 계정으로는 들어올 수 없습니다. 성수 계정으로 로그인해 주세요.')) : lock('불러오지 못했습니다', '인터넷 연결을 확인하고 이 화면을 새로고침해 주세요.');
     if (p.data !== 'ok') return make(p.data === 'locked');
     var f = el('form'), l = pinIn('간편비밀번호 6자리'), m = el('p', 'msg'), b = el('button', 'btn main wide', '열기'), busy = false; m.setAttribute('role', 'status');
     var fb = el('button', 'btn wide', '얼굴이나 지문으로 열기'), fg = el('button', 'lnk', '다시 정하기'), fp = el('p', 'hp', '번호를 잊으셨나요? '); fb.type = fg.type = 'button'; fp.append(fg);
     fg.addEventListener('click', function () { make(false); });
     fb.addEventListener('click', async function () { if (busy) return; busy = fb.disabled = true; m.className = 'msg'; m.textContent = '얼굴이나 지문을 확인해 주세요.'; var e = await face(); busy = fb.disabled = false; if (!e) return opening(); m.className = 'msg up'; m.textContent = '확인되지 않았습니다. 번호 6자리로 열어주세요.'; l.i.focus(); });
-    lock('간편비밀번호를 눌러주세요', '한 번 누르면 이 기기에서는 7일 동안 그냥 열립니다.', add(f, l, m, b, el('p', 'or', '또는'), fb, fp));
+    lock('간편비밀번호를 눌러주세요', 'CMS에 들어올 때마다 확인합니다.', add(f, l, m, b, el('p', 'or', '또는'), fb, fp));
     f.addEventListener('submit', async function (e) {
       e.preventDefault(); if (busy) return; var v = l.i.value; if (v.length !== 6) { m.className = 'msg up'; m.textContent = '숫자 6자리를 적어주세요.'; l.i.focus(); return; }
       busy = b.disabled = true; l.i.value = ''; var r; try { r = await db.rpc('cms_pin_use', { p_pin: v }); } catch (x) { r = { error: x }; } busy = b.disabled = false;
       var k = r.data && r.data.r; if (k === 'ok') return opening();
       if (k === 'pin_locked' || k === 'pin_none') return make(k === 'pin_locked');
-      m.className = 'msg up'; m.textContent = k === 'pin_wrong' ? '번호가 다릅니다. ' + r.data.left + '번 더 틀리면 잠깁니다.' : k === 'locked' ? '로그인이 풀렸습니다. 어드민에 다시 로그인해 주세요.' : '인터넷 연결을 확인하고 다시 눌러주세요.'; l.i.focus();
+      m.className = 'msg up'; m.textContent = k === 'pin_wrong' ? '번호가 다릅니다. ' + r.data.left + '번 더 틀리면 잠깁니다.' : k === 'locked' ? '로그인이 풀렸습니다. 새로고침해서 다시 로그인해 주세요.' : '인터넷 연결을 확인하고 다시 눌러주세요.'; l.i.focus();
     });
     l.i.addEventListener('input', function () { if (l.i.value.length === 6) f.requestSubmit(); }); l.i.focus();
   }
   function make(lk) { lock(lk ? '5번 틀려 잠겼습니다' : '간편비밀번호를 정해주세요', (lk ? '새 번호를 정하면 풀립니다.' : '앞으로 CMS를 열 때 누를 숫자 6자리입니다.') + ' 이때만 얼굴이나 지문을 확인합니다. PC에서 안 되면 휴대폰에서 정하세요. 정한 뒤 PC에서는 번호만 누르면 열립니다.', pinForm(load)); }
+  // 새로 들어올 때는 늘 로그인 화면부터. 새로고침만 그대로 연다.
   async function enter() {
+    var nv = performance.getEntriesByType('navigation')[0]; if (!nv || nv.type !== 'reload') return ask();
     var a; try { a = await db.rpc('cms_access'); } catch (e) { a = { error: e }; }
     if (!a.error && a.data && a.data.view) return load();
     ask();
@@ -89,6 +103,7 @@
       if (D) return;
       lock('불러오지 못했습니다', '인터넷 연결을 확인하고 이 화면을 새로고침해 주세요.', false); return;
     }
+    if (document.querySelector('.lbox').classList.contains('in')) await new Promise(function (z) { setTimeout(z, Math.max(0, 1100 - (Date.now() - opened))); });
     D = r.data; D.got = Date.now(); document.body.classList.remove('locked'); draw();
     db.rpc('cms_report').then(function (x) { if (!D) return; if (x && !x.error) RP = x.data; else RP = RP || { err: 1 }; side(); if (view() === '#home') draw(); }, function () { RP = RP || { err: 1 }; if (D && view() === '#home') draw(); });
     db.rpc('cms_extra').then(function (x) { if (x && !x.error && D) { X = x.data; if (view() !== '#home' && !dirty()) draw(); } }, function () {});
@@ -611,7 +626,7 @@
     if (D.doc.at) main.append(el('p', 'src', '마지막 수정 ' + new Date(D.doc.at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })));
   }
   /* ── 대시보드: 서버(cms_report)가 준 달별 합계만 그린다. 손님 정보는 없다 ── */
-  var FR = true, CC = { booking: '#1c4fa3', airbnb: '#e8445a', agoda: '#8a5cc7', expedia: '#d79c00', direct: '#6d7680' }, CN = { booking: '부킹닷컴', airbnb: '에어비앤비', agoda: '아고다', expedia: '익스피디아', direct: '직접 예약' };
+  var FR = true, CC = { booking: '#6ba0ff', airbnb: '#ff7f66', agoda: '#b79bff', expedia: '#ffc25c', direct: '#9fb0c2' }, CN = { booking: '부킹닷컴', airbnb: '에어비앤비', agoda: '아고다', expedia: '익스피디아', direct: '직접 예약' };
   var IC = { won: '<path d="M4 7l4 11 4-11 4 11 4-11M3 12h18"/>', pie: '<path d="M12 4a8 8 0 1 0 8 8h-8z"/><path d="M15 3.5A8 8 0 0 1 20.5 9H15z"/>', bed: '<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/>', tag: '<path d="M4 12V5h7l9 9-7 7z"/><circle cx="8" cy="9" r="1.2"/>' };
   function num(n) { return Math.round(n).toLocaleString('ko-KR'); }
   function mon_(k) { return +k.slice(5) + '월'; }
@@ -628,24 +643,21 @@
     var pr = el('button', 'btn main rpt', '보고서로 저장'); pr.type = 'button'; pr.addEventListener('click', function () { window.print(); }); add(hd, per, pr);
     function vs(v, u) { var t = el('span', '', mon_(P.mm) + '보다 '); t.append(el('b', v >= 0 ? 'good' : 'bad', (v >= 0 ? '+' : '') + v + u)); return t; }
     function bt(a, b, c) { var t = el('span', '', a); t.append(el('b', '', b), c || ''); return t; }
-    var k4 = el('div', 'k4');
+    var k4 = el('div', 'k4 k3');
     [['won', fut ? '지금까지 잡힌 매출' : '매출', num(M.gross), '원', M.target ? bt('목표 ' + num(M.target / 1e4) + '만원의 ', Math.round(M.gross / M.target * 100) + '%') : cmp ? vs(Math.round((M.gross / P.gross - 1) * 100), '%') : bt('예약 ', M.count + '건')],
      ['pie', '수수료 뺀 금액', num(M.net), '원', bt('채널 수수료 ', num(M.gross - M.net) + '원')],
-     ['bed', '가동률', oc, '%', cmp ? add(bt(M.cap + '박 중 ', M.sold + '박', ' · '), vs(oc - Math.round(P.sold / P.cap * 100), '%p')) : bt(M.cap + '박 중 ', M.sold + '박')],
      ['tag', '1박 평균', M.nights ? num(M.gross / M.nights) : '-', '원', cmp && M.nights && P.nights ? vs(Math.round((M.gross / M.nights / (P.gross / P.nights) - 1) * 100), '%') : bt('예약 ', M.count + '건')]
     ].forEach(function (x) { var t = el('div', 't'); t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[x[0]] + '</svg>'; t.append(x[1]); var v = el('strong', '', String(x[2])); v.append(el('small', '', x[3])); k4.append(add(el('div', 'kc'), t, v, add(el('p'), x[4]))); });
     // 월별 매출
-    var mx = Math.max.apply(null, L.map(function (x) { return x.gross; })) || 1, bs = el('div', 'bars'), h2 = el('h2', '', '월별 매출'), key = el('span', 'rt'); h2.append(el('small', '', '만원, 체크인 기준')); add(key, add(el('small'), el('i'), '매출'), add(el('small'), el('i', 'p'), '예약된 금액')); h2.append(key);
+    var mx = Math.max.apply(null, L.map(function (x) { return x.gross; })) || 1, bs = el('div', 'bars'), h2 = el('h2', '', '월별 매출'), key = el('span', 'rt'); h2.append(el('small', '', '만원, 체크인 기준')); add(key, add(el('small'), el('i'), '매출'), add(el('small'), el('i', 'p'), '예약된 금액')); h2.append(key); var bst = L.filter(function (x) { return x.mm <= RP.month; }).sort(function (a, b) { return b.gross - a.gross; })[0]; if (bst) h2.append(el('span', 'pk', '가장 높은 달 ' + mon_(bst.mm)));
     L.forEach(function (x, i) { var b = el('button', (x.mm > RP.month ? 'p' : '') + (x === M ? ' on' : '')), g = el('i'); b.type = 'button'; b.setAttribute('aria-label', mon_(x.mm) + ' ' + num(x.gross) + '원 보기'); g.style.height = 'calc(var(--bh)*' + (x.gross / mx).toFixed(3) + ')'; g.style.animationDelay = i * 45 + 'ms'; b.append(el('b', '', num(x.gross / 1e4)), g, el('span', '', mon_(x.mm))); b.addEventListener('click', function () { MM = x.mm; draw(); }); bs.append(b); });
     var c1 = add(el('section', 'bx'), h2, bs); if (!/-01$/.test(L[0].from)) c1.append(el('p', 'fn', mon_(L[0].mm) + '은 ' + md(L[0].from) + '부터의 기록입니다.'));
-    // 채널별 매출
-    var cs = RP.channels.filter(function (x) { return x[0] === M.mm && x[2] > 0; }), C = 2 * Math.PI * 42, of = 0, NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'), dl = el('div', 'dl'), w = el('div', 'w'); sv.setAttribute('viewBox', '0 0 100 100'); sv.setAttribute('aria-hidden', 'true');
-    cs.forEach(function (x) {
-      var l = x[2] / M.gross * C, d = Math.max(.5, l - (cs.length > 1 ? 1.2 : 0)), q = document.createElementNS(NS, 'circle'), dt = el('i', 'ch'), col = CC[x[1]] || CC.direct; q.setAttribute('cx', 50); q.setAttribute('cy', 50); q.setAttribute('r', 42); q.setAttribute('stroke', col); q.setAttribute('stroke-dasharray', d + ' ' + (C - d)); q.setAttribute('stroke-dashoffset', -of); of += l; sv.append(q); dt.style.background = col;
-      add(dl, add(el('div'), add(el('span'), dt, CN[x[1]] || '기타'), el('b', '', num(x[2]) + '원'), el('em', '', Math.round(x[2] / M.gross * 100) + '%')));
-    });
-    add(w, sv, add(el('div', 'm'), el('b', '', M.count + '건'), mon_(M.mm) + ' 예약'));
-    var c2 = add(el('section', 'bx'), el('h2', '', '채널별 매출'), add(el('div', 'dnt'), w, dl));
+    // 가동률 고리와 채널별 매출
+    var cs = RP.channels.filter(function (x) { return x[0] === M.mm && x[2] > 0; }), C = 2 * Math.PI * 42, NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'), dl = el('div', 'dl'), w = el('div', 'w'); sv.setAttribute('viewBox', '0 0 100 100'); sv.setAttribute('aria-hidden', 'true');
+    ['bg', 'v'].forEach(function (k) { var q = document.createElementNS(NS, 'circle'); q.setAttribute('class', k); q.setAttribute('cx', 50); q.setAttribute('cy', 50); q.setAttribute('r', 42); if (k === 'v') { q.setAttribute('stroke', '#ff4a30'); q.setAttribute('stroke-linecap', 'round'); q.setAttribute('stroke-dasharray', oc / 100 * C + ' 400'); } sv.append(q); });
+    cs.forEach(function (x) { var dt = el('i', 'ch'); dt.style.background = CC[x[1]] || CC.direct; add(dl, add(el('div'), add(el('span'), dt, CN[x[1]] || '기타'), el('b', '', num(x[2]) + '원'), el('em', '', Math.round(x[2] / M.gross * 100) + '%'))); });
+    add(w, sv, add(el('div', 'm'), el('b', '', oc + '%'), M.cap + '박 중 ' + M.sold + '박'));
+    var c2 = add(el('section', 'bx'), el('h2', '', '가동률'), add(el('div', 'dnt'), w, dl));
     // 객실별 매출
     var rs = RP.rooms.filter(function (x) { return x[0] === M.mm; }), rx = Math.max.apply(null, rs.map(function (x) { return x[2]; }).concat([1])), tb = el('table', 'rt1'), tr = el('tr'); ['객실', '', '매출', '박수', '1박 평균'].forEach(function (x) { tr.append(el('th', '', x)); }); tb.append(tr);
     RM.forEach(function (n) { var x = rs.filter(function (y) { return y[1] === n; })[0] || [0, n, 0, 0], hb = el('div', 'hb'), i = el('i'); i.style.width = x[2] / rx * 100 + '%'; hb.append(i); tb.append(add(el('tr'), el('td', '', n), add(el('td'), hb), el('td', '', num(x[2]) + '원'), el('td', '', x[3] + '박'), el('td', '', x[3] ? num(x[2] / x[3]) + '원' : '-'))); });
@@ -686,5 +698,10 @@
   (function () { var a = $('app'), b = $('fold'), k = 'staybut.cms.fold'; function p(f) { a.classList.toggle('min', f); b.textContent = f ? '›' : '‹'; b.setAttribute('aria-label', f ? '메뉴 펼치기' : '메뉴 접기'); } try { p(localStorage.getItem(k) === '1'); } catch (e) {} b.addEventListener('click', function () { var f = !a.classList.contains('min'); p(f); try { localStorage.setItem(k, f ? '1' : ''); } catch (e) {} }); })();
   addEventListener('hashchange', function () { FR = true; draw(); scrollTo(0, 0); if (D && main.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) main.animate([{ transform: 'translateY(8px)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' }); }); phone.addEventListener('change', function () { if (location.hash !== '#set') draw(); });
   var tc = document.querySelector('meta[name=theme-color]'); if (document.documentElement.dataset.theme === 'dark') tc.content = '#121418';
+  $('out').addEventListener('click', async function () { await db.auth.signOut({ scope: 'local' }); login(); });
+  // 메뉴 위 검색: 날짜(1/9)나 메뉴 이름을 적고 Enter
+  $('find').addEventListener('keydown', function (e) { if (e.key !== 'Enter' || !D) return; var v = this.value.trim(), m = v.match(/^(\d{1,2})\s*[\/.월]\s*(\d{1,2})/), k = [['#home', '대시보드 매출 가동률'], ['#price', '요금표 가격 요금'], ['#pace', '진도율 느린 날'], ['#log', '기록'], ['#set', '설정 최저가 성수기 공휴일 자동 수정']].filter(function (x) { return v && x[1].indexOf(v) >= 0; })[0];
+    if (m) { var d = days().filter(function (x) { return +x.d.slice(5, 7) === +m[1] && +x.d.slice(8) === +m[2]; })[0]; if (d) { this.value = ''; return proof(d); } } if (k) { this.value = ''; location.hash = k[0]; return; } this.setCustomValidity('날짜는 1/9처럼 적어주세요. 6주 안의 날짜만 찾습니다.'); this.reportValidity(); this.setCustomValidity(''); });
+  addEventListener('keydown', function (e) { if ((e.metaKey || e.ctrlKey) && e.key === 'k' && D) { e.preventDefault(); $('app').classList.remove('min'); $('find').focus(); } });
   enter();
 })();
