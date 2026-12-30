@@ -360,3 +360,5 @@ dialog{--bg:#fff;--soft:#eef1f4;width:min(440px,calc(100vw - 32px));height:auto;
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(prefers-reduced-transparency:reduce){.glass{background:#e9edf0;-webkit-backdrop-filter:none;backdrop-filter:none}.side{background:#1b2a33}}
 @media print{@page{size:A4 landscape;margin:10mm}.bgi,.mtop,.side,.lock,dialog,.dhd .btn,.sn,.more{display:none!important}html,body{background:#fff}.app,.app.min{display:block;padding:0}main{zoom:.76;padding:0;min-height:0;border:0}.glass,.bx,.kc,.panel,.blk,.doc{background:#fff;border-color:#dde1e5;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}main.glass{border:0}.k4{grid-template-columns:repeat(4,1fr)}.r2{grid-template-columns:1.9fr 1fr}.r3{grid-template-columns:1.25fr 1fr}.dnt{flex-direction:column;gap:12px}.r2,.r3{break-inside:avoid}*{animation:none!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* 메뉴가 자리를 쓰는 만큼 요금표는 한 화면에 덜 보이고 옆으로 민다 */
+@media(min-width:761px) and (max-width:1300px){.sc{--v:10}}@media(min-width:761px) and (max-width:1080px){.sc{--v:7}}
