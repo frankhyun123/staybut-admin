@@ -45,7 +45,7 @@
   // 아래 세 규칙은 어드민 상담 탭과 같다
   var BYE = /^(?:[\s!.~^ㅎㅋㅠ😊🙏👍❤️♥︎:)]|감사합니당|감사합니다|감사|고맙습니다|고맙|고마워요|고마워|알겠습니다|알겠어요|알겠|넵|네|예|확인|좋아요|좋습니다|수고하세요|수고|안녕히|ok|okay|okey|thanks|thank you|thank|thx|ty|great|perfect|got it|noted|sure|cool|nice|wonderful|see you|bye|merci|danke|gracias|grazie|ありがとう|了解|わかりました|承知|谢谢|謝謝|好的|收到)+$/i;
   function bye(t) { t = String(t || '').trim(); return !!t && t.length <= 60 && !/[?？]/.test(t) && BYE.test(t.replace(/[,，、]/g, ' ')); }
-  function wants(c) { return c.last_sender === 'guest' && !(c.done_at && Date.parse(c.done_at) >= Date.parse(c.last_guest_at)) && !bye(c.last_message) && Date.now() - Date.parse(c.last_guest_at) < 14 * 864e5; }
+  function wants(c) { return c.last_sender === 'guest' && !(c.done_at && Date.parse(c.done_at) >= Date.parse(c.last_guest_at)) && !(typeof c.only_bye === 'boolean' ? c.only_bye : bye(c.last_message)) && Date.now() - Date.parse(c.last_guest_at) < 14 * 864e5; }
 
   async function tr(text, target) { var q = await db.functions.invoke('translate', { body: { text: text, target: target } }); if (q.error || !q.data || !q.data.ok || !q.data.text) throw new Error('tr'); return q.data; }
 
@@ -770,7 +770,7 @@
   async function load() {
     if (busy) return; busy = true;
     try {
-      var r = await db.from('hostex_conversations').select('id,channel_type,room_number,checkin_date,checkout_date,last_message,last_sender,last_guest_at,done_at').eq('last_sender', 'guest').order('last_guest_at', { ascending: true }).limit(300);
+      var r = await db.from('hostex_conversations').select('id,channel_type,room_number,checkin_date,checkout_date,last_message,last_sender,last_guest_at,done_at,only_bye').eq('last_sender', 'guest').order('last_guest_at', { ascending: true }).limit(300);
       if (r.error) { if (!Object.keys(cards).length && !items.err) { var z = el('p', 'note', '손님 대화를 불러오지 못했어요. 20초 뒤에 다시 해 볼게요.'); z.team = cur || 'chan'; z.sub = ''; z.at = new Date().toISOString(); put('err', z); lay(); } return; } drop('err');
       var L = (r.data || []).filter(wants), keep = {}, fresh = false, was = near() || seen === null;
       L.forEach(function (c) { var k = c.id; keep[k] = 1; var o = cards[k]; if (o && o.at === c.last_guest_at) return; if (o && !o.sent && (o.lock || o.ta && o.ta.dataset.mine)) { more(o, c); fresh = true; return; } fresh = true; cards[k] = card(c); if (seen !== null) cards[k].node.classList.add('new'); put('c' + k, cards[k].node); });
