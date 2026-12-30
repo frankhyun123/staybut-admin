@@ -103,7 +103,7 @@
   mo.addEventListener('click', function () { menu(mp.hidden); }); mp.addEventListener('click', function () { menu(false); });
   document.addEventListener('click', function (e) { if (!mp.hidden && !mn.contains(e.target)) menu(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !mp.hidden) { menu(false); mo.focus(); } });
-  mp.append(bell, rf); mn.append(mo, mp);
+  mp.append(rf); // [2026-12-30] 알림은 팀 채팅에서만 켠다 mn.append(mo, mp);
   var tt = el('div'); tt.append(el('div', 'page-title', '상담'), sub); head.append(tt, mn);
   /* ── 집 화면: 지금 묵는·오늘 오는 손님 문의는 방 위 말풍선, 앞으로 올 손님 문의는 우편함 ── */
   var HR = [['301', [32.7, 26.7, 34.7, 20], [67.4, 20, 16.3, 33]], ['201', [11.1, 48.7, 38, 21], [18.3, 20.6, 14.9, 31]], ['202', [51, 48.7, 38, 21], [66.2, 20.6, 14.9, 31]],

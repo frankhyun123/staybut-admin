@@ -703,7 +703,8 @@
   async function saveSub(sub) { var j = sub.toJSON(), q = await db.from('team_push').insert({ endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth }); return !q.error || q.error.code === '23505'; }
   async function bell(msg) {
     if (!bellBox) return; var sub = null; bellBox.textContent = '';
-    if (!canPush()) return;
+    // 아이폰 사파리는 홈 화면에 추가하기 전에는 알림 기능이 없다. 버튼을 숨기지 않고 하는 방법을 알려준다.
+    if (!canPush()) { var N = btn('', '', function () { note(/iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1 ? '아이폰은 홈 화면에 추가해야 알림을 켤 수 있어요. 사파리에서 공유 버튼을 누르고 ‘홈 화면에 추가’를 고르세요. 새로 생긴 아이콘으로 열어 로그인한 뒤, 여기서 다시 누르면 됩니다.' : '이 브라우저는 알림을 받을 수 없어요. 크롬에서 열어 주세요.'); }); pict(N, 'belloff', '알림 켜기'); bellBox.append(N); return; }
     try { if (Notification.permission === 'granted') { sub = await (await reg()).pushManager.getSubscription(); if (sub && !await saveSub(sub)) sub = null; } } catch (e) { sub = null; }
     bellBox.textContent = '';
     if (Notification.permission === 'denied') msg = msg && '휴대폰이나 브라우저 설정에서 이 사이트의 알림을 허용해 주세요.';
