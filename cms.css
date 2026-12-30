@@ -408,3 +408,6 @@ dialog{--bg:rgba(255,255,255,.07);--soft:rgba(255,255,255,.08);color:var(--ink);
 .v-home>.dhd+:not(.k4){margin:0 0 14px}
 .dhd+.warn,main>.warn{margin-bottom:14px}
 @media(max-width:760px){.lbox{grid-template-columns:minmax(0,1fr)}}
+/* 로그인 왼쪽: 로고만 크게 */
+.ll{align-items:center;justify-content:center}.lock .ll .brand{flex-direction:column;gap:26px;margin:0}.lock .ll .mark{width:168px;height:168px}.ll .cms-w{font-size:34px!important;font-weight:800;letter-spacing:.01em;white-space:nowrap}
+@media(max-width:760px){.ll{min-height:0;padding:26px 20px}.lock .ll .brand{gap:14px}.lock .ll .mark{width:88px;height:88px}.ll .cms-w{font-size:24px!important}}
