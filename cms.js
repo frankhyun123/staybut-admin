@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var db = window.__mockdb || supabase.createClient('https://ijvfwajtotbqfxpdlcal.supabase.co', 'sb_publishable_NMLr44iM9YQ7QsswludEqA_QSVes1IE', { auth: { experimental: { passkey: true } } });
-  var $ = function (i) { return document.getElementById(i); }, main = $('main'), sheet = $('sheet'), D = null, X = null, phone = matchMedia('(max-width:760px)');
+  var $ = function (i) { return document.getElementById(i); }, main = $('main'), sheet = $('sheet'), D = null, X = null, RP = null, MM = null, SEC = 'auto', phone = matchMedia('(max-width:760px)');
   var CH = { 'booking.com': '부킹닷컴', airbnb: '에어비앤비', agoda: '아고다', expedia: '익스피디아' }, WD = '일월화수목금토';
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function add(p) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) p.append(arguments[i]); return p; }
@@ -22,7 +22,10 @@
     if (p.error) return /cms_locked/.test(p.error.message || '') ? lock('이 계정으로는 들어올 수 없습니다', 'StayBUT CMS는 성수 계정만 쓸 수 있습니다.') : lock('불러오지 못했습니다', '인터넷 연결을 확인하고 이 화면을 새로고침해 주세요.');
     if (p.data !== 'ok') return make(p.data === 'locked');
     var f = el('form'), l = pinIn('간편비밀번호 6자리'), m = el('p', 'msg'), b = el('button', 'btn main wide', '열기'), busy = false; m.setAttribute('role', 'status');
-    lock('간편비밀번호를 눌러주세요', '한 번 누르면 이 기기에서는 7일 동안 그냥 열립니다.', add(f, l, m, b));
+    var fb = el('button', 'btn wide', '얼굴이나 지문으로 열기'), fg = el('button', 'lnk', '다시 정하기'), fp = el('p', 'hp', '번호를 잊으셨나요? '); fb.type = fg.type = 'button'; fp.append(fg);
+    fg.addEventListener('click', function () { make(false); });
+    fb.addEventListener('click', async function () { if (busy) return; busy = fb.disabled = true; m.className = 'msg'; m.textContent = '얼굴이나 지문을 확인해 주세요.'; var e = await face(); busy = fb.disabled = false; if (!e) return load(); m.className = 'msg up'; m.textContent = '확인되지 않았습니다. 번호 6자리로 열어주세요.'; l.i.focus(); });
+    lock('간편비밀번호를 눌러주세요', '한 번 누르면 이 기기에서는 7일 동안 그냥 열립니다.', add(f, l, m, b, el('p', 'or', '또는'), fb, fp));
     f.addEventListener('submit', async function (e) {
       e.preventDefault(); if (busy) return; var v = l.i.value; if (v.length !== 6) { m.className = 'msg up'; m.textContent = '숫자 6자리를 적어주세요.'; l.i.focus(); return; }
       busy = b.disabled = true; l.i.value = ''; var r; try { r = await db.rpc('cms_pin_use', { p_pin: v }); } catch (x) { r = { error: x }; } busy = b.disabled = false;
@@ -44,7 +47,13 @@
     try { r = await db.rpc('cms_fresh'); } catch (e) { r = { error: e }; } return r.data === true ? '' : '승인된 기기가 아니어서 바꾸지 않았습니다. 이미 쓰던 기기에서 해주세요.';
   }
   /* 간편비밀번호 6자리. 맞는지는 서버(cms_pin_use)만 안다. 5번 틀리면 잠기고 얼굴 확인 뒤 다시 정한다 */
-  function pinIn(t) { var l = el('label', 'pf', t), i = el('input', 'pin'); i.inputMode = 'numeric'; i.autocomplete = 'off'; i.maxLength = 6; i.addEventListener('input', function () { i.value = i.value.replace(/[^\d]/g, ''); }); l.append(i); l.i = i; return l; }
+  function pinIn(t) {
+    var l = el('label', 'pf', t), i = el('input', 'pin'), w = el('span', 'pinb'), n = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value'), k; i.inputMode = 'numeric'; i.autocomplete = 'off'; i.maxLength = 6;
+    for (k = 0; k < 6; k++) w.append(el('i'));
+    function dots() { var c = n.get.call(i).length; for (var j = 0; j < 6; j++) w.children[j].className = j < c ? 'f' : j === c && document.activeElement === i ? 'c' : ''; }
+    Object.defineProperty(i, 'value', { get: function () { return n.get.call(i); }, set: function (v) { n.set.call(i, v); dots(); } });
+    i.addEventListener('input', function () { i.value = i.value.replace(/[^\d]/g, ''); }); i.addEventListener('focus', dots); i.addEventListener('blur', dots); w.append(i); l.append(w); l.i = i; return l;
+  }
   function pinForm(done) {
     var w = el('div', 'pinf'), a = pinIn('새 간편비밀번호 6자리'), c = pinIn('한 번 더 입력'), m = el('p', 'msg'), b = el('button', 'btn main wide', '얼굴 확인하고 정하기'); b.type = 'button'; m.setAttribute('role', 'status');
     b.addEventListener('click', async function () {
@@ -78,8 +87,9 @@
       if (D) return;
       lock('불러오지 못했습니다', '인터넷 연결을 확인하고 이 화면을 새로고침해 주세요.', false); return;
     }
-    D = r.data; document.body.classList.remove('locked'); draw();
-    db.rpc('cms_extra').then(function (x) { if (x && !x.error && D) { X = x.data; draw(); } }, function () {});
+    D = r.data; D.got = Date.now(); document.body.classList.remove('locked'); draw();
+    db.rpc('cms_report').then(function (x) { if (!D) return; if (x && !x.error) RP = x.data; else RP = RP || { err: 1 }; side(); if (view() === '#home') draw(); }, function () { RP = RP || { err: 1 }; if (D && view() === '#home') draw(); });
+    db.rpc('cms_extra').then(function (x) { if (x && !x.error && D) { X = x.data; if (view() !== '#home' && !dirty()) draw(); } }, function () {});
   }
   document.addEventListener('visibilitychange', function () { if (!document.hidden && D && !dirty()) load(); });
   setInterval(function () { if (!document.hidden && D && !dirty()) load(); }, 300000);
@@ -491,11 +501,11 @@
       m.className = r.error ? 'up' : ''; m.textContent = r.error ? '저장하지 못했습니다. 다시 눌러주세요.' : '저장했습니다.';
       if (!r.error) { var q = await db.rpc('cms_board'); if (!q.error) D = q.data; }
     });
-    var ul = el('ul', 'rules'); ['빈 방은 남은 날짜에 따라 내리고, 체크인이 가까울수록 더 크게 내립니다. 최저가 아래로는 내려가지 않습니다.', '평소보다 빨리 차면 올립니다.', '직접 고친 가격은 자동으로 바꾸지 않습니다.', '취소로 오늘·내일 방이 다시 열리면 2분 안에 바로 내립니다.', '자세한 할인 폭은 운영 규칙 탭에 있습니다.'].forEach(function (x) { ul.append(el('li', '', x)); });
+    var ul = el('ul', 'rules'); ['빈 방은 남은 날짜에 따라 내리고, 체크인이 가까울수록 더 크게 내립니다. 최저가 아래로는 내려가지 않습니다.', '평소보다 빨리 차면 올립니다.', '직접 고친 가격은 자동으로 바꾸지 않습니다.', '취소로 오늘·내일 방이 다시 열리면 2분 안에 바로 내립니다.', '자세한 할인 폭은 설정의 운영 규칙에 있습니다.'].forEach(function (x) { ul.append(el('li', '', x)); });
     var hl = el('p', 'note', (D.holidays || []).map(function (h) { return md(h.d) + ' ' + h.n; }).join(' · '));
     var dv = el('div', 'rows'), pb = el('div'), pg = el('button', 'btn', '간편비밀번호 바꾸기'); pg.type = 'button'; pb.append(pg);
     pg.addEventListener('click', function () { pb.textContent = ''; pb.append(pinForm(function () { pb.textContent = ''; pb.append(pg, el('p', 'note', '간편비밀번호를 정했습니다.')); })); });
-    add(main, el('h2', '', '객실별 최저가'), el('p', 'hint', '손님 결제액(원) 기준입니다. 4채널 중 손님 결제액이 가장 낮은 채널도 이 금액 아래로는 내려가지 않습니다. 시기별로 따로 정할 수 있습니다. 지금은 모든 시기 같게 301호 12만 원, 나머지 8만 원입니다.'), ft, el('h2', '', '성수기와 비수기'), el('p', 'hint', '달을 누르면 비수기, 보통 시기, 성수기로 바뀝니다.'), mo, el('h2', '', '직접 정할 날'), el('p', 'hint', '이 날짜는 추천도 자동 수정도 하지 않습니다.'), c, bs, add(el('div', 'save'), b, m), el('h2', '', '가격 규칙'), ul, el('h2', '', '미리 반영한 공휴일'), hl, el('h2', '', '간편비밀번호'), el('p', 'hint', '처음 열 때와 가격이나 설정을 바꿀 때 누르는 숫자 6자리입니다. 5번 틀리면 잠깁니다.'), pb, el('h2', '', '번호를 정할 수 있는 기기'), el('p', 'hint', '간편비밀번호는 승인한 기기에서만 새로 정할 수 있습니다. 승인할 때 얼굴이나 지문을 확인합니다.'), dv); devs(dv);
+    add(main, el('h2', '', '객실별 최저가'), el('p', 'hint', '손님 결제액(원) 기준입니다. 4채널 중 손님 결제액이 가장 낮은 채널도 이 금액 아래로는 내려가지 않습니다. 시기별로 따로 정할 수 있습니다.'), ft, el('h2', '', '성수기와 비수기'), el('p', 'hint', '달을 누르면 비수기, 보통 시기, 성수기로 바뀝니다.'), mo, el('h2', '', '직접 정할 날'), el('p', 'hint', '이 날짜는 추천도 자동 수정도 하지 않습니다.'), c, bs, add(el('div', 'save'), b, m), el('h2', '', '가격 규칙'), ul, el('h2', '', '미리 반영한 공휴일'), hl, el('h2', '', '간편비밀번호'), el('p', 'hint', '처음 열 때와 가격이나 설정을 바꿀 때 누르는 숫자 6자리입니다. 5번 틀리면 잠깁니다.'), pb, el('h2', '', '번호를 정할 수 있는 기기'), el('p', 'hint', '간편비밀번호는 승인한 기기에서만 새로 정할 수 있습니다. 승인할 때 얼굴이나 지문을 확인합니다.'), dv); devs(dv);
   }
   async function devs(box, note) {
     var r; try { r = await db.rpc('cms_devices'); } catch (e) { r = { error: e }; } if (!box.isConnected) return; box.textContent = '';
@@ -572,7 +582,7 @@
   function rule() {
     add(main, el('h1', '', '운영 규칙'), el('p', 'lead', '가격을 정하는 전제와 자동 수정이 따르는 규칙입니다. 자동 수정은 이 규칙 그대로 돌아갑니다.'));
     main.append(kpis([
-      { slim: 1, l: '하한선 (손님 결제액)', v: '8만원', s: '비수기 기준 · 301호 12만' },
+      { slim: 1, l: '하한선 (손님 결제액)', v: man(+D.floors_low['101']), s: '비수기 기준 · 301호 ' + man(+D.floors_low['301']) },
       { l: '자동 수정', v: '오전 9시 · 오후 9시', s: D.auto ? '켜짐 · 서버에서 자동' : '꺼짐 · 추천만 함', c: D.auto ? 'on' : 'off' },
       { l: '한 번에 움직이는 폭', v: '−15% ~ +10%', s: '한 번에 최대 12칸' },
       { l: '바꾼 뒤 지켜보기', v: '1~2일', s: '바꾼 칸은 잠시 대기' }]));
@@ -598,18 +608,81 @@
     main.append(add(el('div', 'docw'), toc, box));
     if (D.doc.at) main.append(el('p', 'src', '마지막 수정 ' + new Date(D.doc.at).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })));
   }
-  /* 설정 화면은 소제목마다 칸으로 나눈다 */
+  /* ── 대시보드: 서버(cms_report)가 준 달별 합계만 그린다. 손님 정보는 없다 ── */
+  var FR = true, CC = { booking: '#1c4fa3', airbnb: '#e8445a', agoda: '#8a5cc7', expedia: '#d79c00', direct: '#6d7680' }, CN = { booking: '부킹닷컴', airbnb: '에어비앤비', agoda: '아고다', expedia: '익스피디아', direct: '직접 예약' };
+  var IC = { won: '<path d="M4 7l4 11 4-11 4 11 4-11M3 12h18"/>', pie: '<path d="M12 4a8 8 0 1 0 8 8h-8z"/><path d="M15 3.5A8 8 0 0 1 20.5 9H15z"/>', bed: '<path d="M3 18V7M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="11" r="1.6"/>', tag: '<path d="M4 12V5h7l9 9-7 7z"/><circle cx="8" cy="9" r="1.2"/>' };
+  function num(n) { return Math.round(n).toLocaleString('ko-KR'); }
+  function mon_(k) { return +k.slice(5) + '월'; }
+  function slows() { return days().filter(function (x) { return x.r[0].lead <= 30 && state(x.r[0])[0] === 'slow'; }); }
+  function bar(r, s) { var b = el('div', 'bar ' + s[0]), i = el('i'), u = el('u'); i.style.width = r.pace + '%'; u.style.left = r.usual + '%'; b.append(i, u); b.setAttribute('role', 'img'); b.setAttribute('aria-label', '지금 ' + Math.round(r.pace) + '%, 평소 ' + Math.round(r.usual) + '%'); return b; }
+  function home() {
+    var now = new Date(D.got || Date.now()), hh = now.getHours();
+    var hd = add(el('div', 'dhd'), add(el('div', 'hd-t'), el('h1', '', '대시보드'), el('p', 'note', '스테이벗 성수 · ' + day(D.today) + ' ' + (hh < 12 ? '오전 ' : '오후 ') + (hh % 12 || 12) + '시 ' + String(now.getMinutes()).padStart(2, '0') + '분 기준')));
+    main.append(hd); var st = stale(); if (st) main.append(st);
+    if (!RP || RP.err || !RP.months.length) { main.append(el('p', 'empty', !RP ? '불러오는 중입니다.' : RP.err ? '숫자를 불러오지 못했습니다. 새로고침해 주세요.' : '아직 쌓인 예약이 없습니다.')); return; }
+    var L = RP.months, ix = L.findIndex(function (x) { return x.mm === (MM || RP.month); }); if (ix < 0) ix = L.length - 1;
+    var M = L[ix], P = L[ix - 1], fut = M.mm > RP.month, cmp = !fut && P && /-01$/.test(P.from), oc = Math.round(M.sold / M.cap * 100);
+    var per = el('div', 'per'); [['‹', -1, '이전 달'], ['›', 1, '다음 달']].forEach(function (x, j) { var b = el('button', 'btn ic', x[0]); b.type = 'button'; b.setAttribute('aria-label', x[2]); b.disabled = !L[ix + x[1]]; b.addEventListener('click', function () { MM = L[ix + x[1]].mm; draw(); }); if (j) per.append(el('b', '', M.mm.slice(0, 4) + '년 ' + mon_(M.mm))); per.append(b); });
+    var pr = el('button', 'btn main rpt', '보고서로 저장'); pr.type = 'button'; pr.addEventListener('click', function () { window.print(); }); add(hd, per, pr);
+    function vs(v, u) { var t = el('span', '', mon_(P.mm) + '보다 '); t.append(el('b', v >= 0 ? 'good' : 'bad', (v >= 0 ? '+' : '') + v + u)); return t; }
+    function bt(a, b, c) { var t = el('span', '', a); t.append(el('b', '', b), c || ''); return t; }
+    var k4 = el('div', 'k4');
+    [['won', fut ? '지금까지 잡힌 매출' : '매출', num(M.gross), '원', M.target ? bt('목표 ' + num(M.target / 1e4) + '만원의 ', Math.round(M.gross / M.target * 100) + '%') : cmp ? vs(Math.round((M.gross / P.gross - 1) * 100), '%') : bt('예약 ', M.count + '건')],
+     ['pie', '수수료 뺀 금액', num(M.net), '원', bt('채널 수수료 ', num(M.gross - M.net) + '원')],
+     ['bed', '가동률', oc, '%', cmp ? add(bt(M.cap + '박 중 ', M.sold + '박', ' · '), vs(oc - Math.round(P.sold / P.cap * 100), '%p')) : bt(M.cap + '박 중 ', M.sold + '박')],
+     ['tag', '1박 평균', M.nights ? num(M.gross / M.nights) : '-', '원', cmp && M.nights && P.nights ? vs(Math.round((M.gross / M.nights / (P.gross / P.nights) - 1) * 100), '%') : bt('예약 ', M.count + '건')]
+    ].forEach(function (x) { var t = el('div', 't'); t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[x[0]] + '</svg>'; t.append(x[1]); var v = el('strong', '', String(x[2])); v.append(el('small', '', x[3])); k4.append(add(el('div', 'kc'), t, v, add(el('p'), x[4]))); });
+    // 월별 매출
+    var mx = Math.max.apply(null, L.map(function (x) { return x.gross; })) || 1, bs = el('div', 'bars'), h2 = el('h2', '', '월별 매출'), key = el('span', 'rt'); h2.append(el('small', '', '만원, 체크인 기준')); add(key, add(el('small'), el('i'), '매출'), add(el('small'), el('i', 'p'), '예약된 금액')); h2.append(key);
+    L.forEach(function (x, i) { var b = el('button', (x.mm > RP.month ? 'p' : '') + (x === M ? ' on' : '')), g = el('i'); b.type = 'button'; b.setAttribute('aria-label', mon_(x.mm) + ' ' + num(x.gross) + '원 보기'); g.style.height = 'calc(var(--bh)*' + (x.gross / mx).toFixed(3) + ')'; g.style.animationDelay = i * 45 + 'ms'; b.append(el('b', '', num(x.gross / 1e4)), g, el('span', '', mon_(x.mm))); b.addEventListener('click', function () { MM = x.mm; draw(); }); bs.append(b); });
+    var c1 = add(el('section', 'bx'), h2, bs); if (!/-01$/.test(L[0].from)) c1.append(el('p', 'fn', mon_(L[0].mm) + '은 ' + md(L[0].from) + '부터의 기록입니다.'));
+    // 채널별 매출
+    var cs = RP.channels.filter(function (x) { return x[0] === M.mm && x[2] > 0; }), C = 2 * Math.PI * 42, of = 0, NS = 'http://www.w3.org/2000/svg', sv = document.createElementNS(NS, 'svg'), dl = el('div', 'dl'), w = el('div', 'w'); sv.setAttribute('viewBox', '0 0 100 100'); sv.setAttribute('aria-hidden', 'true');
+    cs.forEach(function (x) {
+      var l = x[2] / M.gross * C, d = Math.max(.5, l - (cs.length > 1 ? 1.2 : 0)), q = document.createElementNS(NS, 'circle'), dt = el('i', 'ch'), col = CC[x[1]] || CC.direct; q.setAttribute('cx', 50); q.setAttribute('cy', 50); q.setAttribute('r', 42); q.setAttribute('stroke', col); q.setAttribute('stroke-dasharray', d + ' ' + (C - d)); q.setAttribute('stroke-dashoffset', -of); of += l; sv.append(q); dt.style.background = col;
+      add(dl, add(el('div'), add(el('span'), dt, CN[x[1]] || '기타'), el('b', '', num(x[2]) + '원'), el('em', '', Math.round(x[2] / M.gross * 100) + '%')));
+    });
+    add(w, sv, add(el('div', 'm'), el('b', '', M.count + '건'), mon_(M.mm) + ' 예약'));
+    var c2 = add(el('section', 'bx'), el('h2', '', '채널별 매출'), add(el('div', 'dnt'), w, dl));
+    // 객실별 매출
+    var rs = RP.rooms.filter(function (x) { return x[0] === M.mm; }), rx = Math.max.apply(null, rs.map(function (x) { return x[2]; }).concat([1])), tb = el('table', 'rt1'), tr = el('tr'); ['객실', '', '매출', '박수', '1박 평균'].forEach(function (x) { tr.append(el('th', '', x)); }); tb.append(tr);
+    RM.forEach(function (n) { var x = rs.filter(function (y) { return y[1] === n; })[0] || [0, n, 0, 0], hb = el('div', 'hb'), i = el('i'); i.style.width = x[2] / rx * 100 + '%'; hb.append(i); tb.append(add(el('tr'), el('td', '', n), add(el('td'), hb), el('td', '', num(x[2]) + '원'), el('td', '', x[3] + '박'), el('td', '', x[3] ? num(x[2] / x[3]) + '원' : '-'))); });
+    // 느리게 차는 날
+    var sl = slows(), h3 = el('h2', '', '느리게 차는 날'), ls = el('div', 'ls'); h3.append(el('small', '', '앞으로 30일 중 ' + sl.length + '일'));
+    sl.slice(0, 5).forEach(function (x) { var r = x.r[0], s = state(r), b = el('button', 'l2'); b.type = 'button'; add(b, el('span', '', day(x.d)), bar(r, s), el('em', 'down', s[1].replace('평소보다 ', ''))); b.addEventListener('click', function () { proof(x); }); ls.append(b); });
+    if (!sl.length) ls.append(el('p', 'note', '평소보다 느린 날이 없습니다.')); else if (sl.length > 5) { var mr = el('button', 'more', '진도율에서 모두 보기'); mr.type = 'button'; mr.addEventListener('click', function () { location.hash = '#pace'; }); ls.append(mr); }
+    add(main, k4, add(el('div', 'r2'), c1, c2), add(el('div', 'r3'), add(el('section', 'bx'), el('h2', '', '객실별 매출'), tb), add(el('section', 'bx'), h3, ls)));
+    if (FR) { main.classList.add('play'); setTimeout(function () { main.classList.remove('play'); }, 1300); } FR = false;
+  }
+  /* ── 왼쪽 메뉴 ── */
+  var SS = [['auto', '자동 수정'], ['floor', '객실별 최저가'], ['season', '성수기와 비수기'], ['skip', '직접 정할 날'], ['hol', '공휴일'], ['rule', '운영 규칙'], ['dev', '기기와 번호']], SH = { '자동 가격 수정': 'auto', '가격 규칙': 'auto', '객실별 최저가': 'floor', '성수기와 비수기': 'season', '직접 정할 날': 'skip', '미리 반영한 공휴일': 'hol', '간편비밀번호': 'dev', '번호를 정할 수 있는 기기': 'dev' };
+  function view() { return V[location.hash] ? location.hash : '#home'; }
+  function subs(box) {
+    var h = view(); box.textContent = ''; if (h !== '#set' && h !== '#rule') return;
+    SS.forEach(function (x) { var on = h === '#rule' ? x[0] === 'rule' : x[0] === SEC, b = el('button', on ? 'on' : '', x[1]); b.type = 'button'; if (on) b.setAttribute('aria-current', 'true');
+      b.addEventListener('click', function () { if (x[0] === 'rule') { location.hash = '#rule'; return; } SEC = x[0]; if (view() === '#set') { pick(); scrollTo(0, 0); } else location.hash = '#set'; }); box.append(b); });
+  }
+  function menu() { subs($('sub')); var m = document.querySelector('.sn'); if (m) { subs(m); var o = m.querySelector('.on'); if (o) m.scrollLeft = o.offsetLeft - 40; } }
+  function side() {
+    if (!D) return; var n = slows().length, g = $('goal'), t = null; $('slow').textContent = n; $('slow').hidden = !n; $('slow').title = '평소보다 느린 날 ' + n + '일';
+    if (RP && RP.months) { var nx = RP.months.filter(function (x) { return x.mm > RP.month; })[0]; t = RP.months.filter(function (x) { return x.mm === RP.month; })[0]; if (+D.today.slice(8) >= 25 && nx && nx.target) t = nx; }
+    g.hidden = !(t && t.target); if (g.hidden) return; var p = Math.round(t.gross / t.target * 100), i = el('i'); i.style.width = Math.min(100, p) + '%'; g.textContent = mon_(t.mm) + ' 목표 ' + num(t.target / 1e4) + '만원'; add(g, el('b', '', num(t.gross / 1e4) + '만원 · ' + p + '%'), add(el('div', 'pg'), i));
+  }
+  /* 설정: 고른 칸만 보인다. 저장 버튼은 최저가·시기·직접 정할 날이 같이 쓴다 */
   function cards() {
-    var ks = Array.prototype.slice.call(main.children), cur = null;
-    ks.forEach(function (n) { if (n.tagName === 'H2') { cur = el('section', 'blk'); main.insertBefore(cur, n); } if (cur) cur.append(n); });
+    var cur = null, sv = main.querySelector('.save'), ps = sv.previousElementSibling, ft = el('div', 'blk-f');
+    Array.prototype.slice.call(main.children).forEach(function (n) { if (n.tagName === 'H2') { cur = el('section', 'blk'); cur.dataset.s = SH[n.textContent] || 'auto'; main.insertBefore(cur, n); } if (cur) cur.append(n); });
+    ft.append(ps, sv); main.append(ft); main.insertBefore(el('div', 'sn'), main.querySelector('.blk')); pick();
   }
-  var V = { '#price': price, '#pace': pace, '#rule': rule, '#log': log, '#set': function () { set(); cards(); } };
+  function pick() { main.querySelectorAll('.blk').forEach(function (b) { b.hidden = b.dataset.s !== SEC; }); main.querySelector('.blk-f').hidden = ['floor', 'season', 'skip'].indexOf(SEC) < 0; menu(); }
+  var V = { '#home': home, '#price': price, '#pace': pace, '#rule': function () { rule(); main.insertBefore(el('div', 'sn'), main.children[2] || null); }, '#log': log, '#set': function () { if (SEC === 'rule') SEC = 'auto'; set(); cards(); } };
   function draw() {
-    if (!D) return; var h = V[location.hash] ? location.hash : '#price'; main.textContent = '';
-    document.querySelectorAll('.nav a').forEach(function (a) { if (a.getAttribute('href') === h) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
-    V[h]();
+    if (!D) return; var h = view(), nh = h === '#rule' ? '#set' : h; main.textContent = ''; main.className = 'glass v-' + h.slice(1);
+    document.querySelectorAll('.nav a').forEach(function (a) { if (a.getAttribute('href') === nh) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    V[h](); menu(); side();
   }
-  addEventListener('hashchange', function () { draw(); scrollTo(0, 0); }); phone.addEventListener('change', function () { if (location.hash !== '#set') draw(); });
+  (function () { var a = $('app'), b = $('fold'), k = 'staybut.cms.fold'; function p(f) { a.classList.toggle('min', f); b.textContent = f ? '›' : '‹'; b.setAttribute('aria-label', f ? '메뉴 펼치기' : '메뉴 접기'); } try { p(localStorage.getItem(k) === '1'); } catch (e) {} b.addEventListener('click', function () { var f = !a.classList.contains('min'); p(f); try { localStorage.setItem(k, f ? '1' : ''); } catch (e) {} }); })();
+  addEventListener('hashchange', function () { FR = true; draw(); scrollTo(0, 0); if (D && main.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) main.animate([{ transform: 'translateY(8px)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.7,.2,1)' }); }); phone.addEventListener('change', function () { if (location.hash !== '#set') draw(); });
   var tc = document.querySelector('meta[name=theme-color]'); if (document.documentElement.dataset.theme === 'dark') tc.content = '#121418';
   enter();
 })();
