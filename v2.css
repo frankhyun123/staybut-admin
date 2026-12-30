@@ -37,7 +37,7 @@ html.v2 .ceo-card,html.v2 .data-card,html.v2 .stat-card,html.v2 #view-dashboard 
 html.v2 .ceo-ch{background:none;border-color:var(--border)}
 html.v2 .today-card{padding:0;border:0;background:none;box-shadow:none;overflow:visible}
 html.v2 .today-card-head{display:none}
-html.v2 #view-dashboard .dash-strip{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0!important;border:0!important;border-radius:0!important;background:none!important;overflow:visible!important}
+html.v2 #view-dashboard .dash-strip{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:none!important;overflow:visible!important}
 html.v2 #view-dashboard .dash-cell{border:1px solid var(--v2l)!important;border-radius:18px;background:var(--v2c);padding:16px 18px!important;box-shadow:0 14px 30px -24px rgba(2,20,34,.7)}
 html.v2 #view-dashboard .dash-cell>span:nth-child(1){font-size:13.5px!important;font-weight:600!important}
 html.v2 #view-dashboard .dash-cell>span:nth-child(2){font-size:32px!important;letter-spacing:-.04em!important}
