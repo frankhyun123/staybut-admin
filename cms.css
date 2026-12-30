@@ -411,3 +411,5 @@ dialog{--bg:rgba(255,255,255,.07);--soft:rgba(255,255,255,.08);color:var(--ink);
 /* 로그인 왼쪽: 로고만 크게 */
 .ll{align-items:center;justify-content:center}.lock .ll .brand{flex-direction:column;gap:26px;margin:0}.lock .ll .mark{width:168px;height:168px}.ll .cms-w{font-size:34px!important;font-weight:800;letter-spacing:.01em;white-space:nowrap}
 @media(max-width:760px){.ll{min-height:0;padding:26px 20px}.lock .ll .brand{gap:14px}.lock .ll .mark{width:88px;height:88px}.ll .cms-w{font-size:24px!important}}
+
+.lock .ll .mark{width:176px;height:176px}.ll .cms-w{font-size:44px!important}@media(max-width:760px){.lock .ll .mark{width:88px;height:88px}.ll .cms-w{font-size:26px!important}}
