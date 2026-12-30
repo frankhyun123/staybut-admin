@@ -1,0 +1,113 @@
+/* 성수 계정 전용 새 화면. html.v2 가 붙었을 때만 적용됩니다. 이 파일과 v2.js 를 빼면 예전 화면으로 돌아갑니다. */
+html:not(.v2) .v2x{display:none!important}
+html.v2{--bg:#e8f2f6;--surface:#f5fafb;--surface-soft:#e7f1f5;--surface-elevated:#fff;--border:rgba(12,34,48,.15);--border-strong:rgba(12,34,48,.26);--line2:rgba(12,34,48,.09);--tl-past:#e4eef2;--text:#08131b;--text-soft:#30424e;--text-muted:#4a5d69;--accent:#07708a;--accent-hover:#055a70;--accent-soft:#d2eef4;--v2p:linear-gradient(115deg,rgba(214,243,246,.84),rgba(206,224,245,.8) 55%,rgba(214,241,243,.84));--v2c:rgba(255,255,255,.62);--v2l:rgba(255,255,255,.6);background:#1d4d66}
+html.v2[data-theme=dark]{--bg:#10202b;--surface:#152733;--surface-soft:#1c3341;--surface-elevated:#1f3847;--border:rgba(190,225,240,.17);--border-strong:rgba(190,225,240,.32);--line2:rgba(190,225,240,.1);--tl-past:#0f1e28;--text:#f4fafc;--text-soft:#cddde5;--text-muted:#a5bac5;--accent:#7fdcf0;--accent-hover:#a9ebf8;--accent-soft:#17414f;--v2p:rgba(9,24,34,.8);--v2c:rgba(255,255,255,.07);--v2l:rgba(255,255,255,.12)}
+html.v2 body{background:transparent}
+html.v2 body:before{content:'';position:fixed;inset:0;z-index:-1;background:radial-gradient(42% 50% at 8% 22%,#0fa0ae,transparent 72%),radial-gradient(48% 54% at 76% 30%,#2f5790,transparent 74%),radial-gradient(46% 48% at 98% 102%,#34a59c,transparent 74%),radial-gradient(42% 42% at 48% 96%,#3795a4,transparent 72%),linear-gradient(180deg,#0a3447,#1f4d67 30%,#1d4058)}
+html.v2[data-theme=dark] body:before{filter:brightness(.55)}
+html.v2 :focus-visible{outline-color:var(--accent)}
+
+/* 틀 */
+html.v2 main{padding:12px 14px 14px 2px}
+html.v2 main>section[id^=view-]{padding:24px;border:1px solid var(--v2l);border-radius:24px;background:var(--v2p);min-height:calc(100vh - 96px)}
+html.v2 .admin-topbar{min-height:56px;margin:0 0 12px;padding:6px 10px 6px 20px;border:1px solid rgba(255,255,255,.2);border-radius:28px;background:rgba(6,30,46,.44)}
+html.v2 .admin-topbar .tb-brand,html.v2 .admin-topbar .tb-brand .tb-admin{color:#fff}
+html.v2 .admin-topbar #cms-go{border:0;border-radius:20px;background:#fff;color:#08131b;padding-left:18px;padding-right:18px}
+html.v2 .admin-topbar .theme-seg{border-color:rgba(255,255,255,.24);background:rgba(255,255,255,.12)}
+html.v2 .admin-topbar .theme-seg button{color:rgba(255,255,255,.88)}
+html.v2 .admin-topbar .theme-seg button.on{background:#fff;color:#08131b}
+html.v2 .page-title{font-size:27px;font-weight:700;letter-spacing:-.03em}
+html.v2 #sb-lastupdated{left:24px;bottom:22px;background:rgba(6,30,46,.7);border-color:rgba(255,255,255,.2);color:#fff}
+
+/* 메뉴 */
+@media(min-width:769px){
+html.v2 .app-shell{grid-template-columns:222px minmax(0,1fr)}html.v2 .app-shell.sb-mini{grid-template-columns:84px minmax(0,1fr)}
+html.v2 .sidebar{top:12px;height:calc(100vh - 24px);min-height:0;margin:12px 10px 12px 12px;padding:18px 11px 40px;overflow:auto;scrollbar-width:none;border:1px solid rgba(255,255,255,.26);border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(8,26,40,.3) 55%,rgba(8,20,36,.46));box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+html.v2 .sidebar .nav-item{color:#fff;border:1px solid transparent;border-radius:13px;font-weight:500}
+html.v2 .sidebar .nav-item:hover{background:rgba(255,255,255,.13)}
+html.v2 .sidebar .nav-item.active{background:linear-gradient(90deg,#0b7d97,#0a6d87);border-color:rgba(150,235,250,.75);box-shadow:0 0 16px rgba(20,190,225,.42),inset 0 1px 0 rgba(255,255,255,.35);font-weight:700}
+html.v2 .sidebar .nav-ico{opacity:1}
+html.v2 .sidebar .user-info .ui-label{color:rgba(255,255,255,.85)}
+html.v2 .sidebar-footer,html.v2 .user-info{border-color:rgba(255,255,255,.2)}
+html.v2 .sidebar-brand{border-color:rgba(255,255,255,.2)}
+}
+
+/* 카드 */
+html.v2 .ceo-card,html.v2 .data-card,html.v2 .stat-card,html.v2 #view-dashboard .today-card .data-card{border:1px solid var(--v2l);border-radius:18px;background:var(--v2c);box-shadow:0 14px 30px -24px rgba(2,20,34,.7)}
+html.v2 .ceo-ch{background:none;border-color:var(--border)}
+html.v2 .today-card{padding:0;border:0;background:none;box-shadow:none;overflow:visible}
+html.v2 .today-card-head{display:none}
+html.v2 #view-dashboard .dash-strip{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:0!important;border:0!important;border-radius:0!important;background:none!important;overflow:visible!important}
+html.v2 #view-dashboard .dash-cell{border:1px solid var(--v2l)!important;border-radius:18px;background:var(--v2c);padding:16px 18px!important;box-shadow:0 14px 30px -24px rgba(2,20,34,.7)}
+html.v2 #view-dashboard .dash-cell>span:nth-child(1){font-size:13.5px!important;font-weight:600!important}
+html.v2 #view-dashboard .dash-cell>span:nth-child(2){font-size:32px!important;letter-spacing:-.04em!important}
+html.v2 #view-dashboard .dash-cell>span:nth-child(3){font-size:13px!important;white-space:normal!important;line-height:1.45}
+html.v2 .btn{border-radius:19px}html.v2 .btn-primary{background:#08131b;border-color:#08131b;color:#fff}html.v2[data-theme=dark] .btn-primary{background:#fff;border-color:#fff;color:#08131b}
+html.v2 .ops-period-toggle{border-radius:20px;background:var(--v2c);border-color:var(--v2l);padding:3px}
+html.v2 .ops-period-toggle button{border-radius:16px;color:var(--text-soft)}
+html.v2 .ops-period-toggle button.active{background:#08131b;color:#fff;box-shadow:none}
+html.v2[data-theme=dark] .ops-period-toggle button.active{background:#fff;color:#08131b}
+html.v2 #guide-go{background:#08131b;color:#fff;border:1px solid rgba(255,255,255,.28)}
+
+/* 오늘 객실: 사진 카드 */
+.v2-h{display:flex;align-items:baseline;gap:9px;margin:24px 0 10px;font-size:16px;font-weight:700;color:var(--text)}.v2-h small{font-size:13px;font-weight:400;color:var(--text-soft)}
+html.v2 #view-dashboard #v2-rooms{margin:0!important;padding:0!important}
+.v2-g{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.v2-r{display:flex;flex-direction:column;min-width:0;padding:8px 8px 10px;border:1px solid var(--v2l);border-radius:20px;background:var(--v2c);box-shadow:0 14px 30px -24px rgba(2,20,34,.7);color:var(--text)}
+.v2-ph{position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:var(--surface-soft)}.v2-ph img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .5s cubic-bezier(.2,.7,.2,1)}.v2-r:hover .v2-ph img{transform:scale(1.04)}
+.v2-t{position:absolute;left:8px;top:8px;padding:3px 10px;border-radius:13px;background:#fff;color:#08131b;font-size:12.5px;font-weight:700}.v2-t.w{background:#fbe6bd;color:#6b3e00}.v2-t.g{background:#c9edd9;color:#0b5a35}.v2-t.e{background:#fbdcd9;color:#a3211a}
+.v2-b{flex:1;padding:10px 6px 9px;font-size:13px;line-height:1.55;color:var(--text-soft)}.v2-b b{display:block;margin-bottom:2px;font-size:17px;color:var(--text)}.v2-b p{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v2-f{display:flex;gap:6px}.v2-f button{flex:1;min-height:36px;border:0;border-radius:18px;background:var(--surface-elevated);color:var(--text);font:inherit;font-size:13px;font-weight:600;cursor:pointer}.v2-f button:hover{background:var(--accent-soft)}
+@media(max-width:1240px) and (min-width:769px){.v2-g{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}}
+
+/* 2주 그래프와 찬 비율 */
+html.v2 #pricing-board{display:grid;grid-template-columns:minmax(0,2.4fr) minmax(220px,1fr);gap:14px;margin-top:16px}
+.v2-d{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;color:var(--text)}.v2-d h3{align-self:stretch;margin:0;font-size:15px;font-weight:700}
+.v2-o{position:relative;width:164px;height:164px;margin:auto}.v2-o svg{width:100%;height:100%;transform:rotate(-90deg)}.v2-o circle{fill:none;stroke-width:12;stroke:var(--border)}.v2-o circle+circle{stroke:#17a5c4;stroke-linecap:round}.v2-o div{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:12.5px;color:var(--text-soft)}.v2-o b{display:block;font-size:29px;letter-spacing:-.04em;line-height:1.15;color:var(--text)}
+.v2-d p{margin:0;font-size:13px;color:var(--text-soft)}
+
+/* 오늘 탭은 오늘 현황만: 기간 버튼과 일정 버튼을 감춥니다 */
+html.v2 #view-dashboard .ops-control-right{display:none}
+
+/* 다른 탭 */
+html.v2 body .data-card .data-card-header{background:none!important}
+html.v2 #view-calendar .cl-grid,html.v2 #view-calendar .cl-card{background:var(--v2c)}
+html.v2 #view-analysis .card,html.v2 #view-bookings .card,html.v2 #view-cleaning .card{border-color:var(--v2l);border-radius:18px}
+html.v2 .ib{border-radius:20px;border-color:var(--v2l)}
+html.v2 .ib-b{border-radius:18px}html.v2 .ib-b.guest{border-top-left-radius:6px;border-bottom-left-radius:18px}html.v2 .ib-b.host{border-top-right-radius:6px;border-bottom-right-radius:18px;background:#08131b;color:#fff}html.v2[data-theme=dark] .ib-b.host{background:#0b7d97}
+html.v2 .ib-q input,html.v2 .ib-w textarea{border-radius:18px}html.v2 .ib-w button{border-radius:20px}
+
+/* 로그인 */
+html.v2 #login-view{position:relative;min-height:100vh}
+html.v2 .login-split{position:absolute;inset:0;margin:auto;width:min(960px,calc(100% - 40px));height:580px;min-height:0;overflow:hidden;border:2px solid rgba(255,255,255,.72);border-radius:32px;background:rgba(255,255,255,.62);-webkit-backdrop-filter:blur(26px) saturate(1.35);backdrop-filter:blur(26px) saturate(1.35);box-shadow:inset 0 0 26px rgba(255,255,255,.5),0 40px 80px -30px rgba(2,14,24,.75);animation:v2pop .6s cubic-bezier(.2,.8,.2,1)}
+html.v2 .login-left{flex:none;width:calc(52% - 9px);margin:9px 0 9px 9px;padding:26px;border:1px solid rgba(255,255,255,.34);border-radius:24px;background:#000;transition:transform .75s cubic-bezier(.65,0,.2,1)}html.v2 .login-left:after{display:none}html.v2 .login-left-sub{display:none}
+html.v2 .login-right{background:none;padding:28px 40px;transition:transform .75s cubic-bezier(.65,0,.2,1)}
+html.v2 .login-form-title{font-size:25px;font-weight:700;text-align:center;color:#08131b}html.v2 .login-form-hint{text-align:center;color:#30424e}html.v2 #login-view .form-label{color:#08131b}
+html.v2 #login-view .form-input{min-height:46px;border:1.5px solid rgba(255,255,255,.9);border-radius:14px;background:rgba(255,255,255,.55);color:#08131b}
+html.v2 #login-view .pk-b.p{min-height:48px;border-radius:14px;background:#08131b;border-color:#08131b;color:#fff}html.v2 #login-view .pk-first{color:#30424e}
+html.v2 #login-btn{min-height:46px;border-radius:14px;color:#fff}
+@keyframes v2pop{from{transform:scale(.94);opacity:.3}}
+@media(min-width:769px){html.v2 .v2in .login-left{transform:translateX(calc(92.3% - 2px))}html.v2 .v2in .login-right{transform:translateX(-108.3%)}}
+
+/* 처음 뜰 때 한 번만 */
+html.v2.v2play .dash-cell,html.v2.v2play .v2-r,html.v2.v2play #pricing-board>*{animation:v2in .5s cubic-bezier(.2,.7,.2,1) backwards;animation-delay:calc(var(--k,0)*60ms)}
+@keyframes v2in{from{opacity:0;transform:translateY(16px) scale(.985);filter:blur(6px)}}
+
+@media(max-width:768px){
+html.v2 body:not(.cleaner-mode) main{background:none!important}
+html.v2 .admin-topbar{flex-wrap:nowrap;gap:6px;padding-right:8px}html.v2 .admin-topbar #cms-go{padding:0 13px}html.v2 .admin-topbar .theme-seg button{padding:9px 10px;min-height:36px}html.v2 .admin-topbar #topbar-logout{padding:9px 10px;margin-left:0;white-space:nowrap}
+html.v2 #sb-lastupdated{display:none}
+html.v2 main{padding:10px 10px calc(96px + env(safe-area-inset-bottom))!important}
+html.v2 main>section[id^=view-]{padding:16px 12px;border-radius:22px;min-height:0}
+html.v2 .admin-topbar{padding-left:16px}
+html.v2:not([data-skin=arcade]) body:not(.cleaner-mode) .sidebar{left:10px!important;right:10px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;padding:5px!important;border:1px solid rgba(255,255,255,.26)!important;border-radius:22px!important;background:rgba(8,40,58,.95)!important;box-shadow:0 14px 30px -12px rgba(2,14,24,.7)!important}
+html.v2:not([data-skin=arcade]) body:not(.cleaner-mode) .sidebar .nav-item[data-view],html.v2:not([data-skin=arcade]) body:not(.cleaner-mode) .sidebar #nav-console{color:#fff!important;border-radius:16px!important;font-size:12px!important}
+html.v2:not([data-skin=arcade]) body:not(.cleaner-mode) .sidebar #nav-console.active,html.v2:not([data-skin=arcade]) body:not(.cleaner-mode) .sidebar .nav-item[data-view].active,html.v2[data-theme=dark]:not([data-skin=arcade]) body:not(.cleaner-mode) .sidebar .nav-item[data-view].active{background:#0b7d97!important;color:#fff!important}
+html.v2 #guide-go{bottom:calc(84px + env(safe-area-inset-bottom))}
+html.v2 #view-dashboard #today-summary .dash-strip{gap:9px;padding:0!important}html.v2 #view-dashboard #today-summary .dash-strip>.dash-cell{padding:12px!important;text-align:left}html.v2 #view-dashboard #today-summary .dash-strip>.dash-cell>span:nth-child(3){text-align:left!important;font-size:12.5px!important}
+.v2-g{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:none;margin:0 -12px;padding:0 12px 4px}.v2-r{flex:0 0 68%;scroll-snap-align:center}.v2-f button{min-height:42px}
+html.v2 #pricing-board{grid-template-columns:minmax(0,1fr)}
+html.v2 .login-split{position:relative;inset:auto;margin:0 auto;top:16px;width:calc(100% - 24px);height:auto;padding:9px;flex-direction:column}html.v2 .login-left{width:auto;margin:0;min-height:210px;padding:20px}html.v2 .login-logo-img{max-width:210px!important}html.v2 .login-right{padding:26px 14px 20px}
+}
+@media(prefers-reduced-motion:reduce){html.v2 *,html.v2 :before{animation:none!important;transition:none!important}}
+@media print{html.v2 body:before{display:none}}
