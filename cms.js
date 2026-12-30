@@ -16,6 +16,8 @@
   /* ── 잠금 ── */
   var box = $('lock-p');
   function lock(t, m, f) { document.body.classList.add('locked'); if (sheet.open) sheet.close(); main.textContent = ''; D = null; $('lock-t').textContent = t; $('lock-m').textContent = m; box.textContent = ''; if (f) box.append(f); }
+  // 번호가 맞으면 바로 화면을 바꾼다. 요금을 불러오는 3~4초 동안 번호 칸이 남아 있으면 또 누르게 된다.
+  function opening() { lock('확인됐습니다', '요금과 판매를 불러오고 있습니다. 몇 초만 기다려 주세요.', el('div', 'opg')); return load(); }
   async function ask() {
     var s = await db.auth.getSession(); if (!s.data || !s.data.session) return lock('먼저 로그인해 주세요', '어드민에 로그인한 뒤 CMS를 다시 열면 됩니다.');
     var p; try { p = await db.rpc('cms_pin_state'); } catch (e) { p = { error: e }; }
@@ -24,12 +26,12 @@
     var f = el('form'), l = pinIn('간편비밀번호 6자리'), m = el('p', 'msg'), b = el('button', 'btn main wide', '열기'), busy = false; m.setAttribute('role', 'status');
     var fb = el('button', 'btn wide', '얼굴이나 지문으로 열기'), fg = el('button', 'lnk', '다시 정하기'), fp = el('p', 'hp', '번호를 잊으셨나요? '); fb.type = fg.type = 'button'; fp.append(fg);
     fg.addEventListener('click', function () { make(false); });
-    fb.addEventListener('click', async function () { if (busy) return; busy = fb.disabled = true; m.className = 'msg'; m.textContent = '얼굴이나 지문을 확인해 주세요.'; var e = await face(); busy = fb.disabled = false; if (!e) return load(); m.className = 'msg up'; m.textContent = '확인되지 않았습니다. 번호 6자리로 열어주세요.'; l.i.focus(); });
+    fb.addEventListener('click', async function () { if (busy) return; busy = fb.disabled = true; m.className = 'msg'; m.textContent = '얼굴이나 지문을 확인해 주세요.'; var e = await face(); busy = fb.disabled = false; if (!e) return opening(); m.className = 'msg up'; m.textContent = '확인되지 않았습니다. 번호 6자리로 열어주세요.'; l.i.focus(); });
     lock('간편비밀번호를 눌러주세요', '한 번 누르면 이 기기에서는 7일 동안 그냥 열립니다.', add(f, l, m, b, el('p', 'or', '또는'), fb, fp));
     f.addEventListener('submit', async function (e) {
       e.preventDefault(); if (busy) return; var v = l.i.value; if (v.length !== 6) { m.className = 'msg up'; m.textContent = '숫자 6자리를 적어주세요.'; l.i.focus(); return; }
       busy = b.disabled = true; l.i.value = ''; var r; try { r = await db.rpc('cms_pin_use', { p_pin: v }); } catch (x) { r = { error: x }; } busy = b.disabled = false;
-      var k = r.data && r.data.r; if (k === 'ok') return load();
+      var k = r.data && r.data.r; if (k === 'ok') return opening();
       if (k === 'pin_locked' || k === 'pin_none') return make(k === 'pin_locked');
       m.className = 'msg up'; m.textContent = k === 'pin_wrong' ? '번호가 다릅니다. ' + r.data.left + '번 더 틀리면 잠깁니다.' : k === 'locked' ? '로그인이 풀렸습니다. 어드민에 다시 로그인해 주세요.' : '인터넷 연결을 확인하고 다시 눌러주세요.'; l.i.focus();
     });
