@@ -773,9 +773,12 @@
     if (busy) return; busy = true;
     try {
       var r = await db.from('hostex_conversations').select('id,channel_type,room_number,checkin_date,checkout_date,last_message,last_sender,last_guest_at,done_at,only_bye').eq('last_sender', 'guest').order('last_guest_at', { ascending: true }).limit(300);
+      // "확인하고 알려드리겠다"고만 답한 손님도 실제 답을 드릴 때까지 남긴다
+      var pr = r.error ? r : await db.from('hostex_conversations').select('id,channel_type,room_number,checkin_date,checkout_date,last_message,last_sender,last_guest_at,done_at,only_bye,promised_at').gte('last_message_at', new Date(Date.now() - 14 * 864e5).toISOString()).not('promised_at', 'is', null).limit(50);
+      if (pr.error) r = pr;
       if (r.error) { if (!Object.keys(cards).length && !items.err) { var z = el('p', 'note', '손님 대화를 불러오지 못했어요. 20초 뒤에 다시 해 볼게요.'); z.team = cur || 'chan'; z.sub = ''; z.at = new Date().toISOString(); put('err', z); lay(); } return; } drop('err');
-      var L = (r.data || []).filter(wants), keep = {}, fresh = false, was = near() || seen === null;
-      L.forEach(function (c) { var k = c.id; keep[k] = 1; var o = cards[k]; if (o && o.at === c.last_guest_at) return; if (o && !o.sent && (o.lock || o.ta && o.ta.dataset.mine)) { more(o, c); fresh = true; return; } fresh = true; cards[k] = card(c); if (seen !== null) cards[k].node.classList.add('new'); put('c' + k, cards[k].node); });
+      var L = (r.data || []).filter(wants), ids = L.map(function (c) { return c.id; }); L = L.concat((pr.data || []).filter(function (c) { return ids.indexOf(c.id) < 0; })); var keep = {}, fresh = false, was = near() || seen === null;
+      L.forEach(function (c) { var k = c.id; keep[k] = 1; var o = cards[k]; var pm = c.promised_at || ''; if (o && (o.lock && pm !== o.pm || o.at === c.last_guest_at && o.pm === pm)) return; if (o && !o.sent && (o.lock || o.ta && o.ta.dataset.mine)) { more(o, c); fresh = true; return; } if (!pm) fresh = true; cards[k] = card(c); if (seen !== null) cards[k].node.classList.add('new'); put('c' + k, cards[k].node); });
       Object.keys(cards).forEach(function (k) { var o = cards[k]; if (!keep[k] && !o.lock && !o.sent) { if (o.ta && o.ta.dataset.mine) { o.say('다른 곳에서 이미 답했거나 처리한 대화예요.', 'bad'); o.sent = true; o.off(); } else { drop('c' + k); delete cards[k]; } } });
       lay(); count(); if (was && fresh) down();
       if (seen !== null && fresh) ding(); seen = 1;
@@ -783,13 +786,13 @@
   }
   function narrow() { return (app.ownerDocument.defaultView || window).innerWidth < 820; }
   function fit(ta) { if (window.CSS && CSS.supports('field-sizing', 'content')) return; ta.style.height = 'auto'; if (ta.scrollHeight) ta.style.height = ta.scrollHeight + 3 + 'px'; }
-  function more(o, c) { o.at = o.node.at = c.last_guest_at; msgs(o, c); if (!o.lock) o.say('손님이 메시지를 더 보냈어요. 보내기 전에 확인해 주세요.', 'bad'); o.reset(); }
+  function more(o, c) { var g = o.at !== c.last_guest_at; o.pm = c.promised_at || ''; o.at = c.last_guest_at; o.node.at = o.pm || o.at; msgs(o, c); if (!o.lock) o.say(g ? '손님이 메시지를 더 보냈어요. 보내기 전에 확인해 주세요.' : '다른 곳에서 답장이 나갔어요. 보내기 전에 확인해 주세요.', 'bad'); o.reset(); }
 
   async function msgs(o, c) {
     var r = await db.from('hostex_messages').select('id,sender,body,has_attachment,created_at').eq('conversation_id', c.id).order('created_at', { ascending: false }).limit(o.all ? 60 : 12);
     if (r.error) { o.box.textContent = ''; o.box.append(el('div', 'msg', c.last_message)); return; }
     var A = (r.data || []).filter(function (m) { return m.sender === 'guest' || m.sender === 'host'; }), S = [];
-    if (o.all) S = A; else for (var i = 0; i < A.length && A[i].sender === 'guest'; i++) S.push(A[i]);
+    if (o.all) S = A; else if (o.pm) { for (var h = 0, got = 0; h < A.length; h++) { var old = Date.parse(A[h].created_at) < Date.parse(o.pm); if (old && A[h].sender === 'host' && got) break; if (old && A[h].sender === 'guest') got = 1; S.push(A[h]); } } else for (var i = 0; i < A.length && A[i].sender === 'guest'; i++) S.push(A[i]);
     S = S.slice().reverse(); o.box.textContent = '';
     for (var j = 0; j < S.length; j++) {
       var m = S[j], d = el('div', 'msg' + (m.sender === 'host' ? ' me' : ''), m.body || (m.has_attachment ? '[사진·첨부파일]' : '')); o.box.append(d);
@@ -803,14 +806,14 @@
   }
 
   function card(c) {
-    var o = { at: c.last_guest_at, team: 'chan', sub: roomOf(c.channel_type), node: from(roomOf(c.channel_type), c.last_guest_at), all: false }, can = SEND.indexOf(c.channel_type) >= 0, sure = false, out = null, rid = null, orig = null;
+    var pm = c.promised_at || '', o = { at: c.last_guest_at, pm: pm, team: 'chan', sub: roomOf(c.channel_type), node: from(roomOf(c.channel_type), pm || c.last_guest_at), all: false }, can = SEND.indexOf(c.channel_type) >= 0, sure = false, out = null, rid = null, orig = null;
     var ch = CH[c.channel_type] || c.channel_type || '', room = c.room_number ? c.room_number + '호' : '객실 미정', nights = c.checkin_date ? Math.round((Date.parse(c.checkout_date) - Date.parse(c.checkin_date)) / 864e5) : 0;
-    o.node.txt = (ch ? ch + ' ' : '') + room + ' 손님: ' + (c.last_message || ''); var top = el('div', 'b ask1'); top.append(el('b', '', room + (roomOf(c.channel_type) === 'exp' ? ' ' + ch : '') + ' 손님이 물어봤어요'), el('p', 's', nights ? md(c.checkin_date) + ' ~ ' + md(c.checkout_date) + ' · ' + nights + '박' : '')); o.stick = near() || seen === null;
+    o.node.txt = (ch ? ch + ' ' : '') + room + (pm ? ' 손님께 드릴 답이 남았어요' : ' 손님: ' + (c.last_message || '')); var top = el('div', 'b ask1'); top.append(el('b', '', room + (roomOf(c.channel_type) === 'exp' ? ' ' + ch : '') + (pm ? ' 손님께 드릴 답이 남았어요' : ' 손님이 물어봤어요')), el('p', 's', nights ? md(c.checkin_date) + ' ~ ' + md(c.checkout_date) + ' · ' + nights + '박' : '')); o.stick = near() || seen === null;
     var ex = btn('이전 대화 보기', 'link', function () { o.all = !o.all; ex.textContent = o.all ? '최근 것만 보기' : '이전 대화 보기'; msgs(o, c); });
     o.box = el('div'); var q = el('p', 's', '답장을 준비하는 중'), ta = o.ta = el('textarea'), basis = el('p', 's'), pv = el('div', 'pv'), a = el('div', 'a'), st = el('p', 'st'); pv.hidden = true; st.setAttribute('role', 'status'); ta.maxLength = 2000; ta.setAttribute('aria-label', '답장'); ta.placeholder = '답장을 쓰세요';
     o.say = function (x, k) { st.className = 'st ' + (k || ''); st.textContent = x || ''; };
     var send = btn('보내기', 'pri', go), redo = btn('다시 써줘', '', async function () { redo.disabled = true; var r = await db.from('team_requests').insert({ team: o.sub, conversation_id: c.id, body: '답장 초안을 다시 써 주세요' }); o.say(r.error ? '요청하지 못했어요. 다시 해 주세요.' : nick(NAME[o.sub]) + '가 새로 쓰고 있어요. 아래에 나와요.', r.error ? 'bad' : ''); setTimeout(function () { if (!o.sent) redo.disabled = false; }, r.error ? 0 : 3e4); if (!r.error) { await talk(); down(); hurry(); } }),
-      fix = btn('고치기', '', function () { edit(true); ta.focus(); }), done = btn('답장 안 함', '', async function () { done.disabled = true; var r = await db.from('hostex_conversations').update({ done_at: new Date().toISOString() }).eq('id', c.id); if (r.error) { done.disabled = false; o.say('저장하지 못했어요. 다시 해 주세요.', 'bad'); return; } drop('c' + c.id); delete cards[c.id]; lay(); count(); });
+      fix = btn('고치기', '', function () { edit(true); ta.focus(); }), done = btn(pm ? '이미 답했어요' : '답장 안 함', '', async function () { done.disabled = true; var r = await db.from('hostex_conversations').update({ done_at: new Date().toISOString() }).eq('id', c.id); if (r.error) { done.disabled = false; o.say('저장하지 못했어요. 다시 해 주세요.', 'bad'); return; } drop('c' + c.id); delete cards[c.id]; lay(); count(); });
     o.reset = function () { sure = false; out = null; orig = null; pv.hidden = true; send.textContent = '보내기'; };
     o.off = function () { ta.disabled = send.disabled = redo.disabled = done.disabled = true; };
     ta.addEventListener('input', function () { ta.dataset.mine = '1'; fit(ta); o.reset(); o.say(''); });
@@ -833,10 +836,10 @@
       }
       o.lock = true; o.off(); send.textContent = '보내는 중'; o.say('');
       // 그사이 다른 사람이 답했는지 마지막으로 확인 (두 번 답장 방지)
-      var chk = await db.from('hostex_conversations').select('last_sender,last_guest_at').eq('id', c.id).maybeSingle();
+      var chk = await db.from('hostex_conversations').select('last_sender,last_guest_at,promised_at').eq('id', c.id).maybeSingle();
       if (chk.error || !chk.data) return fail('연결을 확인하지 못해 보내지 않았어요. 다시 눌러 주세요.');
-      if (chk.data.last_sender !== 'guest') { o.sent = true; o.lock = false; send.textContent = '보내기'; o.say('다른 곳에서 이미 답장해서 보내지 않았어요.', 'bad'); return; }
-      if (chk.data.last_guest_at !== o.at) { c.last_guest_at = chk.data.last_guest_at; fail(''); more(o, c); return; }
+      if (o.pm ? chk.data.last_guest_at === o.at && chk.data.promised_at !== o.pm : chk.data.last_sender !== 'guest') { o.sent = true; o.lock = false; send.textContent = '보내기'; o.say('다른 곳에서 이미 답장해서 보내지 않았어요.', 'bad'); return; }
+      if (chk.data.last_guest_at !== o.at) { c.last_guest_at = chk.data.last_guest_at; c.promised_at = chk.data.promised_at; fail(''); more(o, c); return; }
       rid = rid || uid(); var x = null;
       try { var q2 = await db.functions.invoke('hostex-send', { body: { id: rid, conversation_id: c.id, message: out } }); x = q2.data; if (q2.error) x = q2.error.context && q2.error.context.json ? await q2.error.context.json().catch(function () { return null; }) : null; } catch (e) {}
       if (x && x.status === 'queued') { o.say('아고다로 보내는 중이에요. 1분쯤 걸려요.'); return watch(); }
@@ -861,10 +864,11 @@
     }
     function edit(on) { cp.classList.toggle('edit', on); fix.hidden = on; if (on) fit(ta); }
     o.box.className = 'box'; q.className = 'q'; basis.className = 'why'; var cp = el('div', 'b cp'), vw = el('p', 'vw');
-    top.append(o.box, ex); a.append(send, fix, redo, done); o.node.col.append(wt(top, c.last_guest_at), cp, a); cp.append(q);
+    top.append(o.box, ex); a.append(send, fix, redo, done); redo.hidden = !!pm; o.node.col.append(wt(top, pm || c.last_guest_at), cp, a); cp.append(q);
     if (can) cp.append(vw, ta, basis, pv, st); else { q.textContent = '이 채널은 여기서 답장할 수 없어요. 호스텍스에서 보내 주세요.'; a.textContent = ''; a.append(done); cp.append(st); }
     (async function () {
       await msgs(o, c); if (!can) return;
+      if (pm) { q.textContent = '확인하고 알려드리기로 한 손님이에요. 결과를 적어 주세요.'; edit(true); if (o.stick) down(); return; }
       var w = await db.from('team_drafts').select('for_guest_at,draft,basis').eq('conversation_id', c.id).maybeSingle(), d = null, b = '';
       if (!w.error && w.data && Date.parse(w.data.for_guest_at) === Date.parse(c.last_guest_at)) { d = w.data.draft; b = w.data.basis || ''; }
       else {
