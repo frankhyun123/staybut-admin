@@ -149,3 +149,30 @@ textarea{display:block;width:100%;margin:8px 0;padding:10px 12px;border:1.5px so
 .rw{gap:12px;min-height:66px;padding:7px 16px 7px 18px}.rw .face{width:48px;height:48px;border-radius:18px}.rw .quad .face{width:100%;height:auto;border-radius:38%}
 .l1 b{font-size:15px}.l1 .mem{font-size:14px}.l1 time{font-size:12px}.last{font-size:13.5px}.rw .n{min-width:18px;padding:0 5px;font-size:11px;line-height:18px}
 @media(hover:hover){.fnd{height:30px;padding:0 10px;border-radius:6px}.fnd input{height:30px;font-size:13px}.fnd input::placeholder{font-size:13px}.fnd .ico{width:16px;height:16px}.sift button{min-height:30px;padding:0 12px;border-radius:15px;font-size:13px;font-weight:500}}
+/* [2026-12-31] 남색·주황 화면 */
+/* 공통: 말풍선 꼬리·노란색 제거, 둥근 얼굴, 줄 간격 정리 */
+.face,.rw .face,.hd .face,.rw .quad .face,.hd .quad .face,.quad .face{border-radius:50%}
+.say .face{width:34px;height:34px}.say{gap:11px}
+.who{font-size:13.5px}
+.b,.me .b,.cp{border-radius:12px}
+.me .b{color:#fff}
+.a button,.pill,.sift button,.nm button{border-radius:9px}
+.pill{border-radius:10px}
+.ask textarea{border-radius:12px;box-shadow:inset 0 0 0 1px var(--line)}.ask button{border-radius:12px;background:var(--acc);color:#fff}
+.ask{border-top:1px solid var(--line)}.top{max-width:none;border-bottom:1px solid var(--line);padding-inline:max(16px,calc(50% - 344px))}
+.day{border-radius:8px;background:none;color:var(--sub)}
+.msg,.pv,.to button{border-radius:9px}.msg.me,.pv{background:var(--mine);color:#fff}.msg.me small{color:#ffffffc9}
+.n{background:var(--acc)}
+.rw{position:relative}
+@media(min-width:820px){.rw[aria-current=true]::before{content:'';position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:0 3px 3px 0;background:var(--acc)}}
+/* 어드민·CMS 와 같은 남색·주황 */
+:root{--bg:#1b2738;--room:#121a26;--ink:#f3f6fa;--sub:#b3bfcd;--line:#33425a;--soft:#26354a;--blue:#d5331d;--mine:#2f5478;--acc:#d5331d;--red:#ff8d7a;--ok:#5fd39a;color-scheme:dark}
+:root body{background:#121a26}
+:root .room{background:radial-gradient(60% 50% at 8% 0,#25476a,transparent 75%),radial-gradient(46% 42% at 100% 100%,#70351c,transparent 75%),#141d2a}
+:root .list{background:#172231}:root .top{background:#172231cc}:root .ask{background:#172231}
+:root .rw:hover{background:#202e42}:root .rw[aria-current=true]{background:#26354a}
+:root :is(time,.note,.hd p,.l1 time){color:#b9c5d3}:root .one{color:#ffb59f}
+:root .n{color:#fff}:root .pill{background:#d5331d}:root .sift button[aria-pressed=true]{background:#f3f6fa;color:#172231}
+:root :is(.menu,.newv,.pr input){background:#1f2c40;border-color:var(--line)}:root :is(textarea){background:#101824}:root .a button{background:#26354a}:root .a .pri,:root button.pri{background:#d5331d}
+:root .lt img{filter:invert(1)}:root .found mark{background:#6b4a12;color:#fff}:root .rm[aria-pressed=true]{background:#f3f6fa;color:#172231}:root .st.bad{color:#ff8d7a}
+.face.quad,.say .face.quad{border-radius:0}.say .face.quad .face{width:100%;height:auto}
