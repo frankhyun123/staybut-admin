@@ -121,7 +121,7 @@
     var t = el('header', 'top'), bk = btn('', 'bk', back); bk.setAttribute('aria-label', '채팅 목록으로'); ttl = el('div', 'hd'); t.append(bk, ttl, infoBtn = btn('닫기', 'small inf', function () { info(false); inp.focus({ preventScroll: true }); }));
     side = el('aside', 'side');
     body = el('main', 'body');
-    pill = btn('', 'pill', function () { var k = first(cur); if (k) cards[k].node.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }); pill.hidden = true;
+    pill = btn('', 'pill', function () { if (stickOff) stickOff(); var k = first(cur); if (k) cards[k].node.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); }); pill.hidden = true;
     form = el('form', 'ask'); inp = el('textarea'); inp.rows = 1; inp.maxLength = 1000; inp.addEventListener('input', function () { grow(); warm(); });
     // 컴퓨터는 Enter로 보내고 Shift+Enter로 줄을 바꾼다. 휴대폰은 Enter가 줄 바꾸기. (한글을 쓰는 중에도 두 번 보내지 않게 글자가 들어가기 직전에 막는다)
     var shift = false, touch = matchMedia('(pointer:coarse)').matches; inp.enterKeyHint = touch ? 'enter' : 'send'; inp.addEventListener('keydown', function (e) { shift = e.shiftKey; });
@@ -165,7 +165,7 @@
   async function jump(key, d) {
     var id = key.slice(1); if (!/^[qap][\w-]{1,60}$/.test(key)) return;
     if (!items[key]) { if (!d) { var r = key[0] === 'p' ? await db.from('team_posts').select('id,team,body,created_at').eq('id', id).maybeSingle() : await db.from('team_requests').select('id,team,body,reply,created_at,replied_at,conversation_id').eq('id', id).maybeSingle(); d = r.data; } if (!d) return; if (key[0] === 'p') addP(d); else addQ(d, [d]); lay(); }
-    var n = items[key]; if (!n) return; n.scrollIntoView({ block: 'center' }); n.classList.remove('hit'); void n.offsetWidth; n.classList.add('hit');
+    var n = items[key]; if (!n) return; if (stickOff) stickOff(); n.scrollIntoView({ block: 'center' }); n.classList.remove('hit'); void n.offsetWidth; n.classList.add('hit');
   }
   window.sbJump = function (key) { jump(key); };
   // 쓰는 만큼 입력칸이 늘어난다. 다 못 보여 줄 만큼 길면 그 안에서 스크롤
@@ -190,12 +190,11 @@
     lay(); if (k) down();
   }
   function go2(k) { if (narrow() && !pip && !(history.state && history.state.c)) history.pushState({ c: 1 }, '');
-    // 안 읽은 첫 말로 간다. 답할 손님이 있으면 가장 오래 기다린 손님.
+    // 항상 맨 아래 최근 말로 간다. 답할 손님은 위쪽 "답할 손님" 버튼으로 찾아간다.
     var rd = readAt(k), u, n; drop('u' + k);
-    if ((u = first(k))) n = cards[u].node;
-    else { n = Object.keys(items).map(function (i) { return items[i]; }).filter(function (x) { return x.team === k && x.said && Date.parse(x.at) > rd; }).sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); })[0];
-      if (n) { u = el('p', 'day', '여기부터 새 연락'); u.team = k; u.at = new Date(Date.parse(n.at) - 1).toISOString(); put('u' + k, u); n = u; } }
-    open(k); if (n) n.scrollIntoView({ block: 'start' }); if (!narrow()) inp.focus({ preventScroll: true }); }
+    { n = Object.keys(items).map(function (i) { return items[i]; }).filter(function (x) { return x.team === k && x.said && Date.parse(x.at) > rd; }).sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); })[0];
+      if (n) { u = el('p', 'day', '여기부터 새 연락'); u.team = k; u.at = new Date(Date.parse(n.at) - 1).toISOString(); put('u' + k, u); } }
+    open(k); stick(); if (!narrow()) inp.focus({ preventScroll: true }); }
   function back() { if (app.fr.dataset.info) return info(false); if (!pip && history.state && history.state.c) history.back(); else open(''); }
   window.addEventListener('popstate', function () { if (app.fr && app.fr.isConnected && narrow()) open(''); });
   function readAt(k) { var v = mem('ibread:' + k); return v ? Date.parse(v) : Date.now() - 864e5; }
@@ -218,6 +217,14 @@
     // 카톡처럼 최근 연락이 온 방이 위로
     Object.keys(rows).sort(function (a, b) { return rows[b].at - rows[a].at; }).forEach(function (k, i) { var n = rows[k].b; if (listBox.children[i] !== n) listBox.insertBefore(n, listBox.children[i] || null); });
     return all;
+  }
+  // 방을 연 뒤 카드나 그림이 늦게 떠서 길어져도 맨 아래를 지킨다. 직접 움직이면 바로 멈춘다
+  var stickOff = null;
+  function stick() {
+    if (stickOff) stickOff(); down(); if (!window.ResizeObserver) return;
+    var b = body, ro = new ResizeObserver(down), E = ['wheel', 'touchstart', 'pointerdown', 'keydown'], t = setTimeout(off, 5000);
+    function off() { ro.disconnect(); clearTimeout(t); E.forEach(function (e) { b.removeEventListener(e, off); }); stickOff = null; }
+    stickOff = off; ro.observe(line); E.forEach(function (e) { b.addEventListener(e, off, { passive: true }); });
   }
   function down() { body.scrollTop = body.scrollHeight; }
   function near() { return body.scrollHeight - body.scrollTop - body.clientHeight < 120; }
