@@ -41,6 +41,8 @@
   function ago(s) { var m = Math.floor((Date.now() - Date.parse(s)) / 6e4); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.floor(m / 60) + '시간 전' : Math.floor(m / 1440) + '일 전'; }
   function uid() { return crypto.randomUUID(); }
   function ko(t) { return /[가-힣]/.test(t || ''); }
+  // "Booking.com" 같은 예약 사이트 이름은 점 때문에 링크로 걸린다. 이름만 남긴다. 주소(뒤에 / 나 다른 글자가 붙은 것)는 그대로 두어 막힌다
+  function brand(t) { return String(t || '').replace(/(^|[^\w.@\/:-])(booking|airbnb|agoda|expedia)\.com(?![\w\/:?#@-]|\.\w)/gi, function (m, a, n) { return a + n[0].toUpperCase() + n.slice(1).toLowerCase(); }); }
   function hasLink(t) { t = String(t || '').replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+(?![\w\/-]|\.\w)/g, ' '); return /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|kr|io|me|co|org|ly|gl)\b|카카오톡|카톡|kakao|whatsapp|wechat|line\s*id|telegram)/i.test(t); }
   // 아래 세 규칙은 어드민 상담 탭과 같다
   var BYE = /^(?:[\s!.~^ㅎㅋㅠ😊🙏👍❤️♥︎:)]|감사합니당|감사합니다|감사|고맙습니다|고맙|고마워요|고마워|알겠습니다|알겠어요|알겠|넵|네|예|확인|좋아요|좋습니다|수고하세요|수고|안녕히|ok|okay|okey|thanks|thank you|thank|thx|ty|great|perfect|got it|noted|sure|cool|nice|wonderful|see you|bye|merci|danke|gracias|grazie|ありがとう|了解|わかりました|承知|谢谢|謝謝|好的|收到)+$/i;
@@ -294,7 +296,7 @@
       if (to && await already(to.id)) { whole(); return say(DUP); }
       function shut(t) { if (busy) return; whole(); box.textContent = ''; box.append(st); say(t); }
       if (to) { var old = snReg[to.id]; if (old && old.at > at) { whole(); return say('아래에 새로 나온 글로 보내 주세요.'); } snReg[to.id] = { at: at, shut: shut }; if (old) old.shut('아래에 새로 나온 글로 보내 주세요.'); }
-      who.setAttribute('role', 'group'); who.setAttribute('aria-label', '받는 분'); ta.maxLength = 2000; ta.setAttribute('aria-label', '손님께 보낼 말'); ta.placeholder = '손님께 보낼 말을 적어 주세요'; ta.value = text; pv.hidden = true;
+      who.setAttribute('role', 'group'); who.setAttribute('aria-label', '받는 분'); ta.maxLength = 2000; ta.setAttribute('aria-label', '손님께 보낼 말'); ta.placeholder = '손님께 보낼 말을 적어 주세요'; ta.value = brand(text); pv.hidden = true;
       A.forEach(function (c) { var b = btn((c.room_number ? c.room_number + '호' : '객실 미정') + ' ' + CH[c.channel_type] + ' 손님' + (c.checkin_date ? ' ' + md(c.checkin_date) + ' ~ ' + md(c.checkout_date) : ''), '', function () { if (!busy) set(c); }); B.push(b); who.append(b); });
       var go = btn('보내기', 'pri', press); bs.append(go); box.prepend(who, last, ta, pv, bs);
       function set(c) { to = c; B.forEach(function (b, i) { b.setAttribute('aria-pressed', A[i] === c ? 'true' : 'false'); }); last.textContent = ''; if (c && c.last_sender === 'guest' && c.last_message) last.append(el('p', 's', '손님이 마지막에 한 말'), el('div', 'msg', c.last_message)); reset(); say(c ? '누르면 손님께 바로 가요. 보낸 뒤에는 취소할 수 없어요.' : '받는 분을 골라 주세요.'); }
@@ -303,7 +305,7 @@
       function no(t) { lock(false); reset(); say(t, true); }
       ta.addEventListener('input', function () { ta.dataset.mine = '1'; fit(ta); reset(); });
       async function press() {
-        var t = ta.value.trim(); if (busy) return; if (!to) return say('받는 분을 골라 주세요.', true); if (!t) { say('보낼 말을 적어 주세요.', true); ta.focus(); return; } if (hasLink(t)) return say(ERRS.blocked, true);
+        if (busy) return; ta.value = brand(ta.value); var t = ta.value.trim(); if (!to) return say('받는 분을 골라 주세요.', true); if (!t) { say('보낼 말을 적어 주세요.', true); ta.focus(); return; } if (hasLink(t)) return say(ERRS.blocked, true);
         lock(true); go.textContent = '보내는 중';
         var k = await db.from('hostex_conversations').select('last_guest_at,last_message,last_sender').eq('id', to.id).maybeSingle(); if (k.error || !k.data) return no('연결을 확인하지 못해 보내지 않았어요. 다시 눌러 주세요.');
         try { if (await already(to.id)) return fin(DUP); } catch (e) { return no('연결을 확인하지 못해 보내지 않았어요. 다시 눌러 주세요.'); }
@@ -312,7 +314,7 @@
           out = t; var g = await db.from('hostex_messages').select('body').eq('conversation_id', to.id).eq('sender', 'guest').order('created_at', { ascending: false }).limit(5), gb = ((g.data || []).filter(function (m) { return m.body && /[^\s\d\p{P}\p{S}]/u.test(m.body); })[0] || {}).body || '', lg = ko(gb) || !gb && !g.error ? 'KO' : mem('iblang:' + to.id) || 'EN';
           if (g.error) return no('연결을 확인하지 못해 보내지 않았어요. 다시 눌러 주세요.');
           if (lg.slice(0, 2) !== 'KO' && ko(t)) {
-            try { out = (await tr(t, lg)).text; } catch (e) { return no('번역하지 못했어요. 잠시 뒤에 다시 해 주세요.'); } if (hasLink(out)) return no(ERRS.blocked);
+            try { out = brand((await tr(t, lg)).text); } catch (e) { return no('번역하지 못했어요. 잠시 뒤에 다시 해 주세요.'); } if (hasLink(out)) return no(ERRS.blocked);
             pv.textContent = (LN[lg.slice(0, 2)] || lg) + '로 이렇게 가요\n\n' + out; pv.hidden = false; lock(false); go.textContent = '이대로 보내기'; say('번역을 확인하고 한 번 더 눌러 주세요.'); if (near()) down(); return;
           }
         }
@@ -827,14 +829,14 @@
     o.off = function () { ta.disabled = send.disabled = redo.disabled = done.disabled = true; };
     ta.addEventListener('input', function () { ta.dataset.mine = '1'; fit(ta); o.reset(); o.say(''); });
     async function go() {
-      var t = ta.value.trim(); if (o.lock) return;
+      if (o.lock) return; ta.value = brand(ta.value); var t = ta.value.trim();
       if (!t) { o.say('보낼 내용을 적어 주세요.', 'bad'); ta.focus(); return; }
       if (hasLink(t)) { o.say(ERRS.blocked, 'bad'); return; }
       if (!sure) {
         out = t; var lg = mem('iblang:' + c.id) || (o.foreign ? 'EN' : 'KO');
         if (lg.slice(0, 2) !== 'KO' && ko(t)) {
           send.disabled = true; send.textContent = '번역 중';
-          try { out = (await tr(t, lg)).text; } catch (e) { out = null; }
+          try { out = brand((await tr(t, lg)).text); } catch (e) { out = null; }
           send.disabled = false; send.textContent = '보내기';
           if (ta.value.trim() !== t) return;
           if (!out) { o.say('번역하지 못했어요. 잠시 뒤에 다시 해 주세요.', 'bad'); return; }

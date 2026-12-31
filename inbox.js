@@ -24,6 +24,8 @@
     return null;
   }
   /* 서버(hostex-send)와 같은 규칙: 전화번호·이메일은 되고 링크·메신저 아이디는 안 된다 */
+  // "Booking.com" 같은 예약 사이트 이름은 점 때문에 링크로 걸린다. 이름만 남긴다. 주소(뒤에 / 나 다른 글자가 붙은 것)는 그대로 두어 막힌다
+  function brand(t) { return String(t || '').replace(/(^|[^\w.@\/:-])(booking|airbnb|agoda|expedia)\.com(?![\w\/:?#@-]|\.\w)/gi, function (m, a, n) { return a + n[0].toUpperCase() + n.slice(1).toLowerCase(); }); }
   function hasLink(t) { t = String(t || '').replace(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+(?![\w\/-]|\.\w)/g, ' '); return /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|kr|io|me|co|org|ly|gl)\b|카카오톡|카톡|kakao|whatsapp|wechat|line\s*id|telegram)/i.test(t); }
   function uid() { return crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }); }
 
@@ -318,13 +320,13 @@
     else if (ob && ob.bad) { wm.className = 'ib-wm up'; wm.textContent = ob.msg; }
     ta.addEventListener('input', reset);
     sb.addEventListener('click', async function () {
-      if (!can || busy) return; var t = ta.value.trim();
+      if (!can || busy) return; ta.value = brand(ta.value); var t = ta.value.trim();
       if (!t) { wm.className = 'ib-wm up'; wm.textContent = '보낼 내용을 쓰세요.'; ta.focus(); return; }
       if (hasLink(t)) { wm.className = 'ib-wm up'; wm.textContent = ERRS.blocked; return; }
       if (!sure) {
         if (tl.firstChild && tc.checked) {
           busy = true; sb.disabled = true; sb.textContent = '번역 중';
-          try { var o = await tr(t, glang); pend = o.text; } catch (e) { pend = null; }
+          try { var o = await tr(t, glang); pend = brand(o.text); } catch (e) { pend = null; }
           busy = false; sb.disabled = false; sb.textContent = '보내기';
           if (!pend) { wm.className = 'ib-wm up'; wm.textContent = '번역하지 못했습니다. 체크를 끄고 직접 쓰거나 잠시 뒤 다시 해주세요.'; return; }
           if (hasLink(pend)) { wm.className = 'ib-wm up'; wm.textContent = ERRS.blocked; pend = null; return; }
