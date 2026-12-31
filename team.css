@@ -176,3 +176,7 @@ textarea{display:block;width:100%;margin:8px 0;padding:10px 12px;border:1.5px so
 :root :is(.menu,.newv,.pr input){background:#1f2c40;border-color:var(--line)}:root :is(textarea){background:#101824}:root .a button{background:#26354a}:root .a .pri,:root button.pri{background:#d5331d}
 :root .lt img{filter:invert(1)}:root .found mark{background:#6b4a12;color:#fff}:root .rm[aria-pressed=true]{background:#f3f6fa;color:#172231}:root .st.bad{color:#ff8d7a}
 .face.quad,.say .face.quad{border-radius:0}.say .face.quad .face{width:100%;height:auto}
+
+/* TF 단체방 */
+.tff{display:grid;place-items:center;background:#1d2b4f!important;color:#fff}.tff b{font-size:17px;font-weight:800;letter-spacing:-.02em}.hd .face.tff{display:grid}.hd .tff b{font-size:15px;line-height:1}
+.tfb>b{display:block;margin-bottom:2px;font-size:13px;font-weight:700;color:var(--sub)}.tfb.k-ask>b{color:var(--red)}.tfl{margin:4px 0;white-space:pre-wrap;font-size:14.5px}.ask[hidden]{display:none}

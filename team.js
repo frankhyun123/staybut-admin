@@ -14,8 +14,12 @@
   // 프로필 얼굴: [머리카락 색, 머리 모양, 안경, 모자]
   var HAIR = { bob: 'M12 25C10 11 17 6 24 6s14 5 12 19c0 3-3 5-5 5V20c-5 0-9-2-11-5-1 3-3 5-3 5v10c-2 0-5-2-5-5z', cut: 'M14 21C12 11 18 6 24 6s12 5 10 15c-1-3-2-5-4-6-4 1-9 1-12-1-2 2-3 4-4 7z', side: 'M14 22C11 10 19 5 26 6c7 1 10 7 8 16-1-3-2-5-3-7-6 1-10-1-13-4 0 4-2 7-4 11z', cap: 'M13 17C13 9 18 6 24 6s11 3 11 11l5 2c-9 1-18 0-27-2z' };
   var LOOK = { air: ['#3a221b', 'bob'], book: ['#1f1f24', 'cut'], agd: ['#5b3420', 'side'], exp: ['#44444c', 'cut'], cms: ['#26190f', 'bob', 1], op: ['#ffd23f', 'cap'], fin: ['#1f1f24', 'side', 1] };
+  // TF 단체방: 안건마다 하나씩 생긴다. 방 이름표(TEAM)에 'tf번호'로 넣고, 말한 사람 이름은 NAME 을 쓴다
+  var TF = {};
+  function isT(k) { return k.slice(0, 2) === 'tf'; }
   function nick(n) { return n.split(' (')[0]; }
   function face(k) {
+    if (isT(k)) { var g = el('span', 'face tff'); g.append(el('b', '', 'TF')); return g; }
     var N = 'http://www.w3.org/2000/svg', v = document.createElementNS(N, 'svg'), d = el('span', 'face'), L = LOOK[k] || LOOK.air;
     function a(t, o) { var e = document.createElementNS(N, t); Object.keys(o).forEach(function (x) { e.setAttribute(x, o[x]); }); v.append(e); }
     v.setAttribute('viewBox', '0 0 48 48'); v.setAttribute('aria-hidden', 'true');
@@ -66,6 +70,12 @@
     });
     app.append(f);
   }
+  // 알림을 눌러 열린 앱 창은 화면 오른쪽에 붙인다. 브라우저 탭은 크기를 바꿀 수 없어서 그대로 열린다
+  function dock() {
+    if (!/[?&]dock=1/.test(location.search) || TOUCH || !matchMedia('(display-mode:standalone)').matches) return;
+    var c = window.screen, w = Math.min(420, c.availWidth); try { window.resizeTo(w, c.availHeight); window.moveTo((c.availLeft || 0) + c.availWidth - w, c.availTop || 0); } catch (e) {}
+  }
+  dock();
   async function boot() {
     var g = await db.auth.getSession(); if (!g.data || !g.data.session) return login();
     // 비밀번호만으로는 못 들어온다. 서버(is_owner)도 2단계 인증을 통과한 로그인만 받는다.
@@ -85,7 +95,7 @@
     if (o.data !== true) { var k = await db.rpc('is_console_staff'); if (k.data === true) return refuse(); app.textContent = ''; app.append(el('p', 'empty', '이 계정은 아직 연결되지 않았어요. 이 화면은 사장님 계정만 볼 수 있어요.'), btn('다시 확인', '', boot), btn('로그아웃', '', out)); return; }
     clearInterval(timer); frame(); timer = setInterval(tick, 20000);
     await Promise.all([load(), talk(), facts()]); bell();
-    var U = new URLSearchParams(location.search), g = U.get('room'), mk = U.get('m'); if (g && lines[rm(g)]) { history.replaceState(null, '', location.pathname); go2(rm(g)); if (mk) jump(mk); }
+    var U = new URLSearchParams(location.search), g = U.get('room'), mk = U.get('m'); if (U.get('dock') && !g) history.replaceState(null, '', location.pathname); if (g && lines[rm(g)]) { history.replaceState(null, '', location.pathname); go2(rm(g)); if (mk) jump(mk); }
   }
   async function refuse() {
     await db.auth.signOut({ scope: 'local' }); login();
@@ -107,10 +117,7 @@
     var w = el('div', 'fr'), L = el('nav', 'list'), R = el('section', 'room');
     L.setAttribute('aria-label', '채팅 목록'); var hd = el('header', 'lt'); var lg = el('img'), h1 = el('h1'); lg.src = 'team-logo.png?v=2'; lg.alt = ''; lg.width = lg.height = 38; h1.append(lg, 'STAY BUT'); var mb = btn('', 'more', function () { menu(mm.hidden); }), mm = el('div', 'menu'); mb.append(ico('dots')); mb.setAttribute('aria-label', '설정 메뉴'); mm.hidden = true; hd.append(h1, mb, mm); listBox = el('div', 'pg'); var pg = el('div', 'lc'); pg.append(hd, finder(), sifts = el('div', 'sift'), none0 = el('p', 'none', '안 읽은 대화가 없어요.'), listBox, foundBox); none0.hidden = true;
     sift = ''; sifts.setAttribute('role', 'group'); sifts.setAttribute('aria-label', '대화 골라 보기'); [['', '전체'], ['1', '안읽음']].forEach(function (d) { var b = btn(d[1], '', function () { sift = d[0]; [].forEach.call(sifts.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); }); count(); }); b.setAttribute('aria-pressed', String(!d[0])); sifts.append(b); }); L.append(pg);
-    Object.keys(TEAM).forEach(function (k) {
-      var b = btn('', 'rw ' + k, function () { go2(k); }), x = el('span', 'tx'), a = el('span', 'l1'), c = el('span', 'l2'), o = rows[k] = { b: b, last: el('span', 'last', isG(k) ? '지금 답할 손님이 없어요' : '아직 연락이 없어요'), time: el('time'), n: el('span', 'n') }; o.n.hidden = true;
-      a.append(el('b', '', TEAM[k]), o.time); c.append(o.last, o.n); x.append(a, c); b.append(face(k), x); listBox.append(b); lines[k] = el('div', 'line');
-    });
+    Object.keys(TEAM).forEach(addRow);
     // 오른쪽 위 점 세 개: 작은 창, 알림, 소리, 로그아웃
     function menu(on) { mm.hidden = !on; mb.setAttribute('aria-expanded', String(on)); }
     menu(false); L.addEventListener('click', function (e) { if (!mm.hidden && !mb.contains(e.target) && !mm.contains(e.target)) menu(false); }); if (!frame.on) { frame.on = 1; app.addEventListener('click', function (e) { var m = app.querySelector('.menu'); if (m && !m.hidden && !e.target.closest('.list')) { m.hidden = true; app.querySelector('.more').setAttribute('aria-expanded', 'false'); } }); }
@@ -128,12 +135,16 @@
     inp.addEventListener('beforeinput', function (e) { if (touch || shift || e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return; e.preventDefault(); form.requestSubmit(); });
     var s = el('button', '', '전송'); form.append(inp, s);
     form.addEventListener('submit', async function (e) {
-      e.preventDefault(); var x = inp.value.trim(); if (!x || s.disabled) { inp.focus(); return; } var st = asks(x); if (st !== null) { inp.value = ''; grow(); flt = st; info(true); paint(); return; } s.disabled = true;
-      var r = await db.from('team_requests').insert({ team: cur, body: x }); s.disabled = false;
+      e.preventDefault(); var x = inp.value.trim(); if (!x || s.disabled) { inp.focus(); return; } var st = isT(cur) ? null : asks(x); if (st !== null) { inp.value = ''; grow(); flt = st; info(true); paint(); return; } s.disabled = true;
+      var r = isT(cur) ? await db.rpc('owner_tf_say', { p_tf: cur.slice(2), p_body: x }) : await db.from('team_requests').insert({ team: cur, body: x }); s.disabled = false; if (isT(cur) && r.data === false) r.error = 1;
       if (r.error) { inp.setCustomValidity('보내지 못했어요. 다시 해 주세요.'); inp.reportValidity(); inp.setCustomValidity(''); return; }
       inp.value = ''; grow(); warmAt = 0; await talk(); down(); hurry();
     });
     R.append(t, pill, body, form); w.append(L, el('p', 'pick', '채팅을 누르면 여기에 열려요.'), R, side); app.append(w); w.dataset.open = ''; app.fr = w; open('');
+  }
+  function addRow(k) {
+      var b = btn('', 'rw ' + k, function () { go2(k); }), x = el('span', 'tx'), a = el('span', 'l1'), c = el('span', 'l2'), o = rows[k] = { b: b, last: el('span', 'last', isG(k) ? '지금 답할 손님이 없어요' : isT(k) ? '의논을 시작하는 중이에요' : '아직 연락이 없어요'), time: el('time'), n: el('span', 'n') }; o.n.hidden = true;
+      a.append(o.name = el('b', '', TEAM[k]), o.time); c.append(o.last, o.n); x.append(a, c); b.append(face(k), x); listBox.append(b); lines[k] = el('div', 'line');
   }
   /* ── 검색: 방 이름·담당자 이름, 그리고 지난 대화 내용 ── */
   var foundBox, findIn, findNo = 0;
@@ -172,10 +183,10 @@
   function grow() { var was = near(); inp.style.whiteSpace = inp.value ? '' : 'nowrap'; inp.style.height = '46px'; var h = inp.scrollHeight; inp.style.height = Math.max(46, Math.min(h, 190)) + 'px'; inp.style.overflowY = h > 190 ? 'auto' : 'hidden'; if (was) down(); }
   // 대화방 위쪽: 얼굴, 이름, 그 아래 어느 팀인지
   function head() {
-    var k = cur, p = /^(.*?) \((.*)\)$/.exec(TEAM[k]), w = el('span', k), x = el('span', 'tx');
+    var k = cur, p = isT(k) ? ['', TF[k].title, tfSub(k)] : /^(.*?) \((.*)\)$/.exec(TEAM[k]), w = el('span', k), x = el('span', 'tx');
     w.append(face(k)); x.append(el('h2', '', p[1]), el('p', '', p[2])); ttl.replaceChildren(w, x);
   }
-  function talkTo() { head(); var n = nick(TEAM[cur]); inp.placeholder = n + '에게 말하기' + (isG(cur) ? ' (손님께 안 가요)' : ''); inp.setAttribute('aria-label', n + '에게 말하기'); }
+  function talkTo() { head(); var end = isT(cur) && TF[cur].status === 'done'; form.hidden = end; if (isT(cur)) { inp.placeholder = 'TF 방에 말하기'; inp.setAttribute('aria-label', inp.placeholder); return; } var n = nick(TEAM[cur]); inp.placeholder = n + '에게 말하기' + (isG(cur) ? ' (손님께 안 가요)' : ''); inp.setAttribute('aria-label', n + '에게 말하기'); }
   // "현황 보여줘"라고 하면 현황을 띄운다. 채널 이름을 붙이면 그 채널만. 현황 말이 아니면 null
   function asks(x) {
     var m = /^(.*?)(?:지금|오늘|전체|우리)?현황(?:판|표)?(?:좀|한번|을|도|보여|열어|띄워|알려|가져와|확인|해|줘|달라고?|주세요|봐|볼래|보자|볼게|어때|요)*$/.exec(x.replace(/[\s.,!?~]/g, '')), a = m && m[1].replace(/(매니저|담당자?|팀장|팀)?님?$/, '');
@@ -245,7 +256,7 @@
     var line = lines[team], A = Object.keys(items).map(function (k) { return items[k]; }).filter(function (n) { return n.team === team; }).sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); }), want = [], d = '';
     var act = app.ownerDocument.activeElement, hold = act && act.tagName === 'TEXTAREA' && line.contains(act);
     A.forEach(function (n) { var x = dayOf(n.at); if (x !== d) { d = x; want.push(line['d' + x] || (line['d' + x] = el('p', 'day', x))); } want.push(n); });
-    if (!A.length) want.push(line.none || (line.none = el('p', 'day', isG(team) ? '손님 문의가 오면 여기로 연락할게요.' : '아직 연락이 없어요.')));
+    if (!A.length) want.push(line.none || (line.none = el('p', 'day', isG(team) ? '손님 문의가 오면 여기로 연락할게요.' : isT(team) ? '담당자들이 의논을 시작하는 중이에요.' : '아직 연락이 없어요.')));
     if (hold) { want.forEach(function (n) { if (!n.isConnected) line.append(n); }); return; }
     Array.from(line.children).forEach(function (n) { if (want.indexOf(n) < 0) n.remove(); });
     want.forEach(function (n, i) { if (line.children[i] !== n) line.insertBefore(n, line.children[i] || null); });
@@ -341,13 +352,13 @@
   /* ── 내가 한 말 · 팀 답 · 팀이 먼저 한 말 ── */
   // 글자를 치기 시작하면 답할 준비를 미리 시킨다 (이미 준비돼 있으면 서버가 그냥 넘긴다)
   var warmAt = 0;
-  function warm() { if (inp.value.trim().length < 2 || Date.now() - warmAt < 20000) return; warmAt = Date.now(); db.rpc('team_warm').then(function () {}, function () {}); }
+  function warm() { if (isT(cur) || inp.value.trim().length < 2 || Date.now() - warmAt < 20000) return; warmAt = Date.now(); db.rpc('team_warm').then(function () {}, function () {}); }
   // 말한 뒤 20초는 1초마다, 그 뒤 5분까지는 3초마다 답이 왔는지 본다. 25초가 지나도 답이 없으면 한 번 더 부른다
   var rush = 0, rushAt = 0, again = {};
   function mark(t) { Object.keys(items).forEach(function (k) { if (items[k].one && !items[k].one.hidden) items[k].one.textContent = t; }); }
   function hurry() { rushAt = Date.now(); mark('답 기다리는 중'); clearTimeout(rush); rush = setTimeout(beat, 1000); }
   async function beat() {
-    var gone = Date.now() - rushAt; if (!body || gone > 3e5 || !unAns) { rush = 0; mark('1'); return; }
+    var gone = Date.now() - rushAt; if (!body || gone > 3e5 || !unAns && !tfWait()) { rush = 0; mark('1'); return; }
     var me = rush; try { await talk(); } catch (e) {} if (me !== rush) return;
     if (gone > 25000 && lastQ && !again[lastQ]) { again[lastQ] = 1; db.rpc('team_rewake', { p_id: lastQ }).then(function () {}, function () {}); }
     rush = setTimeout(beat, gone < 20000 ? 1000 : 3000);
@@ -359,7 +370,31 @@
     items['q' + x.id].one.hidden = !!x.reply;
     if (x.reply && !items['a' + x.id]) { var a = from(sub, x.replied_at || x.created_at); a.txt = snBub(x); a.said = 1; a.bub = bub(pcLive(x) ? x.reply.split('\n\n').filter(function (_, i) { return i !== 1; }).join('\n') : snBub(x)); a.col.append(wt(a.bub, a.at)); wkShow(a, x); shShow(a, x); pcShow(a, x); snShow(a, x, q); agShow(a, x); put('a' + x.id, a); } }
   function addP(x, fresh) { if (items['p' + x.id]) return; var a = from(x.team, x.created_at); if (fresh) a.classList.add('new'); a.txt = x.body; a.said = 1; a.col.append(wt(bub(x.body), x.created_at)); put('p' + x.id, a); }
-  async function talk() { if (!body) return;
+  async function talk() { if (!body) return; await Promise.all([talk1(), tfs()]); }
+  /* ── TF 단체방: 담당자들이 안건을 두고 의논한 기록. 서버가 하루 한 번(오전 10시) 이어 가고, 사장님이 말하면 바로 답한다 ── */
+  var tfSig = '', noTf = false, TK = { sum: '결론', todo: '할 일', ask: '사장님 확인', result: '결과' };
+  function tfSub(k) { var t = TF[k], n = (t.members || []).length; return 'TF' + (n ? ' · ' + n + '명' : '') + ' · ' + (t.status === 'done' ? '끝남' : md(t.due) + '까지'); }
+  function tfWait() { return Object.keys(TF).some(function (k) { var L = TF[k].msgs || [], z = L[L.length - 1]; return TF[k].status === 'open' && z && z.who === 'owner'; }); }
+  async function tfs() {
+    if (noTf) return; var R = await Promise.all([db.from('team_tf').select('id,title,agenda,members,due,status,created_at').order('created_at', { ascending: false }).limit(8), db.from('team_tf_msgs').select('id,tf_id,who,kind,body,created_at').order('id', { ascending: false }).limit(200)]);
+    if (R[0].error || R[1].error) { if (!tfSig) noTf = true; return; } var T = R[0].data || [], M = (R[1].data || []).slice().reverse(), g = JSON.stringify([T, M]); if (g === tfSig) return; var first1 = !tfSig, was = near(), fresh = false; tfSig = g;
+    T.forEach(function (t) { var k = 'tf' + t.id; t.msgs = M.filter(function (m) { return m.tf_id === t.id; }); TF[k] = t; TEAM[k] = t.title; if (!rows[k]) { addRow(k); if (sift) rows[k].b.hidden = true; } });
+    M.forEach(function (m) {
+      var k = 'tf' + m.tf_id, i = 'f' + m.id, n, c; if (!TF[k] || items[i]) return;
+      if (m.who === 'owner') { n = el('section', 'say me'); c = el('div', 'col'); c.append(wt(bub(m.body), m.created_at)); n.append(c); }
+      else if (m.who === 'sys') n = el('p', 'day', m.body);
+      else { n = from(m.who, m.created_at); c = bub(m.body); if (TK[m.kind]) { c.classList.add('tfb', 'k-' + m.kind); c.prepend(el('b', '', TK[m.kind])); } n.col.append(wt(c, m.created_at)); n.said = 1; fresh = !first1; }
+      n.at = m.created_at; n.team = k; n.txt = (m.who === 'owner' || m.who === 'sys' ? '' : nick(NAME[m.who]) + ': ') + m.body; put(i, n);
+    });
+    if (isT(cur)) { talkTo(); paint(); } lay(); if (was) down(); if (fresh) ding();
+  }
+  function tfSide() {
+    var t = TF[cur], L = t.msgs || [], box = function (h, A, none) { var c = el('div', 'fc'); c.append(el('h3', '', h)); if (A.length) A.forEach(function (x) { c.append(el('p', 'tfl', x)); }); else c.append(el('p', 's', none)); side.append(c); }, last = function (k) { return L.filter(function (m) { return m.kind === k; }); };
+    side.append(el('h2', '', 'TF 기록')); box('안건', [t.agenda], ''); box('기간', [md(new Date(Date.parse(t.created_at) + 324e5).toISOString()) + ' ~ ' + md(t.due)], '');
+    box('정한 것', last(t.status === 'done' && last('result').length ? 'result' : 'sum').map(function (m) { return m.body; }), '아직 없어요');
+    box('할 일', last('todo').map(function (m) { return nick(NAME[m.who]) + ': ' + m.body; }), '아직 없어요'); box('사장님 확인', last('ask').map(function (m) { return m.body; }), '없어요');
+  }
+  async function talk1() {
     var R = await Promise.all([db.from('team_requests').select('id,team,body,reply,created_at,replied_at,conversation_id').order('created_at', { ascending: false }).limit(30), noPosts ? { data: [] } : db.from('team_posts').select('id,team,body,created_at').order('created_at', { ascending: false }).limit(30)]);
     var q = R[0].error ? null : R[0].data || [], p = R[1].error ? [] : R[1].data || []; if (!q) return; if (R[1].error) noPosts = true;
     var wait = q.filter(function (x) { return !x.reply; }); unAns = wait.length; lastQ = wait.length ? wait[0].id : ''; var s = JSON.stringify([q, p]); if (s === sig) return; var was = near() || !sig, fresh = sig && (p.length && !items['p' + p[0].id] || q.some(function (x) { return x.reply && !items['a' + x.id]; })); var first1 = !sig; sig = s;
@@ -682,7 +717,7 @@
   function sec(h, kids) { var d = el('section', 'fc'); d.append(el('h3', '', h)); kids.forEach(function (k) { d.append(k); }); return d; }
   function ln(a, b, c) { var d = el('p', 'fl ' + (c || '')); d.append(el('span', '', a), el('span', '', b)); return d; }
   function paint() {
-    if (!side) return; var y0 = paint.k === cur + flt ? side.scrollTop : 0; paint.k = cur + flt; setTimeout(function () { if (y0) side.scrollTop = y0; }); side.textContent = ''; if (!cur) return; side.append(el('h2', '', nick(TEAM[flt || cur]) + ' 현황'));
+    if (!side) return; var y0 = paint.k === cur + flt ? side.scrollTop : 0; paint.k = cur + flt; setTimeout(function () { if (y0) side.scrollTop = y0; }); side.textContent = ''; if (!cur) return; if (isT(cur)) return tfSide(); side.append(el('h2', '', nick(TEAM[flt || cur]) + ' 현황'));
     if (!F) { side.append(el('p', 's', factAt ? '현황을 불러오지 못했어요. 5분 뒤에 다시 해 볼게요.' : '불러오는 중')); return; }
     var t = kst(), real = F.b.filter(function (b) { return b.source !== 'maintenance' && b.source !== 'comp'; });
     if (isG(cur)) {
@@ -765,7 +800,7 @@
     // 항상 위에 뜨는 창을 못 쓰는 브라우저에서는 보통 작은 창으로 연다
     if (!('documentPictureInPicture' in window)) { window.open(location.pathname, 'sbteam', 'popup,width=380,height=620'); return; }
     try { pip = await documentPictureInPicture.requestWindow({ width: 380, height: 600 }); } catch (e) { return; }
-    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=33', location.href).href;
+    var l = pip.document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('team.css?v=34', location.href).href;
     var m = pip.document.createElement('meta'); m.name = 'referrer'; m.content = 'no-referrer'; pip.document.documentElement.lang = 'ko'; pip.document.title = '스테이벗 팀'; pip.document.head.append(l, m);
     pip.document.body.append(app); app.classList.add('inpip'); grip(pip); host.append(el('p', 'empty', '항상 위에 띄운 창으로 보고 있어요. 이 창은 닫지 말고 최소화해 두세요.'));
     pip.setInterval(tick, 20000); pip.document.addEventListener('visibilitychange', function () { if (pip && !pip.document.hidden) tick(); }); count();

@@ -10,6 +10,6 @@ self.addEventListener('notificationclick', function (e) {
   e.notification.close(); var k = room(e.notification.data && e.notification.data.room);
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cl) {
     for (var i = 0; i < cl.length; i++) if (new URL(cl[i].url).pathname === '/team.html') { cl[i].postMessage({ room: k }); return cl[i].focus(); }
-    return self.clients.openWindow('/team.html' + (k ? '?room=' + k : ''));
+    return self.clients.openWindow('/team.html?dock=1' + (k ? '&room=' + k : '')); // dock: 앱으로 설치해 쓰면 화면 오른쪽에 붙어 열린다
   }));
 });
