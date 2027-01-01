@@ -133,12 +133,15 @@
     // 컴퓨터는 Enter로 보내고 Shift+Enter로 줄을 바꾼다. 휴대폰은 Enter가 줄 바꾸기. (한글을 쓰는 중에도 두 번 보내지 않게 글자가 들어가기 직전에 막는다)
     var shift = false, touch = matchMedia('(pointer:coarse)').matches; inp.enterKeyHint = touch ? 'enter' : 'send'; inp.addEventListener('keydown', function (e) { shift = e.shiftKey; });
     inp.addEventListener('beforeinput', function (e) { if (touch || shift || e.inputType !== 'insertLineBreak' && e.inputType !== 'insertParagraph') return; e.preventDefault(); form.requestSubmit(); });
-    var s = el('button', '', '전송'); form.append(inp, s);
+    var s = el('button', '', '전송'); pickIn = el('input'); pickIn.type = 'file'; pickIn.multiple = true; pickIn.accept = 'image/*,application/pdf,text/plain'; pickIn.hidden = true;
+    plus = btn('+', 'pls', function () { pickIn.value = ''; pickIn.click(); }); plus.setAttribute('aria-label', '사진이나 파일 넣기'); pickIn.addEventListener('change', function () { attach(pickIn.files); });
+    strip = el('div', 'fst'); strip.hidden = true; form.append(strip, pickIn, plus, inp, s);
+    inp.addEventListener('paste', function (e) { var F = e.clipboardData && e.clipboardData.files; if (F && F.length && !isT(cur)) { e.preventDefault(); attach(F); } });
     form.addEventListener('submit', async function (e) {
-      e.preventDefault(); var x = inp.value.trim(); if (!x || s.disabled) { inp.focus(); return; } var st = isT(cur) ? null : asks(x); if (st !== null) { inp.value = ''; grow(); flt = st; info(true); paint(); return; } s.disabled = true;
-      var r = isT(cur) ? await db.rpc('owner_tf_say', { p_tf: cur.slice(2), p_body: x }) : await db.from('team_requests').insert({ team: cur, body: x }); s.disabled = false; if (isT(cur) && r.data === false) r.error = 1;
+      e.preventDefault(); var x = inp.value.trim(), F = isT(cur) ? [] : att.slice(); if (!x && !F.length || s.disabled || attBusy) { inp.focus(); return; } var st = isT(cur) || F.length ? null : asks(x); if (st !== null) { inp.value = ''; grow(); flt = st; info(true); paint(); return; } s.disabled = true;
+      if (F.length) s.textContent = '보내는 중'; var r = isT(cur) ? await db.rpc('owner_tf_say', { p_tf: cur.slice(2), p_body: x }) : F.length ? await db.rpc('owner_send_files', { p_team: cur, p_body: x, p_files: F.map(function (f) { return { mime: f.mime, name: f.name, b64: f.b64 }; }) }) : await db.from('team_requests').insert({ team: cur, body: x }); s.disabled = false; s.textContent = '전송'; if (isT(cur) && r.data === false) r.error = 1;
       if (r.error) { inp.setCustomValidity('보내지 못했어요. 다시 해 주세요.'); inp.reportValidity(); inp.setCustomValidity(''); return; }
-      inp.value = ''; grow(); warmAt = 0; await talk(); down(); hurry();
+      inp.value = ''; att = []; attPaint(); grow(); warmAt = 0; await talk(); down(); hurry();
     });
     R.append(t, pill, body, form); w.append(L, el('p', 'pick', '채팅을 누르면 여기에 열려요.'), R, side); app.append(w); w.dataset.open = ''; app.fr = w; open('');
   }
@@ -165,7 +168,7 @@
     function row(room, name, time, sub, f) { var b = btn('', 'rw', f), x = el('span', 'tx'), a = el('span', 'l1'), c = el('span', 'l2'); a.append(el('b', '', name), el('time', '', time)); c.append(sub); x.append(a, c); b.append(face(room), x); return b; }
     var L = [], n = plain(k); Object.keys(TEAM).forEach(function (r) { if (plain(TEAM[r]).indexOf(n) >= 0) L.push(row(r, TEAM[r], '', el('span', 'last', '채팅방'), function () { go2(r); })); });
     var head = L.length ? [el('p', 'fh', '채팅방')].concat(L) : [], st = el('p', 'fh', k.length < 2 ? '대화 내용은 두 글자부터 찾아요.' : '대화를 찾는 중'); foundBox.replaceChildren.apply(foundBox, head.concat(st)); if (k.length < 2) return;
-    var like = '%' + k.replace(/[\\%_]/g, '\\$&').replace(/\*/g, '_') + '%', C = 'id,team,body,reply,created_at,replied_at,conversation_id', o = { ascending: false }, R;
+    var like = '%' + k.replace(/[\\%_]/g, '\\$&').replace(/\*/g, '_') + '%', C = 'id,team,body,reply,created_at,replied_at,conversation_id,files', o = { ascending: false }, R;
     try { R = await Promise.all([db.from('team_requests').select(C).ilike('body', like).order('created_at', o).limit(20), db.from('team_requests').select(C).ilike('reply', like).order('created_at', o).limit(20), db.from('team_posts').select('id,team,body,created_at').ilike('body', like).order('created_at', o).limit(20)]); } catch (e) { R = [{ error: 1 }]; }
     if (me !== findNo) return; if (R.some(function (x) { return x.error; })) { st.textContent = '대화를 찾지 못했어요. 잠시 뒤에 다시 해 주세요.'; return; }
     var H = []; R.forEach(function (x, i) { (x.data || []).forEach(function (d) { if (NAME[d.team]) H.push({ key: 'qap'[i] + d.id, d: d, at: i === 1 ? d.replied_at || d.created_at : d.created_at, t: i === 1 ? d.reply : d.body, who: i ? nick(NAME[i === 1 ? chanOf(d) : d.team]) : '나' }); }); });
@@ -175,10 +178,38 @@
   // 찾은 말이 있는 곳으로 간다. 아직 안 불러온 옛날 말이면 그 말만 가져와 제자리에 넣는다
   async function jump(key, d) {
     var id = key.slice(1); if (!/^[qap][\w-]{1,60}$/.test(key)) return;
-    if (!items[key]) { if (!d) { var r = key[0] === 'p' ? await db.from('team_posts').select('id,team,body,created_at').eq('id', id).maybeSingle() : await db.from('team_requests').select('id,team,body,reply,created_at,replied_at,conversation_id').eq('id', id).maybeSingle(); d = r.data; } if (!d) return; if (key[0] === 'p') addP(d); else addQ(d, [d]); lay(); }
+    if (!items[key]) { if (!d) { var r = key[0] === 'p' ? await db.from('team_posts').select('id,team,body,created_at').eq('id', id).maybeSingle() : await db.from('team_requests').select('id,team,body,reply,created_at,replied_at,conversation_id,files').eq('id', id).maybeSingle(); d = r.data; } if (!d) return; if (key[0] === 'p') addP(d); else addQ(d, [d]); lay(); }
     var n = items[key]; if (!n) return; if (stickOff) stickOff(); n.scrollIntoView({ block: 'center' }); n.classList.remove('hit'); void n.offsetWidth; n.classList.add('hit');
   }
   window.sbJump = function (key) { jump(key); };
+  /* ── 사진·파일 넣기: 최대 3개. 사진은 화면에서 줄여 다시 그려 보내므로 찍은 곳 같은 숨은 정보가 빠진다. 7일 뒤 서버에서 지워진다 ── */
+  var att = [], attBusy = 0, strip, plus, pickIn;
+  function say1(t) { inp.setCustomValidity(t); inp.reportValidity(); inp.setCustomValidity(''); }
+  function readAs(f) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(String(r.result)); }; r.onerror = no; r.readAsDataURL(f); }); }
+  async function shrink(f) {
+    var g = await createImageBitmap(f), k = Math.min(1, 1600 / Math.max(g.width, g.height)), c = el('canvas'), x; c.width = Math.max(1, Math.round(g.width * k)); c.height = Math.max(1, Math.round(g.height * k));
+    x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(g, 0, 0, c.width, c.height); g.close(); return c.toDataURL('image/jpeg', .85);
+  }
+  async function attach(list) {
+    var F = Array.from(list || []), room = cur; if (!F.length || isT(room)) return; if (att.length + F.length > 3) { say1('한 번에 3개까지 넣을 수 있어요.'); F = F.slice(0, Math.max(0, 3 - att.length)); }
+    attBusy++; attPaint(); for (var i = 0; i < F.length; i++) { var f = F[i], img = /^image\//.test(f.type), m = img ? 'image/jpeg' : f.type === 'application/pdf' || f.type === 'text/plain' ? f.type : '', u;
+      if (!m) { say1('사진, PDF, 글자 파일(txt)만 넣을 수 있어요.'); continue; } if (!img && f.size > 3e6) { say1('파일이 너무 커요. 3MB까지 넣을 수 있어요.'); continue; } if (!f.size) { say1('빈 파일이에요.'); continue; }
+      try { u = img ? await shrink(f) : await readAs(f); } catch (e) { say1('이 파일은 열 수 없어요. 화면을 캡처해서 넣어 주세요.'); continue; }
+      if (room === cur && att.length < 3) att.push({ mime: m, name: (f.name || '사진').slice(0, 80), b64: u.slice(u.indexOf(',') + 1), url: img ? u : '' }); }
+    attBusy--; attPaint(); inp.focus({ preventScroll: true });
+  }
+  function attPaint() {
+    var was = near(); strip.replaceChildren(); strip.hidden = !att.length && !attBusy;
+    att.forEach(function (f, i) { var d = el('div', 'fit'), g, x = btn('×', '', function () { att.splice(i, 1); attPaint(); inp.focus(); }); if (f.url) { g = el('img'); g.src = f.url; g.alt = f.name; } else g = el('span', '', f.name); x.setAttribute('aria-label', f.name + ' 빼기'); d.append(g, x); strip.append(d); });
+    if (attBusy) strip.append(el('p', '', '불러오는 중')); if (was) down();
+  }
+  // 대화 안의 사진: 처음 보일 때 한 번만 가져온다. 누르면 크게 본다
+  async function pics(c, x, before) {
+    var box = el('div', 'pcs'); c.insertBefore(box, before); var P = el('p', 's', '사진 불러오는 중'); box.append(P); var was = near(), r; try { r = await db.from('team_files').select('n,mime,name,b64').eq('request_id', x.id).order('n'); } catch (e) { r = { error: 1 }; }
+    if (r.error) { P.textContent = '사진을 불러오지 못했어요.'; return; } if (!(r.data || []).length) { P.textContent = '첨부한 사진은 7일이 지나 지워졌어요.'; return; } P.remove();
+    r.data.forEach(function (f) { if (f.mime !== 'image/jpeg' || !/^[A-Za-z0-9+/=\s]+$/.test(f.b64)) { box.append(el('span', 'fnm', f.name)); return; } var g = el('img'), b = btn('', 'pc1', function () { big(g.src, f.name); }); g.alt = f.name; g.onload = function () { if (was) down(); }; g.src = 'data:image/jpeg;base64,' + f.b64; b.setAttribute('aria-label', f.name + ' 크게 보기'); b.append(g); box.append(b); }); if (was) down();
+  }
+  function big(u, n) { var d = el('dialog', 'big'), g = el('img'), x = btn('닫기', '', function () { d.close(); }); g.src = u; g.alt = n; d.append(g, x); d.addEventListener('click', function (e) { if (e.target === d || e.target === g) d.close(); }); d.addEventListener('close', function () { d.remove(); }); app.append(d); d.showModal(); }
   // 쓰는 만큼 입력칸이 늘어난다. 다 못 보여 줄 만큼 길면 그 안에서 스크롤
   function grow() { var was = near(); inp.style.whiteSpace = inp.value ? '' : 'nowrap'; inp.style.height = '46px'; var h = inp.scrollHeight; inp.style.height = Math.max(46, Math.min(h, 190)) + 'px'; inp.style.overflowY = h > 190 ? 'auto' : 'hidden'; if (was) down(); }
   // 대화방 위쪽: 얼굴, 이름, 그 아래 어느 팀인지
@@ -197,7 +228,7 @@
   function info(on) { app.fr.dataset.info = on ? '1' : ''; infoBtn.hidden = !on; }
   function open(k) {
     cur = k; flt = isG(k) ? k : ''; info(false); paint(); app.fr.dataset.open = k; Object.keys(rows).forEach(function (x) { rows[x].b.setAttribute('aria-current', x === k ? 'true' : 'false'); });
-    if (k) { line = lines[k]; body.className = 'body ' + k; body.replaceChildren(line); inp.value = ''; talkTo(); grow(); }
+    if (k) { line = lines[k]; body.className = 'body ' + k; body.replaceChildren(line); inp.value = ''; att = []; attPaint(); plus.hidden = isT(k); talkTo(); grow(); }
     lay(); if (k) down();
   }
   function go2(k) { if (narrow() && !pip && !(history.state && history.state.c)) history.pushState({ c: 1 }, '');
@@ -363,13 +394,13 @@
   async function beat() {
     var gone = Date.now() - rushAt; if (!body || gone > 3e5 || !unAns && !tfWait()) { rush = 0; mark('1'); return; }
     var me = rush; try { await talk(); } catch (e) {} if (me !== rush) return;
-    if (gone > 25000 && lastQ && !again[lastQ]) { again[lastQ] = 1; db.rpc('team_rewake', { p_id: lastQ }).then(function () {}, function () {}); }
+    if (gone > (lastF ? 60000 : 25000) && lastQ && !again[lastQ]) { again[lastQ] = 1; db.rpc('team_rewake', { p_id: lastQ }).then(function () {}, function () {}); }
     rush = setTimeout(beat, gone < 20000 ? 1000 : 3000);
   }
-  var lastQ = '';
+  var lastQ = '', lastF = 0;
   var unAns = 0;
   function addQ(x, q) { if (!NAME[x.team]) return; var sub = chanOf(x);
-    if (!items['q' + x.id]) { var m = el('section', 'say me'), c = el('div', 'col'); m.at = x.created_at; m.team = rm(sub); m.sub = sub; m.txt = x.body; var y = wt(bub(x.body), x.created_at); m.one = el('b', 'one', '1'); m.one.title = '팀이 아직 안 읽었어요'; y.lastChild.prepend(m.one, '\n'); c.append(y); m.append(c); put('q' + x.id, m); }
+    if (!items['q' + x.id]) { var m = el('section', 'say me'), c = el('div', 'col'); m.at = x.created_at; m.team = rm(sub); m.sub = sub; m.txt = x.body; var y = wt(bub(x.body), x.created_at); m.one = el('b', 'one', '1'); m.one.title = '팀이 아직 안 읽었어요'; y.lastChild.prepend(m.one, '\n'); c.append(y); m.append(c); if (x.files) pics(c, x, y); put('q' + x.id, m); }
     items['q' + x.id].one.hidden = !!x.reply;
     if (x.reply && !items['a' + x.id]) { var a = from(sub, x.replied_at || x.created_at); a.txt = snBub(x); a.said = 1; a.bub = bub(pcLive(x) ? x.reply.split('\n\n').filter(function (_, i) { return i !== 1; }).join('\n') : snBub(x)); a.col.append(wt(a.bub, a.at)); wkShow(a, x); shShow(a, x); pcShow(a, x); snShow(a, x, q); agShow(a, x); put('a' + x.id, a); } }
   function addP(x, fresh) { if (items['p' + x.id]) return; var a = from(x.team, x.created_at); if (fresh) a.classList.add('new'); a.txt = x.body; a.said = 1; a.col.append(wt(bub(x.body), x.created_at)); put('p' + x.id, a); }
@@ -398,9 +429,9 @@
     box('할 일', last('todo').map(function (m) { return nick(NAME[m.who]) + ': ' + m.body; }), '아직 없어요'); box('사장님 확인', last('ask').map(function (m) { return m.body; }), '없어요');
   }
   async function talk1() {
-    var R = await Promise.all([db.from('team_requests').select('id,team,body,reply,created_at,replied_at,conversation_id').order('created_at', { ascending: false }).limit(30), noPosts ? { data: [] } : db.from('team_posts').select('id,team,body,created_at').order('created_at', { ascending: false }).limit(30)]);
+    var R = await Promise.all([db.from('team_requests').select('id,team,body,reply,created_at,replied_at,conversation_id,files').order('created_at', { ascending: false }).limit(30), noPosts ? { data: [] } : db.from('team_posts').select('id,team,body,created_at').order('created_at', { ascending: false }).limit(30)]);
     var q = R[0].error ? null : R[0].data || [], p = R[1].error ? [] : R[1].data || []; if (!q) return; if (R[1].error) noPosts = true;
-    var wait = q.filter(function (x) { return !x.reply; }); unAns = wait.length; lastQ = wait.length ? wait[0].id : ''; var s = JSON.stringify([q, p]); if (s === sig) return; var was = near() || !sig, fresh = sig && (p.length && !items['p' + p[0].id] || q.some(function (x) { return x.reply && !items['a' + x.id]; })); var first1 = !sig; sig = s;
+    var wait = q.filter(function (x) { return !x.reply; }); unAns = wait.length; lastQ = wait.length ? wait[0].id : ''; lastF = wait.length ? wait[0].files : 0; var s = JSON.stringify([q, p]); if (s === sig) return; var was = near() || !sig, fresh = sig && (p.length && !items['p' + p[0].id] || q.some(function (x) { return x.reply && !items['a' + x.id]; })); var first1 = !sig; sig = s;
     q.forEach(function (x) { addQ(x, q); }); p.forEach(function (x) { addP(x, !first1); });
     lay(); if (was) down(); if (fresh) ding();
     // 후기를 가져오겠다고 답했으면(서버가 정한 말) 후기 카드를 만든다. 예전 대화는 다시 하지 않는다
