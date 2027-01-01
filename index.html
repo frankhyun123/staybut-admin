@@ -292,9 +292,9 @@
   <!-- [2026-12-10] 아케이드 모드 전용 스타일 — html[data-skin="arcade"] 일 때만 적용됩니다 · ?v= 는 고칠 때마다 올려 주세요 (브라우저가 예전 파일을 붙잡고 있지 않게) -->
   <link rel="stylesheet" href="/arcade.css?v=20261210-3">
   <link rel="stylesheet" href="/tabs.css?v=20261217">
-  <link rel="stylesheet" href="/shell.css?v=20270101b">
+  <link rel="stylesheet" href="/shell.css?v=20270101c">
   <!-- 성수 계정 전용 새 화면 (v2.css·v2.js). 아래 두 줄과 맨 끝 v2.js 줄을 빼면 예전 화면 -->
-  <link rel="stylesheet" href="/v2.css?v=20270101a">
+  <link rel="stylesheet" href="/v2.css?v=20270101b">
   <script>try{if(localStorage.getItem("staybut.v2")==="1"){var d=document.documentElement;d.classList.add("v2");d.setAttribute("data-theme","dark");d.removeAttribute("data-skin")}}catch(e){}</script>
 </head>
 <body>
@@ -430,7 +430,7 @@
           <!-- [2026-10-15] 대시보드를 CEO 시안 배치로 재구성했습니다. · ① 상단: 제목 + 기간 토글 + 새로고침 · ② 핵심 지표 4칸 · ③ 2단: 오늘 처리할 일 | 이번 주 청소 · ④ 3단: 채널 비중 | 요일별 체크인 | 객실별 성과 · 요소 id는 전부 그대로라 기존 렌더러가 그대로 동작합니다. · 이전 버전은 _index_백업_대시보드재구성전_1015.html 에 있습니다. -->
           <div class="page-header ceo-top">
             <div>
-              <div class="page-title">오늘</div>
+              <div class="page-title">현황</div>
               <div class="page-subtitle" id="dashboard-period">이번 달 운영 데이터를 한눈에</div>
             </div>
             <div class="ops-control-right">
@@ -5681,7 +5681,7 @@ async function renderTodaySummary() {
         ${/* 12~16시 청소 시간에는 체크인 줄을 「청소중」으로 보여줍니다. */''}
         <td style="white-space:nowrap;"><span style="display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:12px;${(k==='in'&&inLabel_(b)==='청소중')?'color:var(--warning-600);':''}">
           <i style="width:8px;height:8px;border-radius:2px;flex:none;background:${(k==='in'&&inLabel_(b)==='청소중')?'var(--warning-500)':stDot[k]};"></i>${(k==='in'&&inLabel_(b))?inLabel_(b):stTxt[k]}</span></td>
-        <td style="font-size:12px;color:var(--text-soft);white-space:nowrap;">${esc(ch)}${b.guest_country ? ` <span style="color:var(--text-muted);font-weight:700;">${esc(b.guest_country)}</span>` : ''}</td>
+        <td style="font-size:12px;color:var(--text-soft);white-space:nowrap;">${esc(ch)}</td>
         <td style="font-size:12px;color:var(--text-soft);white-space:nowrap;">${_md2(b.checkin_date)} – ${_md2(b.checkout_date)}${b.num_guests ? ` · ${b.num_guests}명` : ''}</td>
         <td style="text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;">${b.net_amount != null ? Number(b.net_amount).toLocaleString() : ''}</td>
       </tr>`;
@@ -5693,7 +5693,7 @@ async function renderTodaySummary() {
                cursor:pointer;white-space:nowrap;">${label} <b style="font-weight:800;color:var(--text);">${n}</b></button>`;
     const guestBlock = bks.length ? `
       <div style="display:flex;align-items:center;gap:12px;margin:22px 0 9px;flex-wrap:wrap;">
-        <span style="font-size:14.5px;font-weight:800;color:var(--text);">오늘 손님</span>
+        <span style="font-size:14.5px;font-weight:800;color:var(--text);">투숙 현황</span>
         <div id="today-guest-segs" style="display:flex;border:1px solid var(--border-strong);border-radius:8px;overflow:hidden;">
           ${/* [2026-10-12] 버튼 순서를 하루 흐름대로 — 퇴실 → 입실 → 숙박중 → 전체 */''}
           ${segBtn('out', '퇴실', gOut.length)}${segBtn('in', '입실', gIn.length)}${segBtn('stay', '숙박중', gStay.length)}${segBtn('all', '전체', bks.length)}
@@ -12175,11 +12175,11 @@ async function renderDashChannelRevenue() {
 <script src="/passkey.js?v=20261217b"></script>
 <script src="/clean.js?v=20261217d"></script>
 <script src="/settle.js?v=20261217b"></script>
-<script src="/shell.js?v=20261218b"></script>
+<script src="/shell.js?v=20270101a"></script>
 <script src="/cms-link.js?v=20261217a"></script>
 <script src="/guide-legacy.js?v=20261224c"></script>
 <script src="/staybot-host.js?v=20261224b"></script>
 <script src="/inbox.js?v=20270101a"></script>
-<script src="/v2.js?v=20270101a"></script>
+<script src="/v2.js?v=20270101b"></script>
 </body>
 </html>

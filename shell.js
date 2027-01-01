@@ -7,11 +7,22 @@
   function nav(v) { return side.querySelector('.nav-item[data-view="' + v + '"]'); }
 
   /* ── 메뉴 ── */
-  [['dashboard', '오늘'], ['bookings', '예약'], ['cleaning', '청소'], ['analysis', '매출']].forEach(function (x) {
+  var HOME = '현황';
+  [['dashboard', HOME], ['bookings', '예약'], ['cleaning', '청소'], ['analysis', '매출']].forEach(function (x) {
     var n = nav(x[0]); if (!n) return;
     n.querySelectorAll('.nl-full,.nl-short').forEach(function (e) { e.textContent = x[1]; });
   });
   if (nav('cleaning') && nav('analysis')) nav('analysis').after(nav('cleaning'));   // 오늘 · 예약 · 매출 · 청소
+  // 첫 화면 제목: 이름과 오늘 날짜 (한국 시간). 켜 둔 채 자정이 지나도 바뀝니다
+  (function day() {
+    var t = dash.querySelector('.page-title'), d = new Date(Date.now() + 324e5), x = (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + ' (' + '일월화수목금토'[d.getUTCDay()] + ')';
+    if (t && t.dataset.day !== x) {
+      t.dataset.day = x; var o = t.querySelector('.hd-day');
+      if (!o) { o = document.createElement('span'); o.className = 'hd-day'; t.firstChild.nodeValue = HOME; t.firstChild.after(o); }
+      o.textContent = x;
+    }
+    setTimeout(day, 30000);
+  })();
   function go(v) {
     var n = nav(v); if (!n) return; n.click(); scrollTo(0, 0);
   }
@@ -21,7 +32,7 @@
     new MutationObserver(function () {
       var on = sec.style.display !== 'none'; if (on) nav('dashboard').classList.add('active');
       var h = sec.querySelector('.cl-head h1');
-      if (on && h && !sec.querySelector('[data-td-go]')) h.insertAdjacentHTML('beforebegin', '<button type="button" class="td-b" data-td-go="dashboard" style="margin-bottom:8px">‹ 오늘</button>');
+      if (on && h && !sec.querySelector('[data-td-go]')) h.insertAdjacentHTML('beforebegin', '<button type="button" class="td-b" data-td-go="dashboard" style="margin-bottom:8px">‹ ' + HOME + '</button>');
       if (h && h.textContent !== '일정') h.textContent = '일정';
     }).observe(sec, { attributes: true, attributeFilter: ['style'], childList: true });
     if (location.hash === '#calendar') nav('calendar').click();

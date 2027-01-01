@@ -172,3 +172,10 @@ html.v2 .login-logo-img{mix-blend-mode:normal;-webkit-mask:url(/logo.jpg) center
 html.v2 #look-go{border:1px solid rgba(255,255,255,.4);border-radius:20px;background:transparent;color:#fff;padding:0 16px}#look-go:focus-visible{outline:2px solid #ff8a1f;outline-offset:2px}
 @media(max-width:768px){#look-go{padding:0 10px;margin-right:0}html.v2 #look-go{padding:0 12px}.admin-topbar:has(#look-go:not([hidden])){gap:5px!important}.admin-topbar:has(#look-go:not([hidden])) .tb-admin{display:none}}
 @media(max-width:480px){.admin-topbar:has(#cms-go:not([hidden])) #look-go span{display:none}}
+
+/* 운영대행: 해·달 */
+#look-two{display:inline-flex;gap:2px;margin-left:auto;margin-right:8px;padding:3px;border:1px solid var(--border);border-radius:22px;background:var(--surface-soft)}#look-two[hidden],html.look2 .theme-seg,body.cleaner-mode #look-two{display:none!important}
+#look-two button{min-height:36px;padding:0 15px;border:0;border-radius:18px;background:transparent;color:var(--text-muted);font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}#look-two button[aria-pressed=true]{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.16)}#look-two button:focus-visible{outline:2px solid #ff8a1f;outline-offset:2px}
+html.v2 #look-two{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.1)}html.v2 #look-two button{color:rgba(255,255,255,.85)}html.v2 #look-two button[aria-pressed=true]{background:#fff;color:#08131b}
+#look-two button{display:inline-flex;align-items:center;justify-content:center;gap:6px}#look-two svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:768px){#look-two{margin-right:0}#look-two button span{display:none}#look-two svg{width:19px;height:19px}.admin-topbar:has(#look-two:not([hidden])) .tb-admin{display:none}#look-two button{min-height:40px;min-width:46px;padding:0 13px}}

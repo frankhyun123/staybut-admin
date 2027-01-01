@@ -89,3 +89,4 @@ html[data-theme="dark"] .td-t.w { background:#5e3a1f; color:#fbdcc0; } html[data
   #analysis-sheet .as-ctrl{gap:10px}#analysis-sheet .as-ctrl-sp{display:none}#analysis-sheet .as-ctrl>.as-tabs:first-child{display:grid;grid-template-columns:1fr 1.3fr;gap:6px 10px;width:100%}#analysis-sheet .as-ctrl>.as-tabs:first-child>span{grid-row:1;margin:0!important}#analysis-sheet .as-ctrl>.as-tabs:first-child>select{grid-row:2;width:100%;min-width:0}#analysis-sheet .as-ctrl>.as-tabs:first-child>span:last-child{display:none}#analysis-sheet .as-ctrl .as-subtabs{display:flex;margin-top:10px;flex-wrap:nowrap;gap:6px;width:100%;overflow-x:auto}#analysis-sheet .as-ctrl .as-subtab{flex:1 0 auto;padding-inline:6px;font-size:12px}
   html.v2 #analysis-sheet.v2m .as-c:has(.as-mch) .as-kpigrid{display:none}
 }
+.hd-day{margin-left:10px;font-size:.78em;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text-muted);white-space:nowrap}html.v2 .hd-day{color:#ffb49f}
