@@ -92,7 +92,7 @@
   function md(s) { if (!s) return ''; var p = String(s).slice(5, 10).split('-'); return +p[0] + '/' + +p[1]; }
   function kst(s) { return new Date(Date.parse(s) + 9 * 36e5).toISOString(); }
   function hm(s) { var t = kst(s), h = +t.slice(11, 13); return (h < 12 ? '오전 ' : '오후 ') + ((h + 11) % 12 + 1) + ':' + t.slice(14, 16); }
-  function unread(c) { return c.last_guest_at && (!c.staff_read_at || Date.parse(c.last_guest_at) > Date.parse(c.staff_read_at)); }
+  function unread(c) { return !hello(c) && c.last_guest_at && (!c.staff_read_at || Date.parse(c.last_guest_at) > Date.parse(c.staff_read_at)); }
   function chip(c) { var k = CH[c.channel_type] || [c.channel_type || '기타', '#6b7280', '·'], s = el('span', 'ib-c'), m = el('i', '', k[2]); s.style.background = k[1]; if (c.channel_type === 'expedia') s.style.color = '#1a1a1a'; s.append(m, document.createTextNode(k[0])); return s; }
 
 
@@ -162,10 +162,12 @@
   function wd(d) { return md(d) + '(' + WD[new Date(d + 'T00:00:00Z').getUTCDay()] + ')'; }
   function gone(c) { return /cancel|취소/i.test(c.last_message || '') && c.last_sender !== 'guest'; }
   /* 마무리 인사(감사합니다·알겠습니다·OK 등 짧은 말, 물음표 없음)는 답장이 필요 없다 */
-  var BYE = /^(?:[\s!.~^ㅎㅋㅠ😊🙏👍❤️♥︎:)]|감사|고맙|고마워|알겠|알겠습니다|넵|네|예|확인|좋아요|좋습니다|수고|안녕히|ok|okay|okey|thank|thanks|thx|ty|great|perfect|got it|noted|sure|cool|nice|wonderful|see you|bye|merci|danke|gracias|grazie|obrigad|спасибо|ありがとう|了解|わかりました|承知|谢谢|謝謝|好的|收到|cảm ơn|terima kasih|ขอบคุณ)+$/i;
+  var BYE = /^(?:[\s!.~^ㅎㅋㅠ😊🙏👍❤️♥︎:)]|감사합니당|감사합니다|감사|고맙습니다|고맙|고마워요|고마워|알겠습니다|알겠어요|알겠|넵|네|예|확인|좋아요|좋습니다|수고하세요|수고|안녕히|ok|okay|okey|thanks|thank you|thank|thx|ty|great|perfect|got it|noted|sure|cool|nice|wonderful|see you|bye|merci|danke|gracias|grazie|ありがとう|了解|わかりました|承知|谢谢|謝謝|好的|收到)+$/i;
   function bye(t) { t = String(t || '').trim(); return !!t && t.length <= 60 && !/[?？]/.test(t) && BYE.test(t.replace(/[,，、]/g, ' ')); }
-  function handled(c) { return c.done_at && c.last_guest_at && Date.parse(c.done_at) >= Date.parse(c.last_guest_at); }
-  function wants(c) { return c.last_sender === 'guest' && !gone(c) && !handled(c) && !bye(c.last_message); }
+  /* 인사만 남긴 대화는 저절로 해결. 앞에 답 안 한 질문이 있거나 우리 물음에 "네"라고 답한 것은 서버(only_bye)가 걸러 답장 필요로 남긴다 */
+  function hello(c) { return c.last_sender === 'guest' && (typeof c.only_bye === 'boolean' ? c.only_bye : bye(c.last_message)); }
+  function handled(c) { return hello(c) || c.done_at && c.last_guest_at && Date.parse(c.done_at) >= Date.parse(c.last_guest_at); }
+  function wants(c) { return c.last_sender === 'guest' && !gone(c) && !handled(c); }
   function need(c) { return !!(unread(c) || wants(c) || (obState(c) || {}).bad); }
 
   function at(c) { return Date.parse(c.last_message_at || 0) || 0; }
@@ -229,7 +231,7 @@
   }
 
   async function load() {
-    var r = await db.from('hostex_conversations').select('id,channel_type,reservation_code,room_number,checkin_date,checkout_date,last_message_at,last_message,last_sender,last_guest_at,staff_read_at,done_at').order('last_message_at', { ascending: false }).limit(500);
+    var r = await db.from('hostex_conversations').select('id,channel_type,reservation_code,room_number,checkin_date,checkout_date,last_message_at,last_message,last_sender,last_guest_at,staff_read_at,done_at,only_bye').order('last_message_at', { ascending: false }).limit(500);
     if (r.error) { list.textContent = ''; list.append(el('p', 'ib-e', '대화를 불러오지 못했습니다. 상담 권한이 있는 계정인지 확인해 주세요.')); return; }
     L = r.data || []; await loadOb(); var n = L.filter(unread).length;
     sub.textContent = '부킹닷컴 · 에어비앤비 · 아고다 · 익스피디아 손님 메시지를 1분마다 가져옵니다.';
