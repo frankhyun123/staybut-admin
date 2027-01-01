@@ -306,8 +306,11 @@
       if (u.data && u.data.status === 'sent') { var cv = await db.from('hostex_conversations').select('channel_type').eq('id', u.data.conversation_id).maybeSingle(); box.remove(); whole(); told(roomOf((cv.data || {}).channel_type), u.data.done_at || x.created_at); lay(); return; }
       if (u.error) throw 0; if (u.data) return say(u.data.status === 'queued' || u.data.status === 'sending' ? '아고다로 보내는 중이에요.' : '나갔는지 확인하지 못했어요. 어드민 상담 탭에서 확인해 주세요.', u.data.status === 'failed' || u.data.status === 'unknown');
       if (Date.now() - at > 36e5) { whole(); if (kind === 'draft') { box.remove(); return; } } if (Date.now() - at > 36e5) return say('한 시간이 지난 요청이에요. 보내려면 다시 말씀해 주세요.');
-      var r = await db.from('hostex_conversations').select('id,channel_type,room_number,checkin_date,checkout_date,last_message,last_sender,last_guest_at,done_at').order('last_message_at', { ascending: false }).limit(60); if (r.error) throw 0;
-      var y = kst(-1), A = (r.data || []).filter(function (c) { return SEND.indexOf(c.channel_type) >= 0 && (c.id === conv || !conv) && (!room || c.room_number === room) && (!chan || roomOf(c.channel_type) === chan) && (c.checkout_date >= y || Date.now() - Date.parse(c.last_guest_at) < 2592e5); }).slice(0, 5), was = near();
+      var r = await db.from('hostex_conversations').select('id,channel_type,room_number,checkin_date,checkout_date,last_message,last_sender,last_guest_at,done_at').order('last_message_at', { ascending: false }).limit(60), cs = await db.rpc('owner_conv_state'); if (r.error || cs.error) throw 0;
+      // 취소된 예약은 받는 분에서 뺀다. 취소했어도 최근 3일 안에 글을 보낸 손님은 남긴다. 아고다는 손님이 먼저 쓴 적이 없으면 보낼 주소가 없다
+      var CS = {}; (cs.data || []).forEach(function (z) { CS[z.id] = z.state; });
+      var y = kst(-1), A = (r.data || []).filter(function (c) { return SEND.indexOf(c.channel_type) >= 0 && CS[c.id] !== 'cancelled' && CS[c.id] !== 'noaddr' && (c.id === conv || !conv) && (!room || c.room_number === room) && (!chan || roomOf(c.channel_type) === chan) && (c.checkout_date >= y || Date.now() - Date.parse(c.last_guest_at) < 2592e5); }).slice(0, 5), was = near();
+      if (!A.length && chan === 'agd') return say('아고다는 손님이 먼저 메시지를 보낸 예약만 여기서 보낼 수 있어요. ' + (room ? room + '호에는 그런 손님이 없어요. ' : '') + '아고다 앱에서 직접 보내 주세요.', true);
       if (!A.length) return say((room ? room + '호에서 ' : '') + '받을 손님을 찾지 못했어요. "201호 손님께 …라고 보내줘"처럼 호실을 넣어 다시 말씀해 주세요.', true);
       var hot = A.filter(function (c) { return Date.now() - Date.parse(c.last_guest_at) < 108e5; }); if (room && hot.length === 1) A = hot; // 호실을 말했고 방금 연락한 손님이 한 분이면 그분만
       var to = A.length === 1 ? A[0] : hot.length === 1 ? hot[0] : null, who = el('div', 'to'), last = el('div'), ta = el('textarea'), pv = el('div', 'pv'), bs = el('div', 'a'), B = [], out = null, busy = false, rid = x.id;
@@ -315,7 +318,7 @@
       function shut(t) { if (busy) return; whole(); box.textContent = ''; box.append(st); say(t); }
       if (to) { var old = snReg[to.id]; if (old && old.at > at) { whole(); return say('아래에 새로 나온 글로 보내 주세요.'); } snReg[to.id] = { at: at, shut: shut }; if (old) old.shut('아래에 새로 나온 글로 보내 주세요.'); }
       who.setAttribute('role', 'group'); who.setAttribute('aria-label', '받는 분'); ta.maxLength = 2000; ta.setAttribute('aria-label', '손님께 보낼 말'); ta.placeholder = '손님께 보낼 말을 적어 주세요'; ta.value = brand(text); pv.hidden = true;
-      A.forEach(function (c) { var b = btn((c.room_number ? c.room_number + '호' : '객실 미정') + ' ' + CH[c.channel_type] + ' 손님' + (c.checkin_date ? ' ' + md(c.checkin_date) + ' ~ ' + md(c.checkout_date) : ''), '', function () { if (!busy) set(c); }); B.push(b); who.append(b); });
+      A.forEach(function (c) { var b = btn((c.room_number ? c.room_number + '호' : '객실 미정') + ' ' + CH[c.channel_type] + ' 손님' + (c.checkin_date ? ' ' + md(c.checkin_date) + ' ~ ' + md(c.checkout_date) : '') + (CS[c.id] ? ' (취소됨)' : ''), '', function () { if (!busy) set(c); }); B.push(b); who.append(b); });
       var go = btn('보내기', 'pri', press); bs.append(go); box.prepend(who, last, ta, pv, bs);
       function set(c) { to = c; B.forEach(function (b, i) { b.setAttribute('aria-pressed', A[i] === c ? 'true' : 'false'); }); last.textContent = ''; if (c && c.last_sender === 'guest' && c.last_message) last.append(el('p', 's', '손님이 마지막에 한 말'), el('div', 'msg', c.last_message)); reset(); say(c ? '누르면 손님께 바로 가요. 보낸 뒤에는 취소할 수 없어요.' : '받는 분을 골라 주세요.'); }
       function reset() { out = null; pv.hidden = true; go.textContent = '보내기'; }
