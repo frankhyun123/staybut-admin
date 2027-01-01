@@ -107,64 +107,18 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !mp.hidden) { menu(false); mo.focus(); } });
   mp.append(rf); // [2026-12-30] 알림은 팀 채팅에서만 켠다 mn.append(mo, mp);
   var tt = el('div'); tt.append(el('div', 'page-title', '상담'), sub); head.append(tt, mn);
-  /* ── 집 화면: 지금 묵는·오늘 오는 손님 문의는 방 위 말풍선, 앞으로 올 손님 문의는 우편함 ── */
-  var HR = [['301', [32.7, 26.7, 34.7, 20], [67.4, 20, 16.3, 33]], ['201', [11.1, 48.7, 38, 21], [18.3, 20.6, 14.9, 31]], ['202', [51, 48.7, 38, 21], [66.2, 20.6, 14.9, 31]],
-    ['101', [11.1, 71.7, 27.3, 20.5], [25.4, 20.2, 20.7, 32]], ['102', [61.7, 71.7, 27.3, 20.5], [53.3, 20.2, 20.7, 32]]];
-  var house = el('div', 'ib-hs'), hImg = el('img'); hImg.src = 'inbox-house.jpg?v=1'; hImg.alt = ''; house.append(hImg);
-  var BK = [], mailOnly = false, mbox = el('button', 'ib-mb'); mbox.type = 'button'; mbox.title = '앞으로 올 손님 문의';
-  mbox.style.cssText = 'left:56.4%;top:81.9%;width:8%;height:16.4%';
-  mbox.addEventListener('click', function () { mailOnly = true; filt = 'need'; picked = true; word = qi.value = ''; paint(); });
-  function pos(e, a) { e.style.left = a[0] + '%'; e.style.top = a[1] + '%'; e.style.width = a[2] + '%'; e.style.height = a[3] + '%'; }
-  function here(c) { return !!(c.room_number && c.checkin_date && c.checkout_date && dd(c.checkin_date) <= 0 && dd(c.checkout_date) >= 0); }
-  function isMail(c) { return !here(c) && !gone(c) && (wants(c) || unread(c)) && !(c.checkout_date && dd(c.checkout_date) < 0); }
   function todayMsg(c) { return c.last_sender === 'guest' && c.last_guest_at && kst(c.last_guest_at).slice(0, 10) === today(); }
-  function paintHouse() {
-    house.querySelectorAll('.ib-rm').forEach(function (x) { x.remove(); });
-    HR.forEach(function (h) {
-      var r = h[0], bs = BK.filter(function (b) { return b.room === r; });
-      var cin = bs.filter(function (b) { return dd(b.checkin_date) === 0; })[0], stay = bs.filter(function (b) { return dd(b.checkin_date) < 0 && dd(b.checkout_date) > 0; })[0], cout = bs.filter(function (b) { return dd(b.checkout_date) === 0; })[0];
-      var lit = !!(cin || stay), st = cin ? '오늘 체크인' : stay ? '투숙 중 · ~' + md(stay.checkout_date) : cout ? '오늘 체크아웃' : '오늘 빈 방';
-      var cs = L.filter(function (c) { return c.room_number === r && here(c) && !gone(c); });
-      var w = cs.filter(wants).sort(function (x, y) { return Date.parse(x.last_guest_at) - Date.parse(y.last_guest_at); }), t = cs.filter(function (c) { return todayMsg(c) && !handled(c); });
-      var top = w[0] || t[0] || null, pick = top || cs[0] || null;
-      var b = el('button', 'ib-rm' + (lit ? '' : cout ? '' : ' empty') + (cur && pick && cur.id === pick.id ? ' on' : '')); b.type = 'button'; pos(b, h[1]);
-      if (lit) { var lw = el('i', 'ib-lw'); pos(lw, h[2]); b.append(lw); }
-      b.append(el('b', '', r), el('span', '', st));
-      if (top) {
-        var k = CH[top.channel_type] || ['', '#6b7280', '·'], bb = el('div', 'ib-bb' + (wants(top) ? ' need' : '')), hd = el('div', 'h'), mk = el('i', '', k[2]);
-        mk.style.background = k[1]; if (top.channel_type === 'expedia') mk.style.color = '#1a1a1a';
-        hd.append(mk, document.createTextNode(wants(top) ? ago(top.last_guest_at).replace(' 전', '째 기다림') : '오늘 ' + hm(top.last_guest_at)));
-        if (w.length > 1) hd.append(el('span', 'n', String(w.length)));
-        bb.append(hd, el('div', 'm', '손님: ' + (top.last_message || ''))); b.append(bb);
-      }
-      b.addEventListener('click', function () { if (pick) { mailOnly = false; open(pick); } else say(r + '호는 지금 묵는 손님·오늘 오는 손님과의 대화가 없습니다.'); });
-      house.append(b);
-    });
-    var n = L.filter(isMail).length; mbox.textContent = '';
-    if (n) mbox.append(el('span', 'c', String(n)));
-    mbox.append(el('span', 't', '입실 예정 문의')); mbox.classList.toggle('on', mailOnly); house.append(mbox);
-  }
-  async function loadBk() {
-    var r = await db.from('bookings').select('checkin_date,checkout_date,booking_status,review_status,rooms(room_number)').lte('checkin_date', today()).gte('checkout_date', today()).limit(100);
-    BK = (r.data || []).filter(function (b) { return b.booking_status !== 'cancelled' && b.review_status !== 'rejected' && b.rooms; }).map(function (b) { return { room: String(b.rooms.room_number), checkin_date: b.checkin_date, checkout_date: b.checkout_date }; });
-  }
 
   var wrap = el('div', 'ib'), left = el('div', 'ib-l'), fl = el('div', 'ib-f'), list = el('div', 'ib-list'), right = el('div', 'ib-r');
   var TABS = [['need', '안 읽음'], ['read', '읽음']], tabBtn = {};
   TABS.forEach(function (x) {
     var b = el('button', '', x[1]); b.type = 'button'; tabBtn[x[0]] = b; b.dataset.k = x[0];
-    b.addEventListener('click', function () { filt = x[0]; picked = true; word = qi.value = ''; more = 20; mailOnly = false; list.scrollTop = 0; paint(); }); fl.append(b);
+    b.addEventListener('click', function () { filt = x[0]; picked = true; word = qi.value = ''; more = 20; list.scrollTop = 0; paint(); }); fl.append(b);
   });
   var qb = el('div', 'ib-q'), qi = el('input'); qi.type = 'search'; qi.placeholder = '호수나 날짜로 찾기 (301, 1/11)'; qi.setAttribute('aria-label', '호수나 날짜로 찾기'); qb.append(qi);
-  qi.addEventListener('input', function () { word = qi.value.trim(); more = 20; mailOnly = false; list.scrollTop = 0; paint(); });
-  left.append(fl, qb, list); right.append(el('p', 'ib-e', '왼쪽에서 대화를 고르세요.')); wrap.append(left, right); box.append(head, note, house, wrap);
+  qi.addEventListener('input', function () { word = qi.value.trim(); more = 20; list.scrollTop = 0; paint(); });
+  left.append(fl, qb, list); right.append(el('p', 'ib-e', '왼쪽에서 대화를 고르세요.')); wrap.append(left, right); box.append(head, note, wrap);
   rf.addEventListener('click', function () { load(); });
-  /* 집 그림 켜기·끄기: 기본은 꺼짐(일반 채팅 화면). 고른 상태는 이 기기에 기억한다 */
-  var hb = el('button', rf.className); hb.type = 'button'; mp.insertBefore(hb, rf);
-  function showHouse(on) { house.style.display = on ? '' : 'none'; hb.textContent = on ? '집 그림 끄기' : '집 그림 켜기'; hb.setAttribute('aria-pressed', on ? 'true' : 'false'); if (!on && mailOnly) { mailOnly = false; paint(); } }
-  hb.addEventListener('click', function () { var on = house.style.display === 'none'; mem('ib-house', on ? '1' : '0'); showHouse(on); });
-  showHouse(mem('ib-house') === '1');
-
   /* ── 번역 (DeepL, 상담 권한 계정만) ── 같은 메시지는 한 번만 번역해 이 기기에 기억한다 */
   var LN = { EN: '영어', JA: '일본어', ZH: '중국어', DE: '독일어', FR: '프랑스어', ES: '스페인어', IT: '이탈리아어', RU: '러시아어', ID: '인도네시아어', TH: '태국어', VI: '베트남어', PT: '포르투갈어', NL: '네덜란드어', KO: '한국어' };
   function lname(c) { return LN[String(c || '').slice(0, 2)] || String(c || ''); }
@@ -267,14 +221,7 @@
   function draw() {
     if (!picked && !word && filt === 'need' && L.length && !L.some(need)) filt = 'read';
     TABS.forEach(function (x) { var on = !word && filt === x[0]; tabBtn[x[0]].classList.toggle('on', on); tabBtn[x[0]].setAttribute('aria-pressed', on ? 'true' : 'false'); });
-    list.textContent = ''; paintHouse(); var a;
-    if (mailOnly) {
-      a = L.filter(isMail).sort(byIn);
-      var mf = el('div', 'ib-mf', '📮 앞으로 올 손님 문의만 보는 중'), all = el('button', '', '전체 보기'); all.type = 'button';
-      all.addEventListener('click', function () { mailOnly = false; paint(); }); mf.append(all); list.append(mf);
-      if (!a.length) { list.append(el('p', 'ib-e', '우편함이 비었습니다. 👍')); return; }
-      put(a); return;
-    }
+    list.textContent = ''; var a;
     if (word) { a = L.filter(function (c) { return hit(c, word); }); if (a.length) groups(a); else list.append(el('p', 'ib-e', '찾는 대화가 없습니다.')); return; }
     if (filt === 'read') { a = L.filter(function (c) { return !need(c); }); if (a.length) groups(a); else list.append(el('p', 'ib-e', '대화가 없습니다.')); return; }
     a = L.filter(need).sort(function (x, y) { return Date.parse(x.last_guest_at || x.last_message_at) - Date.parse(y.last_guest_at || y.last_message_at); });
@@ -284,7 +231,7 @@
   async function load() {
     var r = await db.from('hostex_conversations').select('id,channel_type,reservation_code,room_number,checkin_date,checkout_date,last_message_at,last_message,last_sender,last_guest_at,staff_read_at,done_at').order('last_message_at', { ascending: false }).limit(500);
     if (r.error) { list.textContent = ''; list.append(el('p', 'ib-e', '대화를 불러오지 못했습니다. 상담 권한이 있는 계정인지 확인해 주세요.')); return; }
-    L = r.data || []; await Promise.all([loadBk(), loadOb()]); var n = L.filter(unread).length;
+    L = r.data || []; await loadOb(); var n = L.filter(unread).length;
     sub.textContent = '부킹닷컴 · 에어비앤비 · 아고다 · 익스피디아 손님 메시지를 1분마다 가져옵니다.';
     paint(); badge(n);
     if (cur) { var c = L.filter(function (x) { return x.id === cur.id; })[0]; if (c && c.last_message_at !== cur.last_message_at) open(c, true); }
