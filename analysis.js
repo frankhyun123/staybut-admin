@@ -490,7 +490,7 @@ function renderSheet() {
       <div class="as-sec" style="margin:0 0 3px;">객단가 하한선 <span style="color:var(--mut);font-weight:600;font-size:11.5px;">· 거래액 기준</span></div>
       <div style="font-size:11px;color:var(--mut);margin-bottom:7px;">실판매 335박(6/19~2/6)의 하위 10% — 「이 금액 아래로는 안 받는다」</div>
       <div style="overflow-x:auto;">
-      <table class="as-tbl"><thead><tr><th>객실</th><th>하한선<br><span style="font-weight:600;color:var(--mut);">거래액</span></th>
+      <table class="as-tbl as-fl"><thead><tr><th>객실</th><th>하한선<br><span style="font-weight:600;color:var(--mut);">거래액</span></th>
       <th>부킹닷컴<br><span style="font-weight:600;color:var(--mut);">${_dc('bk')}</span></th>
       <th>에어비앤비<br><span style="font-weight:600;color:var(--mut);">${_dc('air')}</span></th>
       <th>아고다<br><span style="font-weight:600;color:var(--mut);">${_dc('ag')}</span></th>
@@ -678,7 +678,15 @@ function renderSheet() {
         <div class="as-kpi"><div class="k">실수령</div><div class="v" style="font-size:17px;">${KRW(netTot)}</div><div class="d">${(100 - feeRate).toFixed(1)}%</div></div>
         <div class="as-kpi"><div class="k">박당 실수령</div><div class="v" style="font-size:17px;">${KRW(netPerNight)}</div><div class="d">ADR ${KRW(adr)} 중</div></div>
       </div>
-      <div style="overflow-x:auto;">
+      <div class="as-mch">${chArr.map(c => `<section>
+        <header><span>${channelLogo_(c.n)}</span><b>${KRW(c.rev)}</b></header>
+        <div class="bar"><i style="width:${Math.min(100, c.share).toFixed(1)}%"></i></div>
+        <p>매출의 ${c.share.toFixed(0)}% · ${c.cnt}건 · ${c.nights}박</p>
+        <dl><div><dt>실수령</dt><dd>${KRW(c.net)}</dd></div><div><dt>박당 실수령</dt><dd>${KRW(c.netPerNight)}${chArr.length > 1 && _best && c.n === _best.n ? '<em class="up">가장 높음</em>' : (chArr.length > 1 && _worst && c.n === _worst.n ? '<em>가장 낮음</em>' : '')}</dd></div>
+        <div><dt>수수료 ${c.feeRate.toFixed(1)}%</dt><dd>−${KRW(c.fee)}</dd></div><div><dt>박당 요금</dt><dd>${KRW(c.adr)}</dd></div>
+        <div><dt>취소율</dt><dd>${c.cancelRate.toFixed(0)}%</dd></div><div><dt>예약 시점</dt><dd>평균 ${c.avgLead.toFixed(0)}일 전</dd></div></dl>
+      </section>`).join('')}</div>
+      <div class="as-wide" style="overflow-x:auto;">
       <table class="as-tbl"><thead><tr><th>채널</th><th>건수</th><th>박수</th><th>비중</th><th>거래액</th><th>ADR</th><th>평균숙박</th><th>수수료</th><th>수수료율</th><th>실수령</th><th>박당 실수령</th><th>취소율</th><th>리드</th></tr></thead>
       <tbody>${chArr.map(c => `<tr>
         <td>${channelLogo_(c.n)}</td>
@@ -780,7 +788,7 @@ function renderSheet() {
       <div class="as-note">${scopeLabel} 체크인 예정이었던 예약 중 취소분 · 수수료는 부과되지 않음.</div>`;
   CARD.daily = `
       <div style="overflow:auto;max-height:420px;border:1px solid #e8e6e1;border-radius:8px;">
-      <table class="as-tbl" style="margin:0;">
+      <table class="as-tbl as-dy" style="margin:0;">
         <thead><tr style="position:sticky;top:0;z-index:2;background:var(--surface);box-shadow:0 1px 0 #e8e6e1;">
           <th style="text-align:left;">날짜</th><th>판매</th><th>가동률</th><th>매출</th><th>ADR</th><th>IN</th><th>OUT</th>
         </tr></thead>
@@ -839,6 +847,8 @@ function renderSheet() {
     </div>
     <div style="height:34px;"></div>
   `;
+  // 휴대폰에서 표를 묶음으로 바꿔 보일 때 쓰는 칸 이름
+  host.querySelectorAll('.as-fl,.as-dy').forEach(t => { const h = [...t.querySelectorAll('thead th')].map(x => x.firstChild ? x.firstChild.textContent.trim() : ''); t.querySelectorAll('tbody tr').forEach(tr => [...tr.cells].forEach((c, i) => { if (c.colSpan === 1) c.dataset.l = h[i] || ''; })); });
   // ── 차트 ──
   /* [2026-09-17] 차트 색이 밝은 값으로 고정돼 있어 다크에서 선·눈금이 안 보였습니다. · 현재 테마를 읽어서 정합니다. */
   const _dk = document.documentElement.getAttribute('data-theme') === 'dark';
