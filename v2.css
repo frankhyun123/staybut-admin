@@ -167,3 +167,8 @@ html.v2 .login-logo-img{mix-blend-mode:normal;-webkit-mask:url(/logo.jpg) center
 @media(max-width:768px){.v2x .v2-c header{flex-wrap:wrap!important;min-height:0!important;padding:0!important}.v2x .v2-c .lg{white-space:nowrap}html.v2 #view-inbox .ib-h p{display:none}html.v2 .ib{height:calc(100dvh - 306px)}html.v2 .ib.open{height:calc(100dvh - 236px);min-height:380px}}
 @media(max-width:768px){.v2x .v2-c header .lg{position:static!important;flex:0 0 auto!important;width:auto!important}.v2x .v2-c header h3 .lg{display:none}}
 @media(max-width:768px){.v2x .v2-c header .pk{margin-left:auto}}
+/* 화면 바꾸기 버튼 (두 화면에서 모두 보임) */
+#look-go{display:inline-flex;align-items:center;min-height:34px;padding:0 13px;margin-left:auto;margin-right:8px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}#look-go span{white-space:pre}#look-go[hidden],body.cleaner-mode #look-go{display:none}#look-go:not([hidden])~#cms-go,#look-go:not([hidden])~#theme-seg,#guide-go~#look-go{margin-left:0!important}
+html.v2 #look-go{border:1px solid rgba(255,255,255,.4);border-radius:20px;background:transparent;color:#fff;padding:0 16px}#look-go:focus-visible{outline:2px solid #ff8a1f;outline-offset:2px}
+@media(max-width:768px){#look-go{padding:0 10px;margin-right:0}html.v2 #look-go{padding:0 12px}.admin-topbar:has(#look-go:not([hidden])){gap:5px!important}.admin-topbar:has(#look-go:not([hidden])) .tb-admin{display:none}}
+@media(max-width:480px){.admin-topbar:has(#cms-go:not([hidden])) #look-go span{display:none}}

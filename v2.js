@@ -1,9 +1,23 @@
-/* 새 화면은 성수 계정으로 들어왔을 때만 켭니다. 보이는 모양만 바꾸며, 권한은 서버가 그대로 정합니다.
+/* 새 화면은 아래 두 계정(성수·운영대행)에서 켭니다. 위쪽 '화면 바꾸기' 버튼으로 이 기기에서만 바꿔 봅니다. 보이는 모양만 바꾸며, 권한은 서버가 그대로 정합니다.
    되돌리기: index.html 에서 v2.css · v2.js 두 줄과 머리말의 staybut.v2 한 줄을 빼면 됩니다. */
 (function () {
   if (typeof db === 'undefined' || !db) return;
-  var WHO = 'seongsu@staybut.net', H = document.documentElement, on = H.classList.contains('v2'), data = null, at = 0, busy = false;
-  function mine(u) { return !!u && String(u.email || '').toLowerCase() === WHO; }
+  var WHO = ['5b087601-5236-42fc-b293-49d4545dbbe3', 'eef481a7-616b-4490-a12a-199303965da7'], me = null, H = document.documentElement, on = H.classList.contains('v2'), data = null, at = 0, busy = false;
+  function may(u) { return !!u && WHO.indexOf(u.id) >= 0; }
+  function old(u) { try { return localStorage.getItem('staybut.look.' + u.id) === 'old'; } catch (e) { return false; } }
+  function mine(u) { me = may(u) ? u : null; sw(); return !!me && !old(me); }
+  /* 화면 바꾸기 버튼: CMS 버튼 바로 앞 */
+  var lk = document.createElement('button'); lk.id = 'look-go'; lk.type = 'button'; lk.hidden = true;
+  lk.onclick = function () {
+    if (!me) return; var to = on ? 'old' : 'new';
+    if (Array.prototype.some.call(document.querySelectorAll('textarea'), function (t) { return t.offsetParent && t.value.trim() && t.value !== t.defaultValue; }) && !confirm('쓰고 있던 글이 지워져요. 화면을 바꿀까요?')) return;
+    try { localStorage.setItem('staybut.look.' + me.id, to); if (to === 'new') localStorage.setItem('staybut.v2', '1'); else localStorage.removeItem('staybut.v2'); } catch (e) { return; }
+    location.reload();
+  };
+  function sw() {
+    var b = document.getElementById('cms-go') || document.getElementById('theme-seg'); if (b && lk.nextElementSibling !== b) b.before(lk);
+    lk.hidden = !me; if (me && !lk.firstChild) { lk.innerHTML = '화면<span> 바꾸기</span>'; lk.setAttribute('aria-label', '화면 바꾸기'); }
+  }
   var saleOff = null, bar = document.querySelector('meta[name="theme-color"]');
   /* 새 화면은 어두운 색 하나만 씁니다. 저장된 라이트·다크 선택은 건드리지 않고, 끄면 그 선택으로 돌아갑니다 */
   var stay0 = null;
@@ -26,7 +40,7 @@
     try { if (v) localStorage.setItem('staybut.v2', '1'); else localStorage.removeItem('staybut.v2'); } catch (e) {}
     if (v) { today(); sales(); }
   }
-  db.auth.onAuthStateChange(function (ev, s) { if (s && s.user) set(mine(s.user)); });   // 로그아웃 때는 그대로 두어 로그인 화면까지 이어집니다
+  db.auth.onAuthStateChange(function (ev, s) { if (s && s.user) set(mine(s.user)); else if (!s) { me = null; sw(); } });   // 로그아웃 때는 그대로 두어 로그인 화면까지 이어집니다
 
   /* 로그인: 화면이 옆으로 밀리며 넘어감 */
   var app0 = window.showApp, split = document.querySelector('.login-split');
