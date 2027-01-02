@@ -294,7 +294,7 @@
   <link rel="stylesheet" href="/tabs.css?v=20261217">
   <link rel="stylesheet" href="/shell.css?v=20270101c">
   <!-- 성수 계정 전용 새 화면 (v2.css·v2.js). 아래 두 줄과 맨 끝 v2.js 줄을 빼면 예전 화면 -->
-  <link rel="stylesheet" href="/v2.css?v=20270102a">
+  <link rel="stylesheet" href="/v2.css?v=20270102b">
   <script>try{if(localStorage.getItem("staybut.v2")==="1"||!localStorage.getItem("sb-ijvfwajtotbqfxpdlcal-auth-token")){var d=document.documentElement;d.classList.add("v2");d.setAttribute("data-theme","dark");d.removeAttribute("data-skin")}}catch(e){}</script>
 </head>
 <body>
@@ -3506,7 +3506,8 @@ $('#login-form').addEventListener('submit', async (e) => {
   btn.disabled = false;
   btn.textContent = '로그인';
   if (error) {
-    showAlert('#login-alert', error.message || '로그인 실패');
+    // 영어 안내를 그대로 보여주지 않는다. 이메일과 비밀번호 중 무엇이 틀렸는지는 알려주지 않는다 (보안)
+    showAlert('#login-alert', /[가-힣]/.test(error.message || '') ? error.message : error.status === 429 ? '여러 번 시도해 잠시 막혔습니다. 잠시 뒤 다시 로그인해 주세요.' : error.status === 400 ? '이메일이나 비밀번호가 맞지 않습니다.' : '로그인하지 못했습니다. 인터넷 연결을 확인하고 다시 눌러 주세요.');
     return;
   }
   recordLoginSession(data.user?.email);
@@ -12180,6 +12181,6 @@ async function renderDashChannelRevenue() {
 <script src="/guide-legacy.js?v=20261224c"></script>
 <script src="/staybot-host.js?v=20261224b"></script>
 <script src="/inbox.js?v=20270101b"></script>
-<script src="/v2.js?v=20270102a"></script>
+<script src="/v2.js?v=20270102b"></script>
 </body>
 </html>

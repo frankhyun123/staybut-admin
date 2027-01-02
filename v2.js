@@ -53,6 +53,15 @@
   function atDoor() { var v = document.getElementById('login-view'); return !!v && getComputedStyle(v).display !== 'none'; }
   db.auth.onAuthStateChange(function (ev, s) { if (s && s.user) { var v = mine(s.user); if (v || !atDoor()) set(v); } else if (!s) { me = null; sw(); door(); } });   // 로그인 창이 떠 있는 동안에는 바꾸지 않고 showApp 에서 바꿉니다
 
+  /* 로그인 창: 비밀번호 보기 버튼과 맨 아래 회사 표시 */
+  (function () {
+    var p = document.getElementById('login-password'), v = document.getElementById('login-view'), f = document.getElementById('login-form'); if (!p || !v || !f) return;
+    var w = document.createElement('span'), b = document.createElement('button'), t = document.createElement('div'); w.className = 'pw-w'; p.before(w); w.append(p, b); b.type = 'button'; b.className = 'pw-eye';
+    function eye(show) { p.type = show ? 'text' : 'password'; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>' + (show ? '<path d="M4 4l16 16"/>' : '') + '</svg>'; b.setAttribute('aria-label', show ? '비밀번호 숨기기' : '비밀번호 보기'); }
+    b.onclick = function () { eye(p.type === 'password'); p.focus(); }; f.addEventListener('submit', function () { eye(false); }); eye(false);
+    t.className = 'lg-foot'; t.textContent = '© STAY BUT · 허가된 직원만 이용할 수 있습니다'; v.append(t);
+  })();
+
   /* 로그인: 화면이 옆으로 밀리며 넘어감 */
   var app0 = window.showApp, split = document.querySelector('.login-split');
   if (typeof app0 === 'function' && split) window.showApp = function (u) {
