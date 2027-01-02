@@ -1190,7 +1190,7 @@ function fillTpl(body, roomNo){
   return out;
 }
 
-function esc(t){ return String(t==null?'':t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function fmt(ts){ const d=new Date(ts); let h=d.getHours(),m=String(d.getMinutes()).padStart(2,'0'); const ap=h<12?'오전':'오후'; h=h%12||12; return `${ap} ${h}:${m}`; }
 function fmtList(ts){ const d=new Date(ts), n=new Date(); if(d.toDateString()===n.toDateString()) return fmt(ts); return `${d.getMonth()+1}/${d.getDate()}`; }
 function dayLabel(ts){ const d=new Date(ts); const D=['일','월','화','수','목','금','토'][d.getDay()]; return `${d.getFullYear()}. ${d.getMonth()+1}. ${d.getDate()}. (${D})`; }

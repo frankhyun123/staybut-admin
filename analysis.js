@@ -761,7 +761,7 @@ function renderSheet() {
       </div>
       <div class="as-note">주말이 평일보다 <b>${wePrem >= 0 ? '+' : ''}${wePrem.toFixed(0)}%</b> · 평일 판매 비중 ${nights > 0 ? Math.round(wk.wd.nts / nights * 100) : 0}%.</div>`;
   CARD.nat = `
-      ${natArr.length ? natArr.map(x => `<div style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:11.5px;min-width:0;"><div style="width:104px;flex:none;display:flex;align-items:center;overflow:hidden;white-space:nowrap;">${natFlag(x.code)}${x.name}</div><div style="flex:1;height:11px;background:var(--surface-soft);border-radius:5px;overflow:hidden;min-width:0;"><div style="width:${100 * x.v / natMax}%;height:100%;background:var(--sl);border-radius:5px;"></div></div><div style="width:32px;flex:none;text-align:right;font-weight:700;">${x.v}건</div></div>`).join('') : '<div style="color:var(--mut);font-size:12px;">국적이 입력된 예약이 없어요.</div>'}
+      ${natArr.length ? natArr.map(x => `<div style="display:flex;align-items:center;gap:8px;margin:5px 0;font-size:11.5px;min-width:0;"><div style="width:104px;flex:none;display:flex;align-items:center;overflow:hidden;white-space:nowrap;">${natFlag(x.code)}${escapeHtml(x.name || '')}</div><div style="flex:1;height:11px;background:var(--surface-soft);border-radius:5px;overflow:hidden;min-width:0;"><div style="width:${100 * x.v / natMax}%;height:100%;background:var(--sl);border-radius:5px;"></div></div><div style="width:32px;flex:none;text-align:right;font-weight:700;">${x.v}건</div></div>`).join('') : '<div style="color:var(--mut);font-size:12px;">국적이 입력된 예약이 없어요.</div>'}
       <div class="as-note">에어비앤비 국가 미제공 ${unknownN}건 제외</div>`;
   CARD.cxl = `
       <div class="as-kpigrid" style="grid-template-columns:repeat(3,minmax(0,1fr));">

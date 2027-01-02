@@ -152,9 +152,10 @@
 
   window.addEventListener('message', function (e) {
     var m = e.data;
-    if (!m || m.type !== 'staybot' || !m.id) return;
+    // 같은 주소(우리 화면)에서 온 요청에만 답한다
+    if (e.origin !== location.origin || !m || m.type !== 'staybot' || !m.id) return;
     var src = e.source;
-    function back(o) { try { src.postMessage(Object.assign({ type: 'staybot:res', id: m.id }, o), '*'); } catch (x) {} }
+    function back(o) { try { src.postMessage(Object.assign({ type: 'staybot:res', id: m.id }, o), e.origin); } catch (x) {} }
     var fn = HANDLERS[m.kind];
     if (!fn) { back({ ok: false, err: 'unknown' }); return; }
     var db = client();

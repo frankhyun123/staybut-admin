@@ -1884,11 +1884,11 @@ async function runQuickSearch(query) {
       <div class="sidebar-search-section">
         <div class="sidebar-search-section-label">${sec.label} (${matched.length})</div>
         ${matched.map(item => `
-          <div class="sidebar-search-result" onclick="quickSearchJump('${sec.key}', '${item.id}', '${(item.title || '').replace(/'/g, "\\'")}')">
+          <div class="sidebar-search-result" onclick="quickSearchJump('${sec.key}', '${item.id}', '')">
             <span class="sidebar-search-result-icon">${sec.icon}</span>
             <div class="sidebar-search-result-body">
-              <div class="sidebar-search-result-title">${item.title}</div>
-              <div class="sidebar-search-result-meta">${item.meta}</div>
+              <div class="sidebar-search-result-title">${escapeHtml(item.title || '')}</div>
+              <div class="sidebar-search-result-meta">${escapeHtml(item.meta || '')}</div>
             </div>
           </div>
         `).join('')}
@@ -2008,8 +2008,8 @@ async function runMobileSearch(query) {
           <div class="sidebar-search-result" onclick="mobileSearchJump('${sec.key}', '${item.id}')">
             <span class="sidebar-search-result-icon">${sec.icon}</span>
             <div class="sidebar-search-result-body">
-              <div class="sidebar-search-result-title">${item.title}</div>
-              <div class="sidebar-search-result-meta">${item.meta}</div>
+              <div class="sidebar-search-result-title">${escapeHtml(item.title || '')}</div>
+              <div class="sidebar-search-result-meta">${escapeHtml(item.meta || '')}</div>
             </div>
           </div>
         `).join('')}
@@ -2155,8 +2155,8 @@ function renderNewArrivalRow_(b) {
   // 첫 줄: 호실 · 이름 (+태그).  취소는 취소선.
   const roomLabel = (hasRoom || isCancel) ? (room ? RH(room) : '객실 미정') : '';
   const titleLine = (hasRoom || isCancel)
-    ? `<span style="${isCancel ? 'text-decoration:line-through;color:var(--text-secondary);' : 'color:var(--text-primary);'}">${roomLabel} · ${name}</span>${tagPill}`
-    : `<span style="display:inline-flex;align-items:center;gap:4px;color:var(--text-primary);">${name}${tagPill}
+    ? `<span style="${isCancel ? 'text-decoration:line-through;color:var(--text-secondary);' : 'color:var(--text-primary);'}">${roomLabel} · ${escapeHtml(name || '')}</span>${tagPill}`
+    : `<span style="display:inline-flex;align-items:center;gap:4px;color:var(--text-primary);">${escapeHtml(name || '')}${tagPill}
         <select id="arr-room-${b.id}" onclick="event.stopPropagation()" style="font-size:12px;padding:2px 5px;border:1px solid #C0392B;border-radius:5px;margin-left:4px;"><option value="">객실 선택 (102·202)</option>${roomOptions}</select>
         <button onclick="event.stopPropagation(); assignArrivalRoom('${b.id}')" style="font-size:11px;padding:3px 8px;">배정</button></span>`;
   // 둘째 줄: 채널 · 날짜 · N박 · 인원
@@ -2881,7 +2881,7 @@ const chatbotHandlers = {
     return `📅 <strong>오늘 체크인 ${data.length}팀</strong>
       <ul class="chatbot-msg-list">
         ${data.map(b => `<li>
-          ${RH(b.rooms?.room_number || '?')} · ${b.guest_name || b.guest_code} (${b.num_guests}명, ${fmtCountry(b.guest_country)}) · ${b.channels?.name || '-'}
+          ${RH(b.rooms?.room_number || '?')} · ${escapeHtml(b.guest_name || b.guest_code || '')} (${b.num_guests}명, ${fmtCountry(b.guest_country)}) · ${b.channels?.name || '-'}
         </li>`).join('')}
       </ul>`;
   },
@@ -2894,7 +2894,7 @@ const chatbotHandlers = {
     if (!data?.length) return `📅 <strong>오늘 체크아웃 없음</strong>`;
     return `📅 <strong>오늘 체크아웃 ${data.length}팀</strong>
       <ul class="chatbot-msg-list">
-        ${data.map(b => `<li>${RH(b.rooms?.room_number || '?')} · ${b.guest_name || b.guest_code}</li>`).join('')}
+        ${data.map(b => `<li>${RH(b.rooms?.room_number || '?')} · ${escapeHtml(b.guest_name || b.guest_code || '')}</li>`).join('')}
       </ul>
       <div style="margin-top:8px;font-size:11px;color:var(--text-muted);">⏰ 12시까지 퇴실 안내</div>`;
   },
@@ -2906,7 +2906,7 @@ const chatbotHandlers = {
     if (!data?.length) return `📅 <strong>내일 체크인 없음</strong>`;
     return `📅 <strong>내일 체크인 ${data.length}팀</strong>
       <ul class="chatbot-msg-list">
-        ${data.map(b => `<li>${RH(b.rooms?.room_number || '?')} · ${b.guest_name || b.guest_code} (${b.num_guests}명, ${fmtCountry(b.guest_country)})</li>`).join('')}
+        ${data.map(b => `<li>${RH(b.rooms?.room_number || '?')} · ${escapeHtml(b.guest_name || b.guest_code || '')} (${b.num_guests}명, ${fmtCountry(b.guest_country)})</li>`).join('')}
       </ul>`;
   },
   monthRevenue: async () => {
@@ -2951,7 +2951,7 @@ const chatbotHandlers = {
     const total = data.reduce((s, b) => s + (b.gross_amount || 0), 0);
     return `💰 <strong>오늘 체크인 매출 ₩${total.toLocaleString()}</strong>
       <ul class="chatbot-msg-list">
-        ${data.map(b => `<li>${RH(b.rooms?.room_number)} · ${b.guest_code} · ₩${(b.gross_amount || 0).toLocaleString()}</li>`).join('')}
+        ${data.map(b => `<li>${RH(b.rooms?.room_number)} · ${escapeHtml(b.guest_code || '')} · ₩${(b.gross_amount || 0).toLocaleString()}</li>`).join('')}
       </ul>`;
   },
   reviewPending: async () => {
@@ -2962,7 +2962,7 @@ const chatbotHandlers = {
     return `🔔 <strong>검토 대기 ${count}건</strong>
       <ul class="chatbot-msg-list">
         ${(data || []).map(b => `<li onclick="document.querySelector('[data-view=review]').click(); closeChatbot();">
-          ${RH(b.rooms?.room_number || '?')} · ${b.guest_name || b.guest_code || '?'} · ${b.checkin_date} (${b.channel_booking_code || '코드 없음'})
+          ${RH(b.rooms?.room_number || '?')} · ${escapeHtml(b.guest_name || b.guest_code || '?')} · ${b.checkin_date} (${escapeHtml(b.channel_booking_code || '코드 없음')})
         </li>`).join('')}
       </ul>
       <div style="margin-top:8px;font-size:11px;color:var(--text-muted);">👆 클릭하면 검토 페이지로 이동</div>`;
@@ -3017,7 +3017,7 @@ const chatbotHandlers = {
     });
     const rate = total > 0 ? (foreign.length / total * 100).toFixed(0) : 0;
     const byCountry = {};
-    data.forEach(b => { const c = b.guest_country || '미상'; byCountry[c] = (byCountry[c] || 0) + 1; });
+    data.forEach(b => { const c = escapeHtml(b.guest_country || '미상'); byCountry[c] = (byCountry[c] || 0) + 1; });
     return `🌏 <strong>외국인 비율 ${rate}%</strong> (${foreign.length} / ${total}팀)
       <ul class="chatbot-msg-list">
         ${Object.entries(byCountry).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => `<li>${k}: ${v}건</li>`).join('')}
@@ -3079,7 +3079,7 @@ const chatbotHandlers = {
     const current = currentBks?.[0];
     return `🚪 <strong>${RH(room.room_number)} (${room.room_type || ''})</strong>
       <ul class="chatbot-msg-list">
-        <li>${current ? `<strong>재실 중</strong> · ${current.guest_name || current.guest_code} · ${current.checkin_date} ~ ${current.checkout_date}` : '<strong>공실</strong>'}</li>
+        <li>${current ? `<strong>재실 중</strong> · ${escapeHtml(current.guest_name || current.guest_code || '')} · ${current.checkin_date} ~ ${current.checkout_date}` : '<strong>공실</strong>'}</li>
         <li>인원 기준 ${room.base_guests || 2} / 최대 ${room.max_guests || 4}명</li>
         <li>현관 ${room.entrance_code || '-'} / 도어락 ${room.door_code || '-'}</li>
         <li>Wi-Fi ${room.wifi_id || '-'} / ${room.wifi_password || '-'}</li>
@@ -4094,11 +4094,11 @@ window.tlShowTip = (ev, id) => {
   const tlIsCode = /^[A-Z]{2}$/.test(tlCC);
   const tlFlag = tlIsCode ? `<img src="https://flagcdn.com/w40/${tlCC.toLowerCase()}.png" style="width:16px;height:12px;border-radius:2px;border:0.5px solid #e8e6e1;vertical-align:-1px;margin-right:4px;" onerror="this.style.display='none'">` : '';
   const tlCName = tlIsCode ? (COUNTRY_KO[tlCC] || tlCC) : (b.guest_country || '');
-  tip.innerHTML = `<div style="font-weight:700;margin-bottom:7px;display:flex;align-items:center;gap:6px;"><span style="width:8px;height:8px;border-radius:50%;background:${st.bg};"></span>${guestLabel_(b)} · ${st.label}</div>`
+  tip.innerHTML = `<div style="font-weight:700;margin-bottom:7px;display:flex;align-items:center;gap:6px;"><span style="width:8px;height:8px;border-radius:50%;background:${st.bg};"></span>${escapeHtml(guestLabel_(b) || '')} · ${st.label}</div>`
     + `<div style="color:#5b6470;line-height:1.85;">`
-    + `<div>채널 · ${b.channels?.name || '-'}</div>`
+    + `<div>채널 · ${escapeHtml(b.channels?.name || '-')}</div>`
     + `<div>투숙 · ${b.checkin_date} ~ ${b.checkout_date}</div>`
-    + `<div>인원 · ${b.num_guests || 1}명${tlCName ? ` · ${tlFlag}${tlCName}` : ''}</div>`
+    + `<div>인원 · ${b.num_guests || 1}명${tlCName ? ` · ${tlFlag}${escapeHtml(tlCName)}` : ''}</div>`
     + `</div>`;
   tip.style.display = 'block';
   const x = Math.min(ev.clientX + 14, window.innerWidth - 260);
@@ -4146,7 +4146,7 @@ function flagEmoji_(cc) {
 function fmtCountry(code) {
   if (!code) return '-';
   const cc = String(code).trim().toUpperCase();
-  if (!/^[A-Z]{2}$/.test(cc)) return code; // 이미 이름이거나 비표준 코드
+  if (!/^[A-Z]{2}$/.test(cc)) return escapeHtml(code); // 이미 이름이거나 비표준 코드
   const flag = flagEmoji_(cc);
   const name = COUNTRY_KO[cc];
   return name ? `${flag} ${name}` : `${flag} ${cc}`;
@@ -5419,7 +5419,7 @@ async function renderDashMix() {
   const mx = Math.max(...top.map(x => x[1]), 1);
   nat.innerHTML = top.map(([nm, v]) => {
     const dim = (nm === '미상' || nm === '기타');
-    return `<div class="dash-nat"><div class="nl">${nm}</div>`
+    return `<div class="dash-nat"><div class="nl">${escapeHtml(nm)}</div>`
       + `<div class="nt"><div class="nf" style="width:${(v / mx * 100).toFixed(0)}%;`
       + `${dim ? '' : 'background:var(--text-soft);'}"></div></div>`
       + `<div class="nv">${Math.round(v / tot * 100)}%</div></div>`;
@@ -5888,7 +5888,7 @@ function renderCountryBreakdown(bookings) {
     return `
       <div class="cty-row" title="${c.count}건 · ${c.nights}박 · ${c.guests}명 · 비중 ${share}%">
         ${flagImg(c.code)}
-        <div class="cty-name">${nameOf(c.code)}</div>
+        <div class="cty-name">${escapeHtml(nameOf(c.code) || '')}</div>
         <div class="cty-track"><div class="cty-fill" style="width:${w}%"></div></div>
         <div class="cty-rev">${c.count}건 <small>· ${share}%</small></div>
       </div>`;
@@ -6177,7 +6177,7 @@ window.showDayBookings = function(dateStr) {
           <div style="width:4px; align-self:stretch; background:${accent}; border-radius:2px; flex-shrink:0;"></div>
           <div style="font-weight:700; font-size:15px; min-width:44px;">${RH(room)}</div>
           <div style="flex:1; min-width:0;">
-            <div style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${name}</div>
+            <div style="font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(name || '')}</div>
             <div style="font-size:12px; color:var(--text-muted);">${ch} · ${b.checkin_date} ~ ${b.checkout_date} · ${b.num_guests || '?'}명</div>
           </div>
         </div>`;
@@ -6364,7 +6364,7 @@ function bkRenderRangeSummary_(start, end) {
           <td style="padding:8px 10px; color:var(--text-soft);">${b.checkin_date} ~ ${b.checkout_date}</td>
           <td style="padding:8px 10px; text-align:center; color:var(--text-soft);">${b.num_guests || '?'}명</td>
           <td style="padding:8px 10px; text-align:right; font-weight:600;">₩${fmt(b.gross_amount)}</td>
-          <td style="padding:8px 10px; color:var(--text-soft); overflow:hidden; text-overflow:ellipsis; max-width:120px; white-space:nowrap;">${guestLabel_(b)}</td>
+          <td style="padding:8px 10px; color:var(--text-soft); overflow:hidden; text-overflow:ellipsis; max-width:120px; white-space:nowrap;">${escapeHtml(guestLabel_(b) || '')}</td>
         </tr>`;
     }).join('');
   }
@@ -7101,7 +7101,7 @@ window.setRevBasis = function (v) {
 };
   </script>
   <!-- 매출 분석 코드는 /analysis.js 로 옮겼습니다 (2026-10-23) -->
-  <script src="/analysis.js?v=20270101b"></script>
+  <script src="/analysis.js?v=20270102a"></script>
   <script>
 // 분석 버튼 · 닫기 · 뷰 토글
 document.addEventListener('click', (e) => {
@@ -9139,7 +9139,7 @@ window.openCleaningAddModal_ = function () {
   const roomOpts = (cachedRooms || []).filter(r => r.is_active !== false)
     .sort((a,b) => (a.room_number||'').localeCompare(b.room_number||''))
     .map(r => `<option value="${r.id}">${RH(r.room_number)}</option>`).join('');
-  const staffOpts = (cachedStaff || []).map(s => `<option value="${s.id}">${s.name}${!s.is_resident ? ' (비상주)' : ''}</option>`).join('');
+  const staffOpts = (cachedStaff || []).map(s => `<option value="${s.id}">${escapeHtml(s.name || '')}${!s.is_resident ? ' (비상주)' : ''}</option>`).join('');
   const today = ymd_(new Date());
   const body = document.getElementById('cleaning-add-modal-body');
   body.innerHTML = `
@@ -9332,7 +9332,7 @@ function renderExtraCleaningDetail_(t) {
         <label>담당자</label>
         <select data-task-id="${t.id}">
           <option value="" ${!t.assigned_to ? 'selected' : ''}>미배정</option>
-          ${cachedStaff.map(s => `<option value="${s.id}" ${t.assigned_to === s.id ? 'selected' : ''}>${s.name}${!s.is_resident ? ' (비상주)' : ''}</option>`).join('')}
+          ${cachedStaff.map(s => `<option value="${s.id}" ${t.assigned_to === s.id ? 'selected' : ''}>${escapeHtml(s.name || '')}${!s.is_resident ? ' (비상주)' : ''}</option>`).join('')}
         </select>
       </div>
       ${done ? '' : `<div style="margin-top:8px;"><button class="btn btn-primary" style="width:100%; font-size:13px; padding:8px;" onclick="completeExtraCleaning_('${t.id}')">완료 처리</button></div>`}
@@ -9621,7 +9621,7 @@ function renderCalendar() {
       else if (t.status === 'issue') { chipBg = '#FCEBEB'; chipFg = '#A32D2D'; }
       const name = isUnassigned
         ? `<span class="cal-task-meta unassigned">⚠ 미배정</span>`
-        : `<span class="cal-task-meta" style="color:#2c2c2a; font-weight:600;">${t.assigned_staff?.name || ''}</span>`;
+        : `<span class="cal-task-meta" style="color:#2c2c2a; font-weight:600;">${escapeHtml(t.assigned_staff?.name || '')}</span>`;
       const slot = timeSlots[t.id];
       const timeText = slot ? `<span class="cal-task-time-small">${slot.start}</span>` : '';
       // 완료된 청소: 앞에 초록 체크 배지 + 줄 전체 흐리게 (A안)
@@ -9775,7 +9775,7 @@ function renderCleaningCard(t, slot, opts) {
         <select data-task-id="${t.id}">
           <option value="" ${(!t.assigned_to && t.status !== 'not_needed') ? 'selected' : ''}>미배정</option>
           <option value="__none__" ${t.status === 'not_needed' ? 'selected' : ''}>담당 필요 없음</option>
-          ${cachedStaff.map(s => `<option value="${s.id}" ${t.assigned_to === s.id ? 'selected' : ''}>${s.name}${!s.is_resident ? ' (비상주)' : ''}</option>`).join('')}
+          ${cachedStaff.map(s => `<option value="${s.id}" ${t.assigned_to === s.id ? 'selected' : ''}>${escapeHtml(s.name || '')}${!s.is_resident ? ' (비상주)' : ''}</option>`).join('')}
         </select>
       </div>
       <div class="cleaning-card-share" style="margin-top:8px;">
@@ -11357,8 +11357,8 @@ function renderNotifList() {
   }
   list.innerHTML = cachedNotifs.map(n => `
     <div class="notif-item ${n.is_read ? '' : 'unread'}" data-id="${n.id}" data-view="${n.link_view || ''}">
-      <div class="notif-item-title">${n.title}</div>
-      ${n.message ? `<div class="notif-item-message">${n.message}</div>` : ''}
+      <div class="notif-item-title">${escapeHtml(n.title || '')}</div>
+      ${n.message ? `<div class="notif-item-message">${escapeHtml(n.message)}</div>` : ''}
       <div class="notif-item-time">${timeAgo(n.created_at)}</div>
     </div>
   `).join('');
@@ -11385,8 +11385,8 @@ function showToast(notif) {
   const toast = document.createElement('div');
   toast.className = toastClass;
   toast.innerHTML = `
-    <div class="toast-title">${notif.title}</div>
-    ${notif.message ? `<div class="toast-message">${notif.message}</div>` : ''}
+    <div class="toast-title">${escapeHtml(notif.title || '')}</div>
+    ${notif.message ? `<div class="toast-message">${escapeHtml(notif.message)}</div>` : ''}
   `;
   toast.addEventListener('click', () => {
     if (notif.link_view) navigateToView(notif.link_view);
@@ -12179,7 +12179,7 @@ async function renderDashChannelRevenue() {
 <script src="/shell.js?v=20270101a"></script>
 <script src="/cms-link.js?v=20261217a"></script>
 <script src="/guide-legacy.js?v=20261224c"></script>
-<script src="/staybot-host.js?v=20261224b"></script>
+<script src="/staybot-host.js?v=20270102a"></script>
 <script src="/inbox.js?v=20270101b"></script>
 <script src="/v2.js?v=20270102c"></script>
 </body>

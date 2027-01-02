@@ -15,6 +15,7 @@ self.addEventListener('notificationclick', function (e) {
   if (u.charAt(0) !== '/' || u.charAt(1) === '/') u = '/?v=inbox';
   if (u.indexOf('/console.html') === 0) u = '/?v=inbox';
   var full = new URL(u, self.location.origin).href;
+  if (new URL(full).origin !== self.location.origin) full = self.location.origin + '/?v=inbox';
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (cl) {
     for (var i = 0; i < cl.length; i++) {
       if (new URL(cl[i].url).origin === self.location.origin && 'navigate' in cl[i]) return cl[i].navigate(full).then(function (c) { return c && c.focus(); });
