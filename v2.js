@@ -1,30 +1,26 @@
-/* 새 화면은 아래 두 계정(성수·운영대행)에서 켭니다. 위쪽 '화면 바꾸기' 버튼으로 이 기기에서만 바꿔 봅니다. 보이는 모양만 바꾸며, 권한은 서버가 그대로 정합니다.
+/* 새 화면은 아래 두 계정(성수·운영대행)에서 켭니다. 성수 계정은 새 화면만 쓰고, 운영대행 계정만 해·달 버튼으로 이 기기에서 바꿉니다. 보이는 모양만 바꾸며, 권한은 서버가 그대로 정합니다.
    되돌리기: index.html 에서 v2.css · v2.js 두 줄과 머리말의 staybut.v2 한 줄을 빼면 됩니다. */
 (function () {
   if (typeof db === 'undefined' || !db) return;
   var WHO = ['5b087601-5236-42fc-b293-49d4545dbbe3', 'eef481a7-616b-4490-a12a-199303965da7'], me = null, H = document.documentElement, on = H.classList.contains('v2'), data = null, at = 0, busy = false;
   function may(u) { return !!u && WHO.indexOf(u.id) >= 0; }
-  function old(u) { try { return localStorage.getItem('staybut.look.' + u.id) === 'old'; } catch (e) { return false; } }
+  function old(u) { try { return u.id === WHO[1] && localStorage.getItem('staybut.look.' + u.id) === 'old'; } catch (e) { return false; } }
   function mine(u) { me = may(u) ? u : null; sw(); return !!me && !old(me); }
-  /* 화면 바꾸기 버튼: CMS 버튼 바로 앞 */
-  var lk = document.createElement('button'); lk.id = 'look-go'; lk.type = 'button'; lk.hidden = true;
-  lk.onclick = function () { turn(on ? 'old' : 'new'); };
   /* 운영대행 계정은 해·달 두 버튼: 해 = 이전 화면(라이트), 달 = 바뀐 화면(다크) */
   var two = document.createElement('div'); two.id = 'look-two'; two.hidden = true; two.setAttribute('role', 'group'); two.setAttribute('aria-label', '화면 밝기');
   [['old', '라이트', '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2v2.4M12 19.6V22M2 12h2.4M19.6 12H22M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M19.1 4.9l-1.7 1.7M6.6 17.4l-1.7 1.7"/></svg>'], ['new', '다크', '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>']].forEach(function (x) { var b = document.createElement('button'); b.type = 'button'; b.innerHTML = x[2] + '<span>' + x[1] + '</span>'; b.title = x[1]; b.setAttribute('aria-label', x[1]); b.dataset.to = x[0]; b.onclick = function () { if (b.getAttribute('aria-pressed') !== 'true') turn(x[0]); }; two.append(b); });
   function bright() { try { return (localStorage.getItem('staybut.theme') || 'light') === 'light'; } catch (e) { return true; } }
   function turn(to) {
-    if (!me) return;
+    if (!me || me.id !== WHO[1]) return;
     if (Array.prototype.some.call(document.querySelectorAll('textarea'), function (t) { return t.offsetParent && t.value.trim() && t.value !== t.defaultValue; }) && !confirm('쓰고 있던 글이 지워져요. 화면을 바꿀까요?')) return;
     try { localStorage.setItem('staybut.look.' + me.id, to); if (to === 'new') localStorage.setItem('staybut.v2', '1'); else localStorage.removeItem('staybut.v2'); } catch (e) { return; }
     if (me.id === WHO[1] && to === 'old') try { localStorage.setItem('staybut.theme', 'light'); } catch (e) {}
     location.reload();
   }
   function sw() {
-    var b = document.getElementById('cms-go') || document.getElementById('theme-seg'); if (b && lk.nextElementSibling !== b) b.before(lk);
+    var b = document.getElementById('cms-go') || document.getElementById('theme-seg');
     var op = !!me && me.id === WHO[1]; if (b && two.parentNode !== b.parentNode) b.before(two); two.hidden = !op; H.classList.toggle('look2', op);
     Array.prototype.forEach.call(two.children, function (x) { x.setAttribute('aria-pressed', x.dataset.to === 'new' ? String(!!me && !old(me)) : String(!!me && old(me) && bright())); });
-    lk.hidden = !me || op; if (me && !lk.firstChild) { lk.innerHTML = '화면<span> 바꾸기</span>'; lk.setAttribute('aria-label', '화면 바꾸기'); }
   }
   var saleOff = null, bar = document.querySelector('meta[name="theme-color"]');
   /* 새 화면은 어두운 색 하나만 씁니다. 저장된 라이트·다크 선택은 건드리지 않고, 끄면 그 선택으로 돌아갑니다 */
