@@ -294,8 +294,8 @@
   <link rel="stylesheet" href="/tabs.css?v=20261217">
   <link rel="stylesheet" href="/shell.css?v=20270101c">
   <!-- 성수 계정 전용 새 화면 (v2.css·v2.js). 아래 두 줄과 맨 끝 v2.js 줄을 빼면 예전 화면 -->
-  <link rel="stylesheet" href="/v2.css?v=20270101b">
-  <script>try{if(localStorage.getItem("staybut.v2")==="1"){var d=document.documentElement;d.classList.add("v2");d.setAttribute("data-theme","dark");d.removeAttribute("data-skin")}}catch(e){}</script>
+  <link rel="stylesheet" href="/v2.css?v=20270102a">
+  <script>try{if(localStorage.getItem("staybut.v2")==="1"||!localStorage.getItem("sb-ijvfwajtotbqfxpdlcal-auth-token")){var d=document.documentElement;d.classList.add("v2");d.setAttribute("data-theme","dark");d.removeAttribute("data-skin")}}catch(e){}</script>
 </head>
 <body>
   <!-- 로그인 화면                                                      -->
@@ -317,7 +317,7 @@
       </div>
       <div class="login-right">
         <div class="login-form-wrap">
-          <div class="login-form-title">로그인</div>
+          <div class="login-form-title">ADMIN 로그인</div>
           <div class="login-form-hint">관리자 계정으로 접속해주세요</div>
           <div id="login-alert"></div>
           <form id="login-form">
@@ -12180,6 +12180,6 @@ async function renderDashChannelRevenue() {
 <script src="/guide-legacy.js?v=20261224c"></script>
 <script src="/staybot-host.js?v=20261224b"></script>
 <script src="/inbox.js?v=20270101b"></script>
-<script src="/v2.js?v=20270101b"></script>
+<script src="/v2.js?v=20270102a"></script>
 </body>
 </html>

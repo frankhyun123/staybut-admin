@@ -48,7 +48,10 @@
     try { if (v) localStorage.setItem('staybut.v2', '1'); else localStorage.removeItem('staybut.v2'); } catch (e) {}
     if (v) { today(); sales(); }
   }
-  db.auth.onAuthStateChange(function (ev, s) { if (s && s.user) set(mine(s.user)); else if (!s) { me = null; sw(); } });   // 로그아웃 때는 그대로 두어 로그인 화면까지 이어집니다
+  /* 로그인 창은 계정과 상관없이 늘 이 모양(CMS 로그인과 같음). 기기에 저장하지 않고, 로그인하면 계정별 화면으로 돌아갑니다 */
+  function door() { if (!on) { on = true; H.classList.add('v2'); look(); } }
+  function atDoor() { var v = document.getElementById('login-view'); return !!v && getComputedStyle(v).display !== 'none'; }
+  db.auth.onAuthStateChange(function (ev, s) { if (s && s.user) { var v = mine(s.user); if (v || !atDoor()) set(v); } else if (!s) { me = null; sw(); door(); } });   // 로그인 창이 떠 있는 동안에는 바꾸지 않고 showApp 에서 바꿉니다
 
   /* 로그인: 화면이 옆으로 밀리며 넘어감 */
   var app0 = window.showApp, split = document.querySelector('.login-split');
