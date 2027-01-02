@@ -94,7 +94,7 @@
     if (o.error) return retry();
     if (o.data !== true) { var k = await db.rpc('is_console_staff'); if (k.data === true) return refuse(); app.textContent = ''; app.append(el('p', 'empty', '이 계정은 아직 연결되지 않았어요. 이 화면은 사장님 계정만 볼 수 있어요.'), btn('다시 확인', '', boot), btn('로그아웃', '', out)); return; }
     clearInterval(timer); frame(); timer = setInterval(tick, 20000);
-    await Promise.all([load(), talk(), facts()]); bell();
+    rdAll = false; await rdSync(); await Promise.all([load(), talk(), facts()]); bell();
     var U = new URLSearchParams(location.search), g = U.get('room'), mk = U.get('m'); if (U.get('dock') && !g) history.replaceState(null, '', location.pathname); if (g && lines[rm(g)]) { history.replaceState(null, '', location.pathname); go2(rm(g)); if (mk) jump(mk); }
   }
   async function refuse() {
@@ -103,7 +103,7 @@
   }
   function retry() { app.textContent = ''; app.append(el('p', 'empty', '연결하지 못했어요. 인터넷을 확인하고 다시 열어 주세요.'), btn('다시 열기', '', boot)); }
   async function out() { await bellOff(); await db.auth.signOut({ scope: 'local' }); login(); }
-  function tick() { load(); talk(); if (Date.now() - factAt > 3e5) facts(); }
+  function tick() { rdSync(); load(); talk(); if (Date.now() - factAt > 3e5) facts(); }
 
   /* ── 틀 ── */
   var ICO = { dots: 'M5 12h.01M12 12h.01M19 12h.01', inset: 'M4 5h16v14H4zM12 12h8v7h-8z', find: 'M10.500 4a6.500 6.500 0 1 0 0 13a6.500 6.500 0 0 0 0-13M15.300 15.300L20 20', chat: 'M12 4c-5 0-9 3.1-9 7 0 2.500 1.700 4.700 4.200 5.900L6.500 20l3.600-2.200c.6.1 1.200.2 1.900.2 5 0 9-3.100 9-7s-4-7-9-7z', bell: 'M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4', sound: 'M4 10v4h3.500L12 18V6L7.500 10zM15.500 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11', exit: 'M10 4H5v16h5M14.500 8l4 4-4 4M18 12H9.500', pin: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7' };
@@ -234,13 +234,37 @@
   function go2(k) { if (narrow() && !pip && !(history.state && history.state.c)) history.pushState({ c: 1 }, '');
     // 항상 맨 아래 최근 말로 간다. 답할 손님은 위쪽 "답할 손님" 버튼으로 찾아간다.
     var rd = readAt(k), u, n; drop('u' + k);
-    { n = Object.keys(items).map(function (i) { return items[i]; }).filter(function (x) { return x.team === k && x.said && Date.parse(x.at) > rd; }).sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); })[0];
+    { n = Object.keys(items).map(function (i) { return items[i]; }).filter(function (x) { return x.team === k && unread(x, k, rd); }).sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); })[0];
       if (n) { u = el('p', 'day', '여기부터 새 연락'); u.team = k; u.at = new Date(Date.parse(n.at) - 1).toISOString(); put('u' + k, u); } }
     open(k); stick(); if (!narrow()) inp.focus({ preventScroll: true }); }
   function back() { if (app.fr.dataset.info) return info(false); if (!pip && history.state && history.state.c) history.back(); else open(''); }
   window.addEventListener('popstate', function () { if (app.fr && app.fr.isConnected && narrow()) open(''); });
   function readAt(k) { var v = mem('ibread:' + k); return v ? Date.parse(v) : Date.now() - 864e5; }
+  // 어디까지 읽었는지는 계정에 저장한다. 컴퓨터에서 읽으면 휴대폰 숫자도 사라진다. 대화 내용은 보내지 않는다
+  var RD = {}, rdQ = {}, rdOn = false, rdT = null, rdAll = false;
+  function sgOf(t) { var h = 5381; for (var i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36); }
+  function rdSig(k, g) { return !!(RD[k] && RD[k].indexOf(g) >= 0); }
+  function unread(x, k, rd) { return x.said && Date.parse(x.at) > rd && !(x.full && rdSig(k, sgOf(x.full))); }
+  function rdPut(k, at, g) {
+    var q = rdQ[k] || (rdQ[k] = { room: k, sigs: [] }); if (at && (!q.at || Date.parse(at) > Date.parse(q.at))) q.at = at;
+    if (g && !rdSig(k, g)) { (RD[k] || (RD[k] = [])).push(g); q.sigs.push(g); }
+    clearTimeout(rdT); rdT = setTimeout(rdSync, 600);
+  }
+  async function rdSync() {
+    if (rdOn || !body) return; rdOn = true; clearTimeout(rdT);
+    if (!rdAll) Object.keys(rows).forEach(function (k) { var v = mem('ibread:' + k); if (v) { var q = rdQ[k] || (rdQ[k] = { room: k, sigs: [] }); if (!q.at) q.at = v; } });
+    var Q = rdQ; rdQ = {}; var L = Object.keys(Q).slice(0, 50).map(function (k) { return Q[k]; }), r; try { r = await db.rpc('team_read_sync', { p: L }); } catch (e) { r = { error: e }; }
+    rdOn = false;
+    if (r.error || !r.data) { Object.keys(Q).forEach(function (k) { var q = rdQ[k]; if (!q) rdQ[k] = Q[k]; else { q.at = q.at || Q[k].at; q.sigs = Q[k].sigs.concat(q.sigs); } }); return; } // 못 보냈으면 다음 차례에 다시
+    rdAll = true; Object.keys(r.data).forEach(function (k) { var d = r.data[k], v = mem('ibread:' + k); if (d.at && (!v || Date.parse(d.at) > Date.parse(v))) mem('ibread:' + k, d.at); var o = RD[k] || []; RD[k] = (d.sigs || []).concat(o.filter(function (g) { return (d.sigs || []).indexOf(g) < 0; })); });
+    if (body) { count(); calm(); }
+    if (Object.keys(rdQ).length) { clearTimeout(rdT); rdT = setTimeout(rdSync, 600); }
+  }
+  // 다 읽은 방의 알림은 휴대폰 알림창에서도 치운다
+  async function calm() { try { var g = await navigator.serviceWorker.getRegistration('/team.html'); if (!g || !g.getNotifications) return; (await g.getNotifications()).forEach(function (n) { var k = n.data && n.data.room; if (k && rows[rm(k)] && rows[rm(k)].n.hidden) n.close(); }); } catch (e) {} }
   function waiting(t, f) { return Object.keys(cards).filter(function (k) { return !cards[k].sent && cards[k].team === t && (!f || cards[k].sub === f); }); }
+  // 손님 문의를 알리는 시간: 평일(공휴일 포함) 09:00~18:00. 그 밖에는 운영대행이 맡아 숫자도 소리도 내지 않는다
+  function csOn() { var d = new Date(Date.now() + 324e5), w = d.getUTCDay(), h = d.getUTCHours(); return w > 0 && w < 6 && h >= 9 && h < 18; }
   function first(t, f) { return waiting(t, f).sort(function (a, b) { return Date.parse(cards[a].at) - Date.parse(cards[b].at); })[0]; }
   function count() { if (!pill) return; var n = waiting(cur).length; pill.textContent = '답할 손님 ' + n + '명'; pill.hidden = !n; var N = badge(); document.title = (N ? '(' + N + ') ' : '') + '스테이벗 팀'; if (pip) pip.document.title = document.title; }
   // 작은 창으로 볼 때는 뒤의 원래 탭이 가려져 있어도 읽은 것이다
@@ -251,8 +275,8 @@
     var all = 0; Object.keys(rows).forEach(function (k) {
       var A = Object.keys(items).map(function (i) { return items[i]; }).filter(function (x) { return x.team === k; }).sort(function (a, b) { return Date.parse(a.at) - Date.parse(b.at); }), z = A.filter(function (x) { return x.txt; }).pop(), o = rows[k];
       if (z) { o.last.textContent = z.txt; o.time.textContent = dayOf(z.at) === dayOf(Date.now()) ? hm(z.at) : md(new Date(Date.parse(z.at) + 324e5).toISOString()); }
-      var e = A[A.length - 1]; if (k === cur && e && seeing() && Date.parse(e.at) > readAt(k)) mem('ibread:' + k, e.at);
-      o.at = z ? Date.parse(z.at) : 0; var rd = readAt(k), c = waiting(k).length; c += A.filter(function (x) { return x.said && Date.parse(x.at) > rd; }).length;
+      var e = A[A.length - 1]; if (k === cur && e && seeing() && Date.parse(e.at) > readAt(k)) { mem('ibread:' + k, e.at); rdPut(k, e.at); }
+      o.at = z ? Date.parse(z.at) : 0; var rd = readAt(k), c = csOn() ? waiting(k).length : 0; A.forEach(function (x) { if (x.full && x.said && Date.parse(x.at) <= rd && Date.parse(x.at) > Date.now() - 6048e5) { var g = sgOf(x.full); if (!rdSig(k, g)) rdPut(k, null, g); } }); c += A.filter(function (x) { return unread(x, k, rd); }).length;
       o.n.textContent = c; o.n.hidden = !c; o.b.setAttribute('aria-label', TEAM[k] + ' 채팅 열기' + (c ? ', 새 연락 ' + c + '개' : '')); o.b.hidden = !!sift && !c; all += c;
     });
     none0.hidden = !sift || !!all || !!findIn.value.trim();
@@ -868,7 +892,7 @@
       L.forEach(function (c) { var k = c.id; keep[k] = 1; var o = cards[k]; var pm = c.promised_at || ''; if (o && (o.lock && pm !== o.pm || o.at === c.last_guest_at && o.pm === pm)) return; if (o && !o.sent && (o.lock || o.ta && o.ta.dataset.mine)) { more(o, c); fresh = true; return; } if (!pm) fresh = true; cards[k] = card(c); if (seen !== null) cards[k].node.classList.add('new'); put('c' + k, cards[k].node); });
       Object.keys(cards).forEach(function (k) { var o = cards[k]; if (!keep[k] && !o.lock && !o.sent) { if (o.ta && o.ta.dataset.mine) { o.say('다른 곳에서 이미 답했거나 처리한 대화예요.', 'bad'); o.sent = true; o.off(); } else { drop('c' + k); delete cards[k]; } } });
       lay(); count(); if (was && fresh) down();
-      if (seen !== null && fresh) ding(); seen = 1;
+      if (seen !== null && fresh && csOn()) ding(); seen = 1;
     } finally { busy = false; }
   }
   function narrow() { return (app.ownerDocument.defaultView || window).innerWidth < 820; }

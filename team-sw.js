@@ -4,7 +4,7 @@ self.addEventListener('activate', function (e) { e.waitUntil(self.clients.claim(
 function room(v) { return /^(air|book|agd|exp|cms|op|fin)$/.test(v) ? v : ''; }
 self.addEventListener('push', function (e) {
   var d = {}; try { d = e.data.json(); } catch (_) {}
-  e.waitUntil(self.registration.showNotification(String(d.title || '스테이벗 팀'), { body: String(d.body || '새 연락이 왔어요'), icon: '/icon-192.png', badge: '/icon-192.png', tag: String(d.tag || 'team'), renotify: true, data: { room: room(d.room) } }));
+  e.waitUntil(self.registration.showNotification(String(d.title || '스테이벗 팀'), { body: String(d.body || '새 연락이 왔어요'), icon: '/staybut-192.png', badge: '/staybut-badge.png', tag: String(d.tag || 'team'), renotify: true, data: { room: room(d.room) } }));
 });
 self.addEventListener('notificationclick', function (e) {
   e.notification.close(); var k = room(e.notification.data && e.notification.data.room);
