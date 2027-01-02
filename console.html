@@ -2,6 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/npm/@supabase/; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net/gh/orioncactus/ https://fonts.googleapis.com; font-src 'self' data: https://cdn.jsdelivr.net/gh/orioncactus/ https://fonts.gstatic.com; img-src 'self' data: blob: https://ijvfwajtotbqfxpdlcal.supabase.co https://admin.staybut.kr; media-src 'self' data: blob:; connect-src 'self' https://ijvfwajtotbqfxpdlcal.supabase.co wss://ijvfwajtotbqfxpdlcal.supabase.co; worker-src 'self'; manifest-src 'self'; form-action 'self'; base-uri 'none'">
 <!-- [2026-09-03] interactive-widget=resizes-content 추가
      증상 : 폰에서 입력칸을 누르면 키보드가 입력칸을 덮어 안 보였습니다.
      원인 : 브라우저 기본값은 키보드가 화면을 「덮기만」 합니다. 그래서 100dvh 가
